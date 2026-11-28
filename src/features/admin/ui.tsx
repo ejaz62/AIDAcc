@@ -32,6 +32,22 @@ const statusTones: Record<string, string> = {
   CONFIRMED: "bg-emerald-600 text-white ring-emerald-600",
   NOT_PROCEEDING: "bg-ink-100 text-ink-600 ring-ink-200",
   FAILED: "bg-red-50 text-red-700 ring-red-200",
+  // Student access
+  AWAITING_VERIFICATION: "bg-amber-50 text-amber-800 ring-amber-200",
+  REJECTED: "bg-red-50 text-red-700 ring-red-200",
+  READY: "bg-brand-50 text-brand-700 ring-brand-200",
+  ISSUED: "bg-sky-50 text-sky-800 ring-sky-200",
+  REDEEMED: "bg-emerald-600 text-white ring-emerald-600",
+  ACCESS_REVOKED: "bg-red-50 text-red-700 ring-red-200",
+  REVOKED: "bg-ink-100 text-ink-600 ring-ink-200",
+  EXPIRED: "bg-ink-100 text-ink-600 ring-ink-200",
+  ACTIVE: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  VERIFIED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  PENDING: "bg-amber-50 text-amber-800 ring-amber-200",
+  // Enquiries
+  IN_PROGRESS: "bg-sky-50 text-sky-800 ring-sky-200",
+  RESOLVED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  CLOSED: "bg-ink-100 text-ink-600 ring-ink-200",
 };
 
 export function StatusBadge({ status, label }: { status: string; label: string }) {

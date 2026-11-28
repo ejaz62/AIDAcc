@@ -83,7 +83,7 @@ function loadSaved(): {
 /** Turns site paths like /fees-admission in a reply into links, without rendering any HTML. */
 function linkify(text: string): ReactNode[] {
   const parts = text.split(
-    /(\/(?:programmes(?:\/[a-z0-9-]+)?|programme|curriculum|fees-admission|admission|founder|register-interest|contact|about|privacy|faq)\b(?:#[a-z-]+)?)/g,
+    /(\/(?:programmes(?:\/[a-z0-9-]+)?|programme|curriculum|fees-admission|admission|founder|register-interest|contact|about|privacy|faq|portal|courses)\b(?:#[a-z-]+)?)/g,
   );
   return parts.map((part, i) =>
     i % 2 === 1 ? (
@@ -114,6 +114,8 @@ export function AssistantWidget() {
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Set when Ask AIDA hands a request to staff: shows the hand-over form. */
+  const [handover, setHandover] = useState<{ category: string; question: string } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -223,12 +225,14 @@ export function AssistantWidget() {
           reply?: string;
           conversationId?: string;
           error?: string;
+          handover?: { category: string };
         };
         if (!res.ok || !data.reply)
           throw new Error(
             data.error || "The assistant is temporarily unavailable.",
           );
         setConversationId(data.conversationId ?? null);
+        setHandover(data.handover ? { category: data.handover.category, question: message } : null);
         const reply = data.reply;
         let index = 0;
         setMessages((m) => {
@@ -351,6 +355,7 @@ export function AssistantWidget() {
   const reset = () => {
     stopVoice();
     setVoiceNote(null);
+    setHandover(null);
     setMessages([GREETING]);
     setConversationId(null);
     setError(null);
@@ -491,6 +496,25 @@ export function AssistantWidget() {
                 )}
               </div>
             ))}
+            {handover && !pending && (
+              <HandoverForm
+                key={handover.question}
+                category={handover.category}
+                question={handover.question}
+                conversationId={conversationId}
+                onCancel={() => setHandover(null)}
+                onDone={(reference) => {
+                  setHandover(null);
+                  setMessages((m) => [
+                    ...m,
+                    {
+                      role: "assistant",
+                      content: `Your request has been submitted to AIDA staff. Your reference is ${reference}. Staff will see it in the AIDA dashboard and contact you using the details you gave. Please keep this reference.`,
+                    },
+                  ]);
+                }}
+              />
+            )}
             {pending && (
               <div className="flex items-end gap-2" role="status">
                 <span className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-border bg-surface px-4 py-3.5">
@@ -641,6 +665,100 @@ export function AssistantWidget() {
         </section>
       )}
     </>
+  );
+}
+
+/** Short form that turns a request Ask AIDA can't decide into a real enquiry for staff. */
+function HandoverForm({
+  category,
+  question,
+  conversationId,
+  onCancel,
+  onDone,
+}: {
+  category: string;
+  question: string;
+  conversationId: string | null;
+  onCancel: () => void;
+  onDone: (reference: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const field =
+    "block w-full rounded-lg border border-ink-300 bg-surface px-3 py-2 text-sm text-ink-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none";
+  return (
+    <form
+      className="space-y-2.5 rounded-2xl border border-brand-200 bg-surface p-3.5 shadow-sm"
+      aria-label="Send your request to AIDA staff"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        setBusy(true);
+        setProblem(null);
+        try {
+          const res = await fetch("/api/assistant/handover", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              conversationId,
+              category,
+              name: f.get("name"),
+              email: f.get("email"),
+              whatsapp: f.get("whatsapp"),
+              message: f.get("message"),
+            }),
+          });
+          const data = (await res.json().catch(() => ({}))) as { reference?: string; error?: string };
+          if (!res.ok || !data.reference) throw new Error(data.error || "Your request could not be sent. Please contact AIDA Reception.");
+          onDone(data.reference);
+        } catch (err) {
+          setProblem(err instanceof Error ? err.message : "Your request could not be sent.");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <p className="text-sm font-semibold text-ink-900">Send your request to AIDA staff</p>
+      <label className="block text-xs font-medium text-ink-700">
+        Your name
+        <input name="name" required minLength={2} maxLength={120} autoComplete="name" className={cn(field, "mt-1")} />
+      </label>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        <label className="block text-xs font-medium text-ink-700">
+          Email
+          <input name="email" type="email" maxLength={254} autoComplete="email" className={cn(field, "mt-1")} />
+        </label>
+        <label className="block text-xs font-medium text-ink-700">
+          WhatsApp
+          <input name="whatsapp" type="tel" maxLength={30} autoComplete="tel" className={cn(field, "mt-1")} />
+        </label>
+      </div>
+      <p className="text-[11px] text-ink-500">Give an email or a WhatsApp number (or both) so AIDA can reply.</p>
+      <label className="block text-xs font-medium text-ink-700">
+        Your request
+        <textarea name="message" required minLength={5} maxLength={2000} rows={3} defaultValue={question} dir="auto" className={cn(field, "mt-1 resize-y")} />
+      </label>
+      {problem && (
+        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+          {problem}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <button type="submit" disabled={busy} className="rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-semibold text-on-brand hover:bg-brand-700 disabled:opacity-60">
+          {busy ? "Sending…" : "Send to AIDA staff"}
+        </button>
+        <button type="button" onClick={onCancel} className="rounded-lg px-3 py-2 text-sm font-medium text-ink-600 hover:bg-ink-100">
+          Not now
+        </button>
+      </div>
+      <p className="text-[11px] text-ink-500">
+        Your details are used only to reply to this request. See the{" "}
+        <Link href="/privacy" className="underline">
+          privacy notice
+        </Link>
+        .
+      </p>
+    </form>
   );
 }
 

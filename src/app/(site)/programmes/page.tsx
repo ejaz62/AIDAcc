@@ -1,20 +1,30 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ContactCta } from "@/components/home/contact-cta";
 import { Programmes } from "@/components/home/programmes";
 import { PageHeader } from "@/components/layout/page-header";
 
 export const metadata: Metadata = {
-  title: "Programmes",
-  description: "AIDA programme information will be published here once confirmed.",
+  title: "Courses",
+  description: "Courses offered by AIDA, the Artificial Intelligence Digital Academy.",
 };
 
 export default function ProgrammesPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Programmes"
-        title="AIDA programmes"
-        lead="Programme details have not been published yet. Register your interest to be told as soon as they are."
+        eyebrow="Courses"
+        title="AIDA courses"
+        lead={
+          <>
+            Live, practical AI courses for beginners. Choose a course to see its details, fees and how to enrol. Already enrolled? Open your
+            course in the{" "}
+            <Link href="/portal" className="font-semibold text-accent-300 underline underline-offset-2">
+              Student Portal
+            </Link>
+            .
+          </>
+        }
       />
       <Programmes />
       <ContactCta />

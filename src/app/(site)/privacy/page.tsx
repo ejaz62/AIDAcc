@@ -71,6 +71,29 @@ const sections: Array<{ heading: string; body: React.ReactNode }> = [
           Replies are read aloud by your own device. The microphone is only used while the microphone button shows that it is
           listening.
         </p>
+        <p>
+          If Ask AIDA passes a request to staff (for example a refund, payment or activation-code question), the name, email
+          address or WhatsApp number and message you enter in the form, together with that chat, are saved as an enquiry so AIDA
+          staff can reply.
+        </p>
+      </>
+    ),
+  },
+  {
+    heading: "Student Portal",
+    body: (
+      <>
+        <p>
+          Enrolled students sign in to the Student Portal with Google. Google confirms your identity; AIDA receives your name,
+          email address and profile picture, never your Google password. Your verified email address is used to check that an
+          activation code was assigned to you.
+        </p>
+        <p>
+          To give you access, AIDA keeps a record of your payment (amount, date, method and a transaction or receipt reference —
+          never card numbers or bank passwords), the activation code&apos;s status (the code itself is stored only as a secure
+          fingerprint) and which courses you can open. Help requests you send from the portal are saved for staff to answer.
+          These records are kept for as long as you have access to a course and as needed for AIDA&apos;s accounts.
+        </p>
       </>
     ),
   },

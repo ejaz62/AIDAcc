@@ -80,7 +80,9 @@ export async function removeProgramme(id: string, _prev: FormState, formData: Fo
   const actor = await requireAdmin();
   if (!idSchema.safeParse(id).success) return { error: "Invalid request." };
   if (formData.get("confirm") !== "DELETE") return { error: "Type DELETE in capitals to confirm." };
-  await deleteProgramme(getDb(), actor, id);
+  if ((await deleteProgramme(getDb(), actor, id)) === "in_use") {
+    return { error: "Students have paid for or have access to this course, so it can't be deleted. Unpublish it instead." };
+  }
   updateTag(CONTENT_TAGS.programmes);
   redirect("/admin/programmes?deleted=1");
 }

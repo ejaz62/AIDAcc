@@ -145,6 +145,9 @@ export async function deleteProgramme(db: PrismaClient, actor: AdminUser, id: st
   return db.$transaction(async (tx) => {
     const p = await tx.programme.findUnique({ where: { id } });
     if (!p) return false;
+    // Courses that students have paid for or can access are kept (unpublish them instead).
+    const [payments, access] = await Promise.all([tx.paymentRecord.count({ where: { programmeId: id } }), tx.courseEntitlement.count({ where: { programmeId: id } })]);
+    if (payments + access > 0) return "in_use" as const;
     await tx.programme.delete({ where: { id } });
     await writeAudit(tx, actor, AUDIT_ACTIONS.programmeDeleted, { type: "programme", id }, { title: p.title });
     return true;

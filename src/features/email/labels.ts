@@ -6,6 +6,7 @@ export const KIND_LABELS: Record<string, string> = {
   test: "Test email",
   admission_alert: "Admission alert",
   applicant_confirmation: "Confirmation to applicant",
+  enquiry_alert: "Student enquiry alert",
 };
 
 /** `tone` maps onto the admin StatusBadge colours. */

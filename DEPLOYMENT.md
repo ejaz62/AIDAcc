@@ -114,6 +114,18 @@ notifications are recorded in **Admin → Emails** (so you can check them) but n
 4. Redeploy, then use **Admin → Emails → Send me a test email**.
 5. Each staff member chooses *instant alerts*, *daily summary* or *no emails* under **My account**.
 
+## 5b. Student Portal — Google sign-in
+
+Students sign in with Google. This needs a free OAuth client from Google Cloud (no billing required):
+
+1. Google Cloud Console → APIs & Services → OAuth consent screen: app name "AIDA Student Portal", user type External, scopes: email, profile, openid. Publish the app (status "In production") so any Gmail user can sign in.
+2. Credentials → Create credentials → OAuth client ID → Web application.
+   - Authorised JavaScript origin: `https://learnwithaida.vercel.app`
+   - Authorised redirect URI: `https://learnwithaida.vercel.app/api/student-auth/callback/google`
+3. In Vercel → Project → Settings → Environment Variables (Production), add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (mark the secret as Sensitive), then redeploy.
+
+Activation codes are hashed with `BETTER_AUTH_SECRET`: changing that secret makes all unused codes invalid (redeemed access is not affected).
+
 ## 6. Launch-day checklist
 
 1. Privacy notice reviewed by someone qualified, and the data controller details completed.

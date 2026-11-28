@@ -203,6 +203,17 @@ const INTENTS: Intent[] = [
     specific: true,
   },
   { section: "about", terms: ["what is aida", "aida kya", "about", "academy", "who are you", "tell me about", "تعارف"], weight: 0.8 },
+  {
+    section: "portal",
+    terms: [
+      "student portal", "portal", "activation code", "activation", "access code", "enter code", "enter the code", "enter my code",
+      "code kahan", "code kaha", "code dalna", "code daalna", "redeem", "unlock", "sign in", "signin", "sign up", "login", "log in",
+      "google account", "google sign in", "gmail", "my course", "my courses", "course access", "access my course", "access the course",
+      "پورٹل", "ایکٹیویشن", "لاگ ان", "سائن ان", "جی میل",
+    ],
+    weight: 2,
+    specific: true,
+  },
 ];
 
 /** Sections answered on their own: a direct question about them must never get a general answer. */

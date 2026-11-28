@@ -15,16 +15,33 @@ export const site = {
     "AIDA — the Artificial Intelligence Digital Academy. A 10-day, live, instructor-led online AI Training Programme for complete beginners.",
 } as const;
 
-export const navigation = [
+export interface NavItem {
+  label: string;
+  href: string;
+  /** Sub-pages shown in a dropdown (Courses). */
+  children?: ReadonlyArray<{ label: string; href: string; description?: string }>;
+}
+
+/** Public course information lives under Courses; the Student Portal is separate (for enrolled students). */
+export const navigation: ReadonlyArray<NavItem> = [
   { label: "Home", href: "/" },
   { label: "About AIDA", href: "/about" },
   { label: "Founder Profile", href: "/founder" },
-  { label: "AI Training Programme", href: "/programme" },
-  { label: "Curriculum", href: "/curriculum" },
-  { label: "Fees & Admission", href: "/fees-admission" },
+  {
+    label: "Courses",
+    href: "/programmes",
+    children: [
+      { label: "AI Training Programme", href: "/programme", description: "10-day live online course for beginners" },
+      { label: "Curriculum", href: "/curriculum", description: "What you will learn, day by day" },
+      { label: "Fees & Admission", href: "/fees-admission", description: "Fees, payment and how to enrol" },
+      { label: "All courses", href: "/programmes", description: "Every course AIDA offers" },
+    ],
+  },
   { label: "FAQs", href: "/faq" },
   { label: "Contact", href: "/contact" },
-] as const;
+];
+
+export const portalLink = { label: "Student Portal", href: "/portal" } as const;
 
 export const footerNavigation = [
   { label: "Home", href: "/" },
@@ -33,7 +50,8 @@ export const footerNavigation = [
   { label: "AI Training Programme", href: "/programme" },
   { label: "Curriculum", href: "/curriculum" },
   { label: "Fees & Admission", href: "/fees-admission" },
-  { label: "Programmes", href: "/programmes" },
+  { label: "All courses", href: "/programmes" },
+  { label: "Student Portal", href: "/portal" },
   { label: "Register interest", href: "/register-interest" },
   { label: "FAQs", href: "/faq" },
   { label: "Contact", href: "/contact" },

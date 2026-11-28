@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { BellRing, Globe, LogOut } from "lucide-react";
 import { getDb } from "@/lib/db";
 import { countUnseenAdmissions } from "@/features/admission/admin";
+import { countOpenEnquiries } from "@/features/enquiries/enquiries";
+import { countAwaitingPayments } from "@/features/portal/admin";
 import { Logo } from "@/components/ui/logo";
 import { AdminMobileNav, AdminSidebarNav } from "@/features/admin/admin-nav";
 import { signOut } from "@/features/admin/auth-actions";
@@ -60,6 +62,38 @@ async function AdmissionsAlert() {
   );
 }
 
+/** Reminders for new student enquiries and payments still waiting to be verified. */
+async function StudentAlerts() {
+  await requireAdmin();
+  const db = getDb();
+  const [enquiries, payments] = await Promise.all([countOpenEnquiries(db), countAwaitingPayments(db)]);
+  if (enquiries === 0 && payments === 0) return null;
+  return (
+    <div className="mb-6 flex flex-col gap-2">
+      {enquiries > 0 && (
+        <Link
+          href="/admin/enquiries"
+          role="status"
+          className="flex items-center gap-3 rounded-(--radius-card) border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 transition-colors hover:bg-red-100"
+        >
+          <BellRing className="size-4" aria-hidden />
+          {enquiries === 1 ? "1 new student enquiry needs a staff reply" : `${enquiries} new student enquiries need a staff reply`} — open →
+        </Link>
+      )}
+      {payments > 0 && (
+        <Link
+          href="/admin/student-access?status=AWAITING_VERIFICATION"
+          role="status"
+          className="flex items-center gap-3 rounded-(--radius-card) border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 transition-colors hover:bg-amber-100"
+        >
+          <BellRing className="size-4" aria-hidden />
+          {payments === 1 ? "1 payment is awaiting verification" : `${payments} payments are awaiting verification`} — review →
+        </Link>
+      )}
+    </div>
+  );
+}
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-1 flex-col bg-ink-50 lg:flex-row">
@@ -101,6 +135,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <main id="main" className="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:px-10 lg:py-10">
         <Suspense fallback={null}>
           <AdmissionsAlert />
+          <StudentAlerts />
         </Suspense>
         {children}
       </main>

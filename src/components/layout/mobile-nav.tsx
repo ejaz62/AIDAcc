@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
-import { applyCta, navigation } from "@/content/site";
+import { GraduationCap, Menu, X } from "lucide-react";
+import { applyCta, navigation, portalLink } from "@/content/site";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { useIsActive } from "./nav-links";
@@ -59,23 +59,42 @@ export function MobileNav() {
           className="fixed inset-x-0 bottom-0 z-40 overflow-y-auto border-t border-border bg-surface px-4 py-6"
         >
           <nav aria-label="Mobile" className="flex flex-col gap-1">
-            {navigation.map((item) => {
-              const active = isActive(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "rounded-(--radius-control) px-3 py-3 text-base font-medium",
-                    active ? "bg-brand-50 text-brand-700" : "text-ink-800 hover:bg-ink-100",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
+            {navigation.flatMap((item) => {
+              const links = item.children ? [{ label: item.label, href: "", heading: true }, ...item.children.map((c) => ({ ...c, heading: false }))] : [{ ...item, heading: false }];
+              return links.map((link) => {
+                if (link.heading) {
+                  return (
+                    <p key={`h-${link.label}`} className="px-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-ink-500 uppercase">
+                      {link.label}
+                    </p>
+                  );
+                }
+                const active = isActive(link.href);
+                return (
+                  <Link
+                    key={link.href + link.label}
+                    href={link.href}
+                    onClick={() => setOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "rounded-(--radius-control) px-3 py-3 text-base font-medium",
+                      item.children && "pl-6",
+                      active ? "bg-brand-50 text-brand-700" : "text-ink-800 hover:bg-ink-100",
+                    )}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              });
             })}
+            <Link
+              href={portalLink.href}
+              onClick={() => setOpen(false)}
+              aria-current={isActive(portalLink.href) ? "page" : undefined}
+              className="mt-2 flex items-center gap-2 rounded-(--radius-control) px-3 py-3 text-base font-semibold text-brand-700 ring-1 ring-brand-200 ring-inset hover:bg-brand-50"
+            >
+              <GraduationCap className="size-5" aria-hidden /> {portalLink.label}
+            </Link>
           </nav>
           <Link
             href={applyCta.href}

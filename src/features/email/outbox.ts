@@ -10,7 +10,8 @@ export type EmailKind =
   | "staff_digest"
   | "test"
   | "admission_alert"
-  | "applicant_confirmation";
+  | "applicant_confirmation"
+  | "enquiry_alert";
 
 export async function enqueueEmail(
   db: PrismaClient,

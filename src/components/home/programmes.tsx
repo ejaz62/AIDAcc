@@ -18,7 +18,7 @@ export async function Programmes() {
           <>
             <SectionHeading
               eyebrow={programmes.eyebrow}
-              title="Our programmes"
+              title="Our courses"
               lead="Select a programme to see its full details."
             />
             <ul className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -43,7 +43,7 @@ export async function Programmes() {
                       )}
                     </div>
                     <span className="mt-6 flex items-center gap-1.5 text-sm font-semibold text-brand-700">
-                      View programme <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                      View course <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
                     </span>
                   </Link>
                 </li>

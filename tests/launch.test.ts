@@ -22,7 +22,7 @@ describe("indexing switch and site URL", () => {
     vi.stubEnv("ALLOW_SEARCH_INDEXING", "true");
     vi.stubEnv("BETTER_AUTH_URL", "https://aida.example.test");
     const r = robots();
-    expect(r.rules).toEqual({ userAgent: "*", allow: "/", disallow: ["/admin", "/api"] });
+    expect(r.rules).toEqual({ userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/portal/"] });
     expect(r.sitemap).toBe("https://aida.example.test/sitemap.xml");
   });
 

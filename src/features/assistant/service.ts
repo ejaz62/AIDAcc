@@ -2,7 +2,9 @@ import { z } from "zod";
 import type { PrismaClient } from "@/generated/prisma/client";
 
 import { AssistantUnavailableError, type ChatTurn } from "./claude";
-import { offlineReply, type AnswerSources } from "./offline";
+import { conversationLanguage, offlineReply, type AnswerSources } from "./offline";
+import { detectEscalation, escalationReply } from "./escalation";
+import type { EnquiryCategory } from "@/features/enquiries/categories";
 
 export const ASSISTANT_LIMITS = {
   messageMax: 1000,
@@ -25,7 +27,7 @@ export const requestSchema = z.object({
 });
 
 export type AssistantResult =
-  | { ok: true; conversationId: string; reply: string; source: "ai" | "faq" }
+  | { ok: true; conversationId: string; reply: string; source: "ai" | "faq"; handover?: { category: EnquiryCategory } }
   | { ok: false; status: 400 | 429; error: string };
 
 export interface AssistantDeps {
@@ -86,7 +88,12 @@ export async function handleAssistantMessage(raw: unknown, deps: AssistantDeps):
 
   let reply: string;
   let source: "ai" | "faq" = "faq";
-  if (deps.ai) {
+  // Decisions for staff (refunds, payments, codes, Gmail changes, access, complaints):
+  // never answered by the assistant (AI or FAQ mode); a hand-over form is offered instead.
+  const escalation = detectEscalation(message);
+  if (escalation) {
+    reply = escalationReply(escalation, conversationLanguage(message, previousUserMessages));
+  } else if (deps.ai) {
     try {
       reply = await deps.ai(history);
       source = "ai";
@@ -101,5 +108,5 @@ export async function handleAssistantMessage(raw: unknown, deps: AssistantDeps):
 
   await db.assistantMessage.create({ data: { conversationId: conversation.id, role: "assistant", content: reply, source } });
   await db.assistantConversation.update({ where: { id: conversation.id }, data: { updatedAt: now } });
-  return { ok: true, conversationId: conversation.id, reply, source };
+  return { ok: true, conversationId: conversation.id, reply, source, ...(escalation ? { handover: { category: escalation } } : {}) };
 }

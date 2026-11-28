@@ -70,6 +70,12 @@ async function Editor({ params, searchParams }: Props) {
               </a>
             )}
           </Panel>
+          <Panel title="Student learning area">
+            <p className="text-sm text-ink-600">Lessons, recordings, files, batches and announcements for students who have access to this course.</p>
+            <Link href={`/admin/programmes/${p.id}/learning`} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline">
+              Manage learning area →
+            </Link>
+          </Panel>
           <Panel title="Delete">
             <DeleteProgramme id={p.id} registrations={p._count.registrations} />
           </Panel>

@@ -37,6 +37,20 @@ export const AUDIT_ACTIONS = {
   admissionStatusChanged: "admission.status_changed",
   admissionNoteAdded: "admission.note_added",
   admissionDeleted: "admission.deleted",
+  paymentRecorded: "payment.recorded",
+  paymentVerified: "payment.verified",
+  paymentRejected: "payment.rejected",
+  paymentEmailChanged: "payment.email_changed",
+  codeIssued: "code.issued",
+  codeRevoked: "code.revoked",
+  codeRedeemed: "code.redeemed",
+  entitlementRevoked: "entitlement.revoked",
+  entitlementRestored: "entitlement.restored",
+  studentDisabled: "student.disabled",
+  studentEnabled: "student.enabled",
+  courseContentChanged: "course.content_changed",
+  enquiryUpdated: "enquiry.updated",
+  enquiryNoteAdded: "enquiry.note_added",
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
@@ -75,6 +89,20 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "admission.status_changed": "Admission status changed",
   "admission.note_added": "Admission note added",
   "admission.deleted": "Admission application deleted",
+  "payment.recorded": "Payment recorded",
+  "payment.verified": "Payment verified",
+  "payment.rejected": "Payment rejected",
+  "payment.email_changed": "Student Gmail address corrected",
+  "code.issued": "Activation code generated",
+  "code.revoked": "Activation code revoked",
+  "code.redeemed": "Activation code redeemed by student",
+  "entitlement.revoked": "Course access revoked",
+  "entitlement.restored": "Course access restored",
+  "student.disabled": "Student account disabled",
+  "student.enabled": "Student account re-enabled",
+  "course.content_changed": "Course learning area changed",
+  "enquiry.updated": "Student enquiry updated",
+  "enquiry.note_added": "Student enquiry note added",
 };
 
 /**

@@ -259,3 +259,40 @@ export function applicantConfirmation(input: { fullName: string; course: string;
   const text = [`Hello ${first},`, "", `Thank you for applying for the ${oneLine(input.course)}.`, "", next].join("\n");
   return { subject, html, text };
 }
+
+/** Alert to staff: a student needs a human (from Ask AIDA or the Student Portal). */
+export function enquiryAlert(input: { reference: string; name: string; categoryLabel: string; sourceLabel: string; adminUrl: string }): RenderedEmail {
+  const name = oneLine(input.name);
+  const subject = oneLine(`Student enquiry ${input.reference}: ${input.categoryLabel}`).slice(0, 200);
+  const rows = [
+    ["Reference", input.reference],
+    ["Name", name],
+    ["Topic", input.categoryLabel],
+    ["Sent from", input.sourceLabel],
+  ]
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:6px 12px 6px 0;font-size:13px;color:#646c86;white-space:nowrap">${escapeHtml(k)}</td><td style="padding:6px 0;font-size:14px">${escapeHtml(v)}</td></tr>`,
+    )
+    .join("");
+  const html = layout({
+    preheader: `${name} needs help from AIDA staff.`,
+    heading: "A student needs help from staff",
+    bodyHtml: [
+      `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 8px">${rows}</table>`,
+      button(input.adminUrl, "Open the enquiry"),
+      p(`<span style="font-size:12px;color:#646c86">The message, contact details and chat context are in the admin area.</span>`),
+    ].join("\n"),
+  });
+  const text = [
+    "A student needs help from staff",
+    "",
+    `Reference: ${input.reference}`,
+    `Name: ${name}`,
+    `Topic: ${input.categoryLabel}`,
+    `Sent from: ${input.sourceLabel}`,
+    "",
+    `Open the enquiry: ${input.adminUrl}`,
+  ].join("\n");
+  return { subject, html, text };
+}

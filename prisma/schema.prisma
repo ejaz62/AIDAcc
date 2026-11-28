@@ -130,6 +130,7 @@ model User {
   sessions         Session[]
   accounts         Account[]
   notes            RegistrationNote[]
+  enquiries        SupportEnquiry[]
 
   @@map("users")
 }
@@ -209,6 +210,13 @@ model Programme {
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
   registrations     InterestRegistration[]
+  payments          PaymentRecord[]
+  codes             ActivationCode[]
+  entitlements      CourseEntitlement[]
+  modules           CourseModule[]
+  materials         CourseMaterial[]
+  announcements     CourseAnnouncement[]
+  batches           CourseBatch[]
 
   @@index([status, sortOrder])
   @@map("programmes")
@@ -414,4 +422,327 @@ model AdmissionNote {
 
   @@index([applicationId, createdAt])
   @@map("admission_notes")
+}
+
+// ---------------------------------------------------------------------------
+// Student Portal: Google sign-in, payments, activation codes, course access
+// ---------------------------------------------------------------------------
+
+/// A student who signed in to the Student Portal with Google. Completely separate
+/// from staff `User` accounts, so a student account can never reach the admin area.
+model Student {
+  id            String              @id
+  name          String
+  /// Verified Google email address, the student's identity for course access.
+  email         String              @unique
+  emailVerified Boolean             @default(false)
+  image         String?
+  /// Disabled students cannot sign in or use existing sessions.
+  disabled      Boolean             @default(false)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  sessions      StudentSession[]
+  accounts      StudentAccount[]
+  entitlements  CourseEntitlement[]
+  redemptions   ActivationCode[]
+
+  @@map("students")
+}
+
+model StudentSession {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      Student  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("student_sessions")
+}
+
+model StudentAccount {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  Student   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("student_accounts")
+}
+
+model StudentVerification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("student_verifications")
+}
+
+enum PaymentStatus {
+  /// Recorded, but staff have not yet confirmed the money arrived.
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+/// A payment recorded and verified manually by staff. No card or bank credentials
+/// are ever stored, only a transaction or receipt reference.
+model PaymentRecord {
+  id              String           @id @default(cuid())
+  studentName     String           @db.VarChar(120)
+  /// The Gmail address the activation code is assigned to (lower-case).
+  email           String           @db.VarChar(254)
+  programmeId     String
+  programme       Programme        @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  amount          Decimal          @db.Decimal(10, 2)
+  currency        String           @db.VarChar(3)
+  paidOn          DateTime         @db.Date
+  method          String           @db.VarChar(40)
+  reference       String           @db.VarChar(120)
+  notes           String?          @db.VarChar(1000)
+  status          PaymentStatus    @default(PENDING)
+  verifiedByEmail String?          @db.VarChar(254)
+  verifiedAt      DateTime?
+  createdByEmail  String           @db.VarChar(254)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  codes           ActivationCode[]
+
+  @@index([status, createdAt])
+  @@index([email])
+  @@index([programmeId])
+  @@map("payment_records")
+}
+
+enum CodeStatus {
+  ISSUED
+  REDEEMED
+  REVOKED
+  EXPIRED
+}
+
+/// A single-use activation code. Only a keyed hash of the code is stored; the code
+/// itself is shown to staff once, when it is generated.
+model ActivationCode {
+  id                  String             @id @default(cuid())
+  codeHash            String             @unique @db.Char(64)
+  /// Last characters of the code, so staff can tell codes apart. Not enough to use it.
+  hint                String             @db.VarChar(8)
+  /// Assigned Gmail address (lower-case); only this Google account can redeem the code.
+  email               String             @db.VarChar(254)
+  programmeId         String
+  programme           Programme          @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  paymentId           String
+  payment             PaymentRecord      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  status              CodeStatus         @default(ISSUED)
+  issuedByEmail       String             @db.VarChar(254)
+  issuedAt            DateTime           @default(now())
+  expiresAt           DateTime
+  redeemedAt          DateTime?
+  redeemedByStudentId String?
+  redeemedBy          Student?           @relation(fields: [redeemedByStudentId], references: [id], onDelete: SetNull)
+  revokedAt           DateTime?
+  revokedByEmail      String?            @db.VarChar(254)
+  entitlement         CourseEntitlement?
+
+  @@index([paymentId])
+  @@index([status, issuedAt])
+  @@map("activation_codes")
+}
+
+enum EntitlementStatus {
+  ACTIVE
+  REVOKED
+}
+
+/// A student's lasting access to one course, created when a code is redeemed.
+model CourseEntitlement {
+  id             String            @id @default(cuid())
+  studentId      String
+  student        Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  programmeId    String
+  programme      Programme         @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  /// The code that granted (or last re-granted) this access.
+  codeId         String?           @unique
+  code           ActivationCode?   @relation(fields: [codeId], references: [id], onDelete: SetNull)
+  status         EntitlementStatus @default(ACTIVE)
+  grantedAt      DateTime          @default(now())
+  revokedAt      DateTime?
+  revokedByEmail String?           @db.VarChar(254)
+  revokeReason   String?           @db.VarChar(300)
+
+  @@unique([studentId, programmeId])
+  @@index([programmeId, status])
+  @@map("course_entitlements")
+}
+
+/// Activation-code attempts, used to stop guessing. Stores hashed IPs only.
+model RedemptionAttempt {
+  id        String   @id @default(cuid())
+  studentId String
+  ipHash    String   @db.Char(64)
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([studentId, createdAt])
+  @@index([ipHash, createdAt])
+  @@map("redemption_attempts")
+}
+
+// ---------------------------------------------------------------------------
+// Learning area (visible only to students with an active entitlement)
+// ---------------------------------------------------------------------------
+
+model CourseModule {
+  id          String           @id @default(cuid())
+  programmeId String
+  programme   Programme        @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  title       String           @db.VarChar(150)
+  description String?          @db.Text
+  sortOrder   Int              @default(0)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  materials   CourseMaterial[]
+
+  @@index([programmeId, sortOrder])
+  @@map("course_modules")
+}
+
+enum MaterialKind {
+  RECORDING
+  LINK
+  FILE
+}
+
+/// A recording, link or file for students. URLs and files are only ever served
+/// through access-checked portal routes, never placed on public pages.
+model CourseMaterial {
+  id          String        @id @default(cuid())
+  programmeId String
+  programme   Programme     @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  moduleId    String?
+  module      CourseModule? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  kind        MaterialKind
+  title       String        @db.VarChar(150)
+  description String?       @db.VarChar(1000)
+  url         String?       @db.VarChar(1000)
+  fileName    String?       @db.VarChar(200)
+  fileType    String?       @db.VarChar(100)
+  fileSize    Int?
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  file        CourseFile?
+
+  @@index([programmeId, sortOrder])
+  @@map("course_materials")
+}
+
+/// The bytes of an uploaded file, kept apart so lists never load them.
+model CourseFile {
+  materialId String         @id
+  material   CourseMaterial @relation(fields: [materialId], references: [id], onDelete: Cascade)
+  data       Bytes
+
+  @@map("course_files")
+}
+
+model CourseAnnouncement {
+  id          String    @id @default(cuid())
+  programmeId String
+  programme   Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  title       String    @db.VarChar(150)
+  body        String    @db.Text
+  authorEmail String    @db.VarChar(254)
+  createdAt   DateTime  @default(now())
+
+  @@index([programmeId, createdAt])
+  @@map("course_announcements")
+}
+
+model CourseBatch {
+  id          String    @id @default(cuid())
+  programmeId String
+  programme   Programme @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  name        String    @db.VarChar(100)
+  startsOn    DateTime? @db.Date
+  endsOn      DateTime? @db.Date
+  schedule    String?   @db.VarChar(200)
+  notes       String?   @db.VarChar(1000)
+  createdAt   DateTime  @default(now())
+
+  @@index([programmeId, startsOn])
+  @@map("course_batches")
+}
+
+// ---------------------------------------------------------------------------
+// Student enquiries (human escalation from Ask AIDA and the Student Portal)
+// ---------------------------------------------------------------------------
+
+enum EnquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model SupportEnquiry {
+  id           String        @id @default(cuid())
+  /// Short reference given to the student, e.g. ENQ-7K3PQ.
+  reference    String        @unique @db.VarChar(12)
+  /// REFUND, PAYMENT, CODE, EMAIL_CHANGE, ACCESS, COMPLAINT, SPECIAL, OTHER
+  category     String        @db.VarChar(20)
+  /// ASSISTANT or PORTAL
+  source       String        @db.VarChar(10)
+  name         String        @db.VarChar(120)
+  email        String?       @db.VarChar(254)
+  whatsapp     String?       @db.VarChar(30)
+  message      String        @db.VarChar(2000)
+  /// Recent Ask AIDA conversation, copied so staff see the context.
+  context      String?       @db.Text
+  /// Set when sent from the Student Portal (verified Google account).
+  studentId    String?
+  status       EnquiryStatus @default(NEW)
+  assignedToId String?
+  assignedTo   User?         @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  seenAt       DateTime?
+  ipHash       String        @db.Char(64)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  notes        EnquiryNote[]
+
+  @@index([status, createdAt])
+  @@index([ipHash, createdAt])
+  @@map("support_enquiries")
+}
+
+model EnquiryNote {
+  id          String         @id @default(cuid())
+  enquiryId   String
+  enquiry     SupportEnquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  /// NOTE (internal) or RESPONSE (what staff told the student)
+  kind        String         @db.VarChar(10)
+  authorEmail String         @db.VarChar(254)
+  body        String         @db.VarChar(2000)
+  createdAt   DateTime       @default(now())
+
+  @@index([enquiryId, createdAt])
+  @@map("enquiry_notes")
 }
