@@ -114,6 +114,21 @@ notifications are recorded in **Admin → Emails** (so you can check them) but n
 4. Redeploy, then use **Admin → Emails → Send me a test email**.
 5. Each staff member chooses *instant alerts*, *daily summary* or *no emails* under **My account**.
 
+### 5a. Sending from AIDA's Gmail (free; needed for activation codes)
+
+Activation codes are emailed to students automatically when staff verify a payment. Resend's test sender can only
+reach the account owner's inbox, so use Gmail instead:
+
+1. On the Gmail account that should send (2-Step Verification must be on), open
+   https://myaccount.google.com/apppasswords, create an app password named "AIDA website", and copy it.
+2. In Vercel → Project → Settings → Environment Variables (Production) set `EMAIL_PROVIDER` = `gmail`,
+   `GMAIL_USER` = that Gmail address, and `GMAIL_APP_PASSWORD` = the app password (type: Secret). Redeploy.
+3. Admin → Emails → "Send test email" should now say it was sent through Gmail.
+
+Gmail allows about 500 emails a day. All website emails (staff alerts and confirmations) then go out from this
+Gmail account. Activation-code emails are logged with the code masked and are never retried automatically; if one
+fails, staff see the code once and can send it by hand, or click "Send a new code".
+
 ## 5b. Student Portal — Google sign-in
 
 Students sign in with Google. This needs a free OAuth client from Google Cloud (no billing required):

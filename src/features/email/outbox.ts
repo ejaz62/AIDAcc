@@ -11,7 +11,15 @@ export type EmailKind =
   | "test"
   | "admission_alert"
   | "applicant_confirmation"
-  | "enquiry_alert";
+  | "enquiry_alert"
+  | "activation_code";
+
+/**
+ * Kinds that are sent directly and stored only as a log with secrets masked
+ * (e.g. activation codes). They must never be (re)delivered from the outbox,
+ * because the stored copy no longer contains the real code.
+ */
+export const LOG_ONLY_KINDS: string[] = ["activation_code"];
 
 export async function enqueueEmail(
   db: PrismaClient,
@@ -37,6 +45,7 @@ export async function enqueueEmail(
 export async function deliverEmail(db: PrismaClient, transport: EmailTransport, id: string) {
   const msg = await db.emailMessage.findUnique({ where: { id } });
   if (!msg || msg.status === "SENT" || msg.status === "PREVIEW") return msg?.status ?? null;
+  if (LOG_ONLY_KINDS.includes(msg.kind)) return msg.status;
   if (msg.status === "FAILED" && msg.attempts >= MAX_ATTEMPTS) return "FAILED";
 
   try {
@@ -78,7 +87,7 @@ export async function processOutbox(
   const limit = opts.limit ?? 50;
   const due = await db.emailMessage.findMany({
     where: {
-      AND: [opts.where ?? {}, { OR: [{ status: "PENDING" }, { status: "FAILED", attempts: { lt: MAX_ATTEMPTS } }] }],
+      AND: [opts.where ?? {}, { kind: { notIn: LOG_ONLY_KINDS } }, { OR: [{ status: "PENDING" }, { status: "FAILED", attempts: { lt: MAX_ATTEMPTS } }] }],
     },
     orderBy: { createdAt: "asc" },
     take: limit,
@@ -97,7 +106,7 @@ export async function processOutbox(
 /** Gives failed messages a fresh set of attempts (e.g. after fixing the provider settings). */
 export async function requeueFailed(db: PrismaClient) {
   const { count } = await db.emailMessage.updateMany({
-    where: { status: "FAILED" },
+    where: { status: "FAILED", kind: { notIn: LOG_ONLY_KINDS } },
     data: { status: "PENDING", attempts: 0, lastError: null },
   });
   return count;

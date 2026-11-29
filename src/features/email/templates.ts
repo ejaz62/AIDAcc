@@ -296,3 +296,58 @@ export function enquiryAlert(input: { reference: string; name: string; categoryL
   ].join("\n");
   return { subject, html, text };
 }
+
+// ---------------------------------------------------------------------------
+// Activation code (sent to the student; the code is never stored in readable form)
+
+export const ACTIVATION_SUBJECT = "Your AIDA Course Access";
+
+export function activationCodeText(input: { studentName: string; courseTitle: string; code: string; portalUrl: string }) {
+  return `Dear ${oneLine(input.studentName) || "Student"},
+
+Thank you for enrolling in AIDA's ${oneLine(input.courseTitle).replace(/^AIDA\s+/i, "")}.
+
+Your course activation code is:
+
+${input.code}
+
+To access your course:
+
+1. Open the AIDA Student Portal: ${input.portalUrl}
+2. Sign in using the Gmail address to which this email was sent.
+3. Enter your activation code.
+4. Your course access will be activated.
+
+Please keep this code private. It is assigned to your email address and can only be redeemed once.
+
+We look forward to welcoming you to AIDA.
+
+AIDA Team`;
+}
+
+export function activationCodeEmail(input: { studentName: string; courseTitle: string; code: string; portalUrl: string; validUntil: string }): RenderedEmail {
+  const name = oneLine(input.studentName) || "Student";
+  const course = oneLine(input.courseTitle).replace(/^AIDA\s+/i, "");
+  const html = layout({
+    preheader: "Your activation code for the AIDA Student Portal.",
+    heading: "Your AIDA course access",
+    bodyHtml: [
+      p(`Dear ${escapeHtml(name)},`),
+      p(`Thank you for enrolling in AIDA&#39;s <strong>${escapeHtml(course)}</strong>.`),
+      p("Your course activation code is:"),
+      `<p style="margin:0 0 18px;padding:14px 16px;background:#f7f8fb;border:1px solid #dde1ec;border-radius:10px;font-family:Consolas,Menlo,monospace;font-size:20px;font-weight:bold;letter-spacing:1px;color:#0b0e19">${escapeHtml(input.code)}</p>`,
+      p("To access your course:"),
+      `<ol style="margin:0 0 14px;padding-left:22px;font-size:15px;line-height:1.7">
+<li>Open the AIDA Student Portal.</li>
+<li>Sign in using the Gmail address to which this email was sent.</li>
+<li>Enter your activation code.</li>
+<li>Your course access will be activated.</li></ol>`,
+      button(input.portalUrl, "Open the Student Portal"),
+      note(
+        `Please keep this code private. It is assigned to your email address, can only be redeemed once, and is valid until ${escapeHtml(input.validUntil)}.`,
+      ),
+      p(`<br>We look forward to welcoming you to AIDA.<br><br>AIDA Team`),
+    ].join("\n"),
+  });
+  return { subject: ACTIVATION_SUBJECT, html, text: activationCodeText({ ...input, studentName: name }) };
+}

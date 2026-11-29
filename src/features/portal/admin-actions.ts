@@ -4,10 +4,12 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { activationCodeSecret } from "@/lib/student-auth";
+import { getSiteUrl } from "@/lib/site-config";
+import { getEmailTransport } from "@/features/email/server";
+import { issueAndSendCode, verifyAndSendCode, type DeliveryResult } from "./code-delivery";
 import { requireAdmin } from "@/features/admin/session";
 import {
   changePaymentEmail,
-  issueActivationCode,
   paymentInputSchema,
   recordPayment,
   restoreEntitlement,
@@ -36,7 +38,20 @@ import {
 import { idSchema } from "./admin";
 
 export type FormState = { ok?: boolean; error?: string; fieldErrors?: Record<string, string>; message?: string };
-export type IssueState = FormState & { code?: string; expiresAt?: string };
+export type IssueState = FormState & {
+  code?: string;
+  expiresAt?: string;
+  email?: string;
+  emailStatus?: "SENT" | "PREVIEW" | "FAILED";
+  emailError?: string;
+};
+
+const deliveryDeps = () => ({ secret: activationCodeSecret(), transport: getEmailTransport(), siteUrl: getSiteUrl() });
+
+function toIssueState(r: DeliveryResult): IssueState {
+  if (!r.ok) return { error: r.error };
+  return { ok: true, code: r.code, expiresAt: r.expiresAt.toISOString(), email: r.email, emailStatus: r.emailStatus, emailError: r.emailError };
+}
 
 const firstErrors = (issues: Array<{ path: PropertyKey[]; message: string }>) => {
   const out: Record<string, string> = {};
@@ -53,8 +68,14 @@ export async function recordPaymentAction(_prev: FormState, formData: FormData):
     verified: formData.get("verified") === "on",
   });
   if (!parsed.success) return { error: "Please correct the highlighted fields.", fieldErrors: firstErrors(parsed.error.issues) };
-  const result = await recordPayment(getDb(), actor, parsed.data);
+  const db = getDb();
+  const result = await recordPayment(db, actor, parsed.data);
   if (!result.ok) return { error: result.error };
+  if (parsed.data.verified) {
+    // Money already confirmed: create the code and email it to the student straight away.
+    const sent = await issueAndSendCode(db, actor, result.payment.id, deliveryDeps());
+    redirect(`/admin/student-access/${result.payment.id}?recorded=1&sent=${sent.ok ? sent.emailStatus : "FAILED"}`);
+  }
   redirect(`/admin/student-access/${result.payment.id}?recorded=1`);
 }
 
@@ -67,13 +88,18 @@ export async function verifyPaymentAction(paymentId: string, decision: "VERIFIED
   return { ok: true };
 }
 
+/** Generates a (new) code for a verified payment and emails it to the student. */
 export async function issueCodeAction(paymentId: string, _prev: IssueState, _formData: FormData): Promise<IssueState> {
   const actor = await requireAdmin();
   if (!idSchema.safeParse(paymentId).success) return { error: "Invalid request." };
-  const r = await issueActivationCode(getDb(), actor, paymentId, activationCodeSecret());
-  if (!r.ok) return { error: r.error };
-  refresh();
-  return { ok: true, code: r.code, expiresAt: r.expiresAt.toISOString() };
+  return toIssueState(await issueAndSendCode(getDb(), actor, paymentId, deliveryDeps()));
+}
+
+/** "Payment received": verifies the payment, then generates and emails the code in one step. */
+export async function verifyAndSendAction(paymentId: string, _prev: IssueState, _formData: FormData): Promise<IssueState> {
+  const actor = await requireAdmin();
+  if (!idSchema.safeParse(paymentId).success) return { error: "Invalid request." };
+  return toIssueState(await verifyAndSendCode(getDb(), actor, paymentId, deliveryDeps()));
 }
 
 export async function revokeCodeAction(codeId: string): Promise<FormState> {

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
 import { getDb } from "@/lib/db";
 import { getSiteUrl } from "@/lib/site-config";
 import { requireAdmin } from "@/features/admin/session";
@@ -10,7 +10,7 @@ import { formatDate, formatDateTime, LoadingPanel, Panel, StatusBadge } from "@/
 import { ACCESS_STATUS_LABELS } from "@/features/portal/access";
 import { getPayment, idSchema } from "@/features/portal/admin";
 import { verifyPaymentAction, revokeCodeAction } from "@/features/portal/admin-actions";
-import { ActionButton, ChangeEmailForm, IssueCodePanel } from "@/features/portal/admin-forms";
+import { ActionButton, ChangeEmailForm, IssueCodePanel, VerifyAndSendPanel } from "@/features/portal/admin-forms";
 
 export const metadata: Metadata = { title: "Payment and access" };
 
@@ -41,6 +41,15 @@ async function PaymentDetail({ params, searchParams }: { params: Promise<{ id: s
       {sp.recorded === "1" && (
         <p role="status" className="mb-5 flex items-center gap-2 rounded-(--radius-control) border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           <CheckCircle2 className="size-4" aria-hidden /> Payment saved.
+          {sp.sent === "SENT" && ` The activation code was emailed to ${p.email}.`}
+        </p>
+      )}
+      {(sp.sent === "FAILED" || sp.sent === "PREVIEW") && (
+        <p role="alert" className="mb-5 flex items-start gap-2 rounded-(--radius-control) border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {sp.sent === "PREVIEW"
+            ? "Email sending is switched off, so the code was not sent. Click “Send a new code” below to get a code you can send yourself."
+            : "The activation code email could not be sent. Click “Send a new code” below to try again (or to send it yourself)."}
         </p>
       )}
       <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -61,8 +70,8 @@ async function PaymentDetail({ params, searchParams }: { params: Promise<{ id: s
                 Check that {p.currency} {Number(p.amount.toString()).toLocaleString("en-GB")} with reference <strong>{p.reference}</strong> has arrived in
                 AIDA&apos;s {p.method} account. Only then mark it as verified.
               </p>
-              <div className="flex flex-wrap gap-2">
-                <ActionButton action={verifyPaymentAction.bind(null, p.id, "VERIFIED")} label="Payment received — verify" variant="primary" icon={<CheckCircle2 className="size-4" aria-hidden />} />
+              <VerifyAndSendPanel paymentId={p.id} studentName={p.studentName} email={p.email} courseTitle={p.programme.title} portalUrl={portalUrl} />
+              <div className="mt-4 border-t border-border pt-4">
                 <ActionButton action={verifyPaymentAction.bind(null, p.id, "REJECTED")} label="Not received — reject" confirm="Mark this payment as rejected?" danger icon={<XCircle className="size-4" aria-hidden />} />
               </div>
             </Panel>
@@ -71,12 +80,12 @@ async function PaymentDetail({ params, searchParams }: { params: Promise<{ id: s
           {p.status === "REJECTED" && (
             <Panel title="Payment rejected">
               <p className="mb-4 text-sm text-ink-600">No code can be generated for a rejected payment. If the money has now arrived, verify it.</p>
-              <ActionButton action={verifyPaymentAction.bind(null, p.id, "VERIFIED")} label="Verify payment" icon={<CheckCircle2 className="size-4" aria-hidden />} />
+              <VerifyAndSendPanel paymentId={p.id} studentName={p.studentName} email={p.email} courseTitle={p.programme.title} portalUrl={portalUrl} />
             </Panel>
           )}
 
           {p.status === "VERIFIED" && !redeemed && (
-            <Panel title="2. Activation code">
+            <Panel title="Activation code">
               <IssueCodePanel
                 paymentId={p.id}
                 studentName={p.studentName}

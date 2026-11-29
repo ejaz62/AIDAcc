@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { Check, Copy, KeyRound, Loader2, Mail, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Copy, KeyRound, Loader2, Mail, Plus, Send, Trash2 } from "lucide-react";
+import { ACTIVATION_SUBJECT, activationCodeText } from "@/features/email/templates";
 import { Button } from "@/components/ui/button";
 import { Field, inputClasses } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
@@ -14,6 +15,7 @@ import {
   deleteCourseItemAction,
   issueCodeAction,
   recordPaymentAction,
+  verifyAndSendAction,
   revokeEntitlementAction,
   type FormState,
   type IssueState,
@@ -153,7 +155,7 @@ export function RecordPaymentForm({ courses, today }: { courses: Array<{ id: str
         <input type="checkbox" name="verified" className="mt-0.5 size-4 accent-emerald-600" />
         <span>
           <strong>I have checked that this payment has been received</strong> (for example in the Easypaisa or bank account). Leave unticked to
-          record it as awaiting verification.
+          record it as awaiting verification. When ticked, the activation code is created and emailed to the student automatically.
         </span>
       </label>
       <Feedback state={state} />
@@ -167,93 +169,99 @@ export function RecordPaymentForm({ courses, today }: { courses: Array<{ id: str
 
 // --- Activation code -------------------------------------------------------------
 
-export function emailText({ studentName, courseTitle, code, portalUrl }: { studentName: string; courseTitle: string; code: string; portalUrl: string }) {
-  return `Dear ${studentName || "Student"},
+type CodeContext = { studentName: string; email: string; courseTitle: string; portalUrl: string };
 
-Thank you for enrolling in AIDA's ${courseTitle.replace(/^AIDA\s+/i, "")}.
+/** What staff see after a code was generated: confirmation it was emailed, or a manual fallback. */
+function CodeResult({ state, ctx }: { state: IssueState; ctx: CodeContext }) {
+  const validUntil = new Date(state.expiresAt!).toLocaleDateString("en-GB", { dateStyle: "medium" });
+  const body = activationCodeText({ studentName: ctx.studentName, courseTitle: ctx.courseTitle, code: state.code!, portalUrl: ctx.portalUrl });
+  const gmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(ctx.email)}&su=${encodeURIComponent(ACTIVATION_SUBJECT)}`;
 
-Your course activation code is:
-
-${code}
-
-To access your course:
-
-1. Open the AIDA Student Portal: ${portalUrl}
-2. Sign in using the Gmail address to which this email was sent.
-3. Enter your activation code.
-4. Your course access will be activated.
-
-Please keep this code private. It is assigned to your email address and can only be redeemed once.
-
-We look forward to welcoming you to AIDA.
-
-AIDA Team`;
-}
-
-export const EMAIL_SUBJECT = "Your AIDA Course Access";
-
-export function IssueCodePanel({
-  paymentId,
-  studentName,
-  email,
-  courseTitle,
-  portalUrl,
-  hasActiveCode,
-}: {
-  paymentId: string;
-  studentName: string;
-  email: string;
-  courseTitle: string;
-  portalUrl: string;
-  hasActiveCode: boolean;
-}) {
-  const [state, action, pending] = useActionState<IssueState, FormData>(issueCodeAction.bind(null, paymentId), {});
-  if (state.code) {
-    const body = emailText({ studentName, courseTitle, code: state.code, portalUrl });
-    const gmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent(EMAIL_SUBJECT)}`;
+  if (state.emailStatus === "SENT") {
     return (
-      <div className="space-y-4">
-        <div className="rounded-(--radius-control) border border-emerald-200 bg-emerald-50 p-4">
-          <p className="text-sm font-semibold text-emerald-900">Activation code for {email}</p>
-          <p className="mt-2 font-mono text-2xl font-bold tracking-wider break-all text-ink-950 select-all">{state.code}</p>
-          <p className="mt-2 text-xs text-emerald-900">
-            Shown only now — AIDA stores only a secure fingerprint of it. Valid until{" "}
-            {new Date(state.expiresAt!).toLocaleDateString("en-GB", { dateStyle: "medium" })}. If it gets lost, generate a new one (the old one stops working).
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <CopyButton text={state.code} label="Copy code" />
-          <CopyButton text={portalUrl} label="Copy Student Portal link" />
-          <CopyButton text={body} label="Copy email text" />
-          <a
-            href={gmail}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-9 items-center gap-2 rounded-(--radius-control) bg-brand-600 px-3.5 text-sm font-semibold text-on-brand hover:bg-brand-700"
-          >
-            <Mail className="size-4" aria-hidden /> Open Gmail to {email}
-          </a>
-        </div>
-        <details className="rounded-(--radius-control) border border-border bg-ink-50 p-3 text-sm">
-          <summary className="cursor-pointer font-semibold text-ink-800">Email to send (subject: {EMAIL_SUBJECT})</summary>
-          <pre className="mt-3 font-sans text-sm whitespace-pre-wrap text-ink-800">{body}</pre>
-        </details>
-        <p className="text-xs text-ink-500">
-          How to send: click &ldquo;Copy email text&rdquo;, then &ldquo;Open Gmail&rdquo;, paste into the message and send. The website does not send this
-          email itself, because AIDA&apos;s email service can currently deliver only to AIDA&apos;s own inbox.
+      <div role="status" className="rounded-(--radius-control) border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+        <p className="flex items-center gap-2 font-semibold">
+          <CheckCircle2 className="size-4" aria-hidden /> Activation code emailed to {state.email ?? ctx.email}
         </p>
+        <p className="mt-1">
+          Valid until {validUntil}. The student signs in to the Student Portal with that Gmail address and enters the code. Nothing else to do.
+        </p>
+        <p className="mt-2 text-xs text-emerald-800">Tip: ask the student to check their Spam folder if it hasn&apos;t arrived within a few minutes.</p>
       </div>
     );
   }
+
+  return (
+    <div className="space-y-4">
+      <div role="alert" className="rounded-(--radius-control) border border-warning-200 bg-warning-50 p-4 text-sm text-warning-900">
+        <p className="flex items-center gap-2 font-semibold">
+          <AlertTriangle className="size-4" aria-hidden />
+          {state.emailStatus === "PREVIEW" ? "Code created, but email sending is switched off" : "Code created, but the email could not be sent"}
+        </p>
+        <p className="mt-1">
+          {state.emailStatus === "PREVIEW"
+            ? "The website is in email preview mode, so nothing was sent. Send the code yourself using the buttons below."
+            : "Please send the code yourself using the buttons below."}
+        </p>
+        {state.emailError && <p className="mt-1 text-xs break-words">{state.emailError}</p>}
+      </div>
+      <div className="rounded-(--radius-control) border border-border bg-white p-4">
+        <p className="text-sm font-semibold text-ink-900">Activation code for {ctx.email}</p>
+        <p className="mt-2 font-mono text-2xl font-bold tracking-wider break-all text-ink-950 select-all">{state.code}</p>
+        <p className="mt-2 text-xs text-ink-500">Shown only now — AIDA stores only a secure fingerprint of it. Valid until {validUntil}.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyButton text={state.code!} label="Copy code" />
+        <CopyButton text={body} label="Copy email text" />
+        <a
+          href={gmail}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-9 items-center gap-2 rounded-(--radius-control) bg-brand-600 px-3.5 text-sm font-semibold text-on-brand hover:bg-brand-700"
+        >
+          <Mail className="size-4" aria-hidden /> Open Gmail to {ctx.email}
+        </a>
+      </div>
+      <details className="rounded-(--radius-control) border border-border bg-ink-50 p-3 text-sm">
+        <summary className="cursor-pointer font-semibold text-ink-800">Email to send (subject: {ACTIVATION_SUBJECT})</summary>
+        <pre className="mt-3 font-sans text-sm whitespace-pre-wrap text-ink-800">{body}</pre>
+      </details>
+    </div>
+  );
+}
+
+/** "Payment received": verifies the payment and emails the code in one click. */
+export function VerifyAndSendPanel({ paymentId, ...ctx }: CodeContext & { paymentId: string }) {
+  const [state, action, pending] = useActionState<IssueState, FormData>(verifyAndSendAction.bind(null, paymentId), {});
+  if (state.code) return <CodeResult state={state} ctx={ctx} />;
+  return (
+    <form action={action}>
+      <Button type="submit" disabled={pending} className="h-auto min-h-10 py-2 text-left whitespace-normal">
+        {pending ? <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden /> : <Send className="size-4 shrink-0" aria-hidden />}
+        {pending ? "Verifying and sending…" : "Payment received — verify and email code"}
+      </Button>
+      <p className="mt-2 text-xs text-ink-500">
+        The code is created automatically and emailed to <strong>{ctx.email}</strong>. It works only for that Gmail address, only for {ctx.courseTitle}, and only once.
+      </p>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+/** For a verified payment: (re)sends a fresh code. Any unused earlier code stops working. */
+export function IssueCodePanel({ paymentId, hasActiveCode, ...ctx }: CodeContext & { paymentId: string; hasActiveCode: boolean }) {
+  const [state, action, pending] = useActionState<IssueState, FormData>(issueCodeAction.bind(null, paymentId), {});
+  if (state.code) return <CodeResult state={state} ctx={ctx} />;
   return (
     <form action={action}>
       <p className="mb-3 text-sm text-ink-600">
-        The code will work only for <strong>{email}</strong>, only for <strong>{courseTitle}</strong>, and only once.
-        {hasActiveCode && " Generating a new code cancels the unused one already issued."}
+        {hasActiveCode
+          ? "A code has already been sent. If the student can't find it, send a new one — the earlier code stops working."
+          : <>The code will be emailed to <strong>{ctx.email}</strong> and works only for {ctx.courseTitle}, only once.</>}
       </p>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} variant={hasActiveCode ? "secondary" : "primary"}>
         {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <KeyRound className="size-4" aria-hidden />}
-        {hasActiveCode ? "Generate a new code" : "Generate activation code"}
+        {pending ? "Sending…" : hasActiveCode ? "Send a new code" : "Email activation code"}
       </Button>
       <Feedback state={state} />
     </form>

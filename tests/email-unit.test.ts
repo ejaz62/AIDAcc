@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { escapeHtml, NOT_AN_APPLICATION_TEXT, registrantConfirmation, staffAlert, staffDigest } from "@/features/email/templates";
-import { createResendTransport, EmailSendError, resolveTransport } from "@/features/email/transport";
+import { createGmailTransport, createResendTransport, EmailSendError, resolveTransport } from "@/features/email/transport";
+import { activationCodeEmail } from "@/features/email/templates";
 import { submitInterest } from "@/features/interest/service";
 import { createMemoryRepo, makeForm } from "./helpers";
 
@@ -138,5 +139,46 @@ describe("registration notifications hook", () => {
     expect(res.status).toBe("success");
     expect(registrations.size).toBe(1);
     spy.mockRestore();
+  });
+});
+
+describe("Gmail transport", () => {
+  it("is chosen only when the Gmail address and app password are both set", () => {
+    expect(resolveTransport({ EMAIL_PROVIDER: "gmail", GMAIL_USER: "aida@gmail.com" }).status).toMatchObject({ provider: "preview", problem: expect.stringContaining("GMAIL_APP_PASSWORD") });
+    const { transport, status } = resolveTransport({ EMAIL_PROVIDER: "gmail", GMAIL_USER: "aida@gmail.com", GMAIL_APP_PASSWORD: "abcd efgh ijkl mnop" });
+    expect(transport.name).toBe("gmail");
+    expect(transport.delivers).toBe(true);
+    expect(status).toEqual({ provider: "gmail", from: "AIDA <aida@gmail.com>" });
+  });
+
+  it("sends from the AIDA Gmail account", async () => {
+    const mails: Array<Record<string, unknown>> = [];
+    const t = createGmailTransport({ user: "aida@gmail.com", appPassword: "secretpass", smtp: { sendMail: async (m) => (mails.push(m), { messageId: "<id@gmail>" }) } });
+    expect(await t.send({ to: "s@gmail.com", subject: "Hi", html: "<p>x</p>", text: "x" })).toEqual({ providerId: "<id@gmail>" });
+    expect(mails[0]).toMatchObject({ from: '"AIDA" <aida@gmail.com>', to: "s@gmail.com" });
+  });
+
+  it("reports failures without leaking the password; wrong credentials are not retried", async () => {
+    const t = createGmailTransport({
+      user: "aida@gmail.com",
+      appPassword: "secretpass",
+      smtp: { sendMail: async () => { throw Object.assign(new Error("Invalid login secretpass"), { responseCode: 535 }); } },
+    });
+    const err = await t.send({ to: "s@gmail.com", subject: "Hi", html: "", text: "" }).catch((e) => e);
+    expect(err).toBeInstanceOf(EmailSendError);
+    expect(err.permanent).toBe(true);
+    expect(err.message).not.toContain("secretpass");
+  });
+});
+
+describe("activation code email", () => {
+  it("escapes names and includes the code, portal link and expiry", () => {
+    const e = activationCodeEmail({ studentName: "<b>Ali</b>", courseTitle: "AIDA AI Training Programme", code: "AIDA-AAAA-BBBB-CCCC-DDDD", portalUrl: "https://x.test/portal", validUntil: "29 December 2026" });
+    expect(e.subject).toBe("Your AIDA Course Access");
+    expect(e.html).not.toContain("<b>Ali</b>");
+    expect(e.html).toContain("AIDA-AAAA-BBBB-CCCC-DDDD");
+    expect(e.html).toContain("29 December 2026");
+    expect(e.text).toContain("AIDA's AI Training Programme");
+    expect(e.text).toContain("https://x.test/portal");
   });
 });

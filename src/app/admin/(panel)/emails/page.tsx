@@ -24,7 +24,7 @@ async function Emails() {
     }),
     db.emailMessage.count({ where: { status: "FAILED" } }),
   ]);
-  const sending = status.provider === "resend";
+  const sending = status.provider !== "preview";
 
   return (
     <div className="space-y-6">
@@ -33,7 +33,7 @@ async function Emails() {
           <p className="flex gap-2 text-sm text-emerald-800">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
-              Emails are being <strong>sent</strong> through Resend from <strong>{status.from}</strong>.
+              Emails are being <strong>sent</strong> through {status.provider === "gmail" ? "Gmail" : "Resend"} from <strong>{status.from}</strong>.
             </span>
           </p>
         ) : (

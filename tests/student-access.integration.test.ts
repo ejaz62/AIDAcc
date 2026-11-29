@@ -25,6 +25,9 @@ import {
   setPaymentVerification,
   setStudentDisabled,
 } from "@/features/portal/access";
+import { issueAndSendCode, maskCode, verifyAndSendCode } from "@/features/portal/code-delivery";
+import { processOutbox, requeueFailed } from "@/features/email/outbox";
+import type { EmailTransport, OutgoingEmail } from "@/features/email/transport";
 import { canonicalEmail, codeHint, generateActivationCode, hashCode, normalizeCode } from "@/features/portal/codes";
 
 const SECRET = "test-secret-for-activation-codes-0123456789";
@@ -127,6 +130,7 @@ describe.skipIf(!url)("student access (PostgreSQL)", () => {
   });
 
   afterAll(async () => {
+    await db.emailMessage.deleteMany({ where: { kind: "activation_code", to: { contains: tag } } });
     await db.courseEntitlement.deleteMany({ where: { programmeId: { in: programmeIds } } });
     await db.activationCode.deleteMany({ where: { programmeId: { in: programmeIds } } });
     await db.paymentRecord.deleteMany({ where: { programmeId: { in: programmeIds } } });
@@ -315,6 +319,65 @@ describe.skipIf(!url)("student access (PostgreSQL)", () => {
     // Without Google credentials there is no way to sign in at all (no passwords).
     const noGoogle = createStudentAuth(db, { secret: SECRET, baseURL: "http://localhost:3000", nextCookies: false });
     await expect(noGoogle.api.signInSocial({ body: { provider: "google", callbackURL: "/portal" } })).rejects.toThrow();
+  });
+
+  it("verifying a payment emails the code to the student automatically, without storing it", async () => {
+    const sent: OutgoingEmail[] = [];
+    const transport: EmailTransport = { name: "gmail", delivers: true, send: async (m) => (sent.push(m), { providerId: "msg-1" }) };
+    const deps = { secret: SECRET, transport, siteUrl: new URL("https://learnwithaida.vercel.app") };
+    const email = `auto.${tag}@gmail.com`;
+    const r = await recordPayment(db, staff, {
+      studentName: "Sara Ahmed", email, programmeId: courseB.id, amount: 15000, currency: "PKR",
+      paidOn: "2026-11-20", method: "JazzCash", reference: "JC-77", notes: null, verified: false,
+    });
+    if (!r.ok) throw new Error(r.error);
+
+    const result = await verifyAndSendCode(db, staff, r.payment.id, deps);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.emailStatus).toBe("SENT");
+    expect((await db.paymentRecord.findUniqueOrThrow({ where: { id: r.payment.id } })).status).toBe("VERIFIED");
+
+    // One email, to the student's Gmail, containing the real code and the portal link.
+    expect(sent).toHaveLength(1);
+    expect(sent[0].to).toBe(email);
+    expect(sent[0].subject).toBe("Your AIDA Course Access");
+    expect(sent[0].text).toContain(result.code);
+    expect(sent[0].text).toContain("Dear Sara Ahmed");
+    expect(sent[0].html).toContain(result.code);
+    expect(sent[0].html).toContain("https://learnwithaida.vercel.app/portal");
+
+    // The email log keeps a masked copy only.
+    const log = await db.emailMessage.findFirstOrThrow({ where: { kind: "activation_code", to: email } });
+    expect(log).toMatchObject({ status: "SENT", provider: "gmail" });
+    expect(log.text).not.toContain(result.code);
+    expect(log.html).not.toContain(result.code);
+    expect(log.text).toContain(maskCode(result.code));
+
+    // The emailed code works for that Gmail.
+    const student = await newStudent(email);
+    expect(await redeem(student, result.code)).toMatchObject({ ok: true, programme: { id: courseB.id } });
+  });
+
+  it("if the email can't be sent, staff get the code to pass on, and the masked copy is never re-sent", async () => {
+    const failing: EmailTransport = { name: "gmail", delivers: true, send: async () => { throw new Error("535 bad credentials"); } };
+    const payment = await paidAndVerified(`fail.${tag}@gmail.com`, courseA.id);
+    const result = await issueAndSendCode(db, staff, payment.id, { secret: SECRET, transport: failing, siteUrl: new URL("http://localhost:3000") });
+    if (!result.ok) throw new Error(result.error);
+    expect(result.emailStatus).toBe("FAILED");
+    expect(result.code).toMatch(/^AIDA-/);
+    expect(result.emailError).toContain("535");
+
+    const sent: OutgoingEmail[] = [];
+    const working: EmailTransport = { name: "gmail", delivers: true, send: async (m) => (sent.push(m), {}) };
+    await requeueFailed(db);
+    await processOutbox(db, working, { where: { to: { contains: tag } } });
+    expect(sent).toHaveLength(0);
+    expect((await db.emailMessage.findFirstOrThrow({ where: { kind: "activation_code", to: payment.email } })).status).toBe("FAILED");
+
+    // Preview mode: nothing leaves the server, and staff still get the code.
+    const preview: EmailTransport = { name: "preview", delivers: false, send: async () => ({}) };
+    const again = await issueAndSendCode(db, staff, payment.id, { secret: SECRET, transport: preview, siteUrl: new URL("http://localhost:3000") });
+    expect(again).toMatchObject({ ok: true, emailStatus: "PREVIEW" });
   });
 
   it("every table has Row Level Security switched on", async () => {
