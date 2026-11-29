@@ -136,13 +136,30 @@ function loadVoices(): Promise<SpeechSynthesisVoice[]> {
   });
 }
 
+/** Waits (briefly) for the browser to add more voices, e.g. Edge's online voices. */
+function waitForMoreVoices(timeoutMs = 3000): Promise<SpeechSynthesisVoice[]> {
+  const synth = window.speechSynthesis;
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      synth.removeEventListener("voiceschanged", done);
+      resolve(synth.getVoices());
+    };
+    const timer = setTimeout(done, timeoutMs);
+    synth.addEventListener("voiceschanged", done);
+  });
+}
+
 /** Speaks the text with a suitable device voice. Resolves false when no suitable voice exists. */
 export async function speak(text: string, onEnd?: () => void): Promise<boolean> {
   if (!canSpeak()) return false;
   const spoken = textForSpeech(text);
   if (!spoken) return false;
   const synth = window.speechSynthesis;
-  const voice = pickVoice(await loadVoices(), spoken);
+  let voice = pickVoice(await loadVoices(), spoken);
+  // Edge lists its built-in voices first and adds its online voices (including Urdu)
+  // a moment later, so give the list a chance to grow before giving up.
+  if (!voice) voice = pickVoice(await waitForMoreVoices(), spoken);
   if (!voice) return false;
   synth.cancel();
   const chunks = speechChunks(spoken);
