@@ -1,5 +1,6 @@
 import type { PublicFaq } from "@/features/faq/faq";
 import { situationalParts } from "./situations";
+import { detectGoal, goalReply } from "./goals";
 
 /*
  * FAQ-mode answer engine (no AI provider needed).
@@ -403,6 +404,9 @@ export function offlineReply(message: string, sources: AnswerSources, context: R
   if (isGreeting(message)) return WELCOME;
   const lang = conversationLanguage(message, context.previousUserMessages);
   const situation = situationalParts(message, lang);
+  // "I'm learning AI for my business" — the answer to Ask AIDA's opening question.
+  const goal = situation ? null : detectGoal(message);
+  if (goal) return goalReply(goal, lang);
   if (!situation) return answerFromKnowledge(message, sources, lang) ?? unavailableReply(sources.sections, lang);
 
   // The visitor shared a situation (illness, travel, work, a missed class…): reply with care

@@ -7,6 +7,7 @@ import { Container } from "@/components/ui/primitives";
 import { Logo } from "@/components/ui/logo";
 import { DesktopNavLinks } from "./nav-links";
 import { MobileNav } from "./mobile-nav";
+import { WhatsAppButton } from "@/components/shared/whatsapp-button";
 
 export function SiteHeader() {
   return (
@@ -22,9 +23,13 @@ export function SiteHeader() {
         <DesktopNavLinks />
 
         <div className="flex items-center gap-2">
-          <ButtonLink href={applyCta.href} size="sm" className="hidden sm:inline-flex">
-            {applyCta.label}
-          </ButtonLink>
+          <WhatsAppButton size="sm" hideOnPhone>WhatsApp</WhatsAppButton>
+          {/* On phones the bottom bar has WhatsApp and Apply, leaving room for the menu button. */}
+          <span className="hidden sm:contents">
+            <ButtonLink href={applyCta.href} size="sm">
+              {applyCta.label}
+            </ButtonLink>
+          </span>
           <Suspense
             fallback={
               <span className="inline-flex size-10 items-center justify-center text-ink-700 xl:hidden" aria-hidden>

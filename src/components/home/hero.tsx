@@ -1,7 +1,10 @@
+import Link from "next/link";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import { OpenAssistantButton } from "@/features/assistant/assistant-widget";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { Container } from "@/components/ui/primitives";
+import { WhatsAppButton } from "@/components/shared/whatsapp-button";
+import { whatsapp } from "@/content/site";
 import { HeroShowcase } from "./hero-showcase";
 
 const FOCUS = ["Hands-on practice", "Beginner-friendly", "WhatsApp AI Employees", "Marketable client skills"];
@@ -34,16 +37,18 @@ export function Hero() {
         </p>
 
         <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
-          <ButtonLink href="/programme" size="lg" className="uppercase tracking-wide">
+          <WhatsAppButton size="lg">Chat with us on WhatsApp</WhatsAppButton>
+          <ButtonLink href="/programme" variant="secondary" size="lg">
             Explore the programme <ArrowRight className="size-4" aria-hidden />
           </ButtonLink>
           <OpenAssistantButton className={buttonClasses({ variant: "secondary", size: "lg" })}>
             <MessageCircle className="size-4" aria-hidden /> Ask AIDA
           </OpenAssistantButton>
-          <ButtonLink href="/admission" variant="secondary" size="lg">
-            Apply now
-          </ButtonLink>
         </div>
+        <p className="mt-3 text-sm text-ink-500">
+          AIDA Reception on WhatsApp: {whatsapp.display} ·{" "}
+          <Link href="/admission" className="font-semibold text-cyan-300 hover:underline">or apply online</Link>
+        </p>
 
         <ul className="mx-auto mt-8 flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-ink-500">
           <li className="font-semibold text-ink-800">Core focus:</li>

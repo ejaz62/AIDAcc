@@ -13,6 +13,7 @@ import {
 import { Mic, RotateCcw, Send, Square, Volume2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { WELCOME } from "./offline";
+import { GOAL_CHOICES, GOAL_QUESTION } from "./goals";
 import {
   canSpeak,
   getRecognitionConstructor,
@@ -40,7 +41,7 @@ const SUGGESTIONS = [
   "Refund policy kya hai?",
 ];
 
-const GREETING: Message = { role: "assistant", content: WELCOME };
+const GREETING: Message = { role: "assistant", content: `${WELCOME}\n\n${GOAL_QUESTION}` };
 
 const noSubscribe = () => () => {};
 /** Whether this browser offers speech recognition / speech output (false while server rendering). */
@@ -532,6 +533,21 @@ export function AssistantWidget() {
             )}
             {messages.length === 1 && !pending && (
               <div className="pt-1">
+                <p className="mb-2 text-xs font-semibold tracking-wide text-ink-500 uppercase">
+                  I&apos;m learning AI…
+                </p>
+                <div className="mb-4 flex flex-wrap gap-2">
+                  {GOAL_CHOICES.map((c) => (
+                    <button
+                      key={c.goal}
+                      type="button"
+                      onClick={() => send(c.message)}
+                      className="rounded-full bg-brand-600 px-3.5 py-1.5 text-left text-xs font-semibold text-on-brand hover:bg-brand-700"
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
                 <p className="mb-2 text-xs font-semibold tracking-wide text-ink-500 uppercase">
                   Popular questions
                 </p>

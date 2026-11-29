@@ -134,3 +134,15 @@ export const contact = {
   title: "Join the next AIDA batch",
   lead: "Contact AIDA Reception to choose your batch, or register your interest and we will get in touch.",
 } as const;
+
+/** AIDA Reception's WhatsApp — the main way visitors start a conversation. */
+export const whatsapp = {
+  display: "+92 322 720 4898",
+  number: "923227204898",
+  greeting: "Assalam o Alaikum! I'd like to know about the AIDA AI Training Programme.",
+} as const;
+
+/** wa.me link that opens a chat with AIDA Reception, with an optional pre-written first message. */
+export function whatsappHref(text: string = whatsapp.greeting): string {
+  return `https://wa.me/${whatsapp.number}?text=${encodeURIComponent(text)}`;
+}

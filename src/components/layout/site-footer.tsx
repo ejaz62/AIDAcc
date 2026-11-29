@@ -2,6 +2,7 @@ import Link from "next/link";
 import { footerNavigation, site } from "@/content/site";
 import { Container } from "@/components/ui/primitives";
 import { Logo } from "@/components/ui/logo";
+import { landingPages } from "@/content/landing-pages";
 
 export function SiteFooter() {
   return (
@@ -25,7 +26,19 @@ export function SiteFooter() {
             ))}
           </nav>
         </div>
-        <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-xs sm:flex-row sm:justify-between">
+        <nav aria-label="Popular courses" className="mt-10 border-t border-white/10 pt-6">
+          <p className="text-xs font-semibold tracking-wide text-ink-300 uppercase">Popular</p>
+          <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            {landingPages.map((p) => (
+              <li key={p.slug}>
+                <Link href={`/${p.slug}`} className="transition-colors hover:text-white">
+                  {p.eyebrow}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-6 text-xs sm:flex-row sm:justify-between">
           <p>
             &copy; {site.fullName}. All rights reserved.
           </p>
