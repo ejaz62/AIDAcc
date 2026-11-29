@@ -151,6 +151,13 @@ describe("Gmail transport", () => {
     expect(status).toEqual({ provider: "gmail", from: "AIDA <aida@gmail.com>" });
   });
 
+  it("takes priority over Resend once the Gmail settings exist, but never turns on preview mode by itself", () => {
+    const gmail = { GMAIL_USER: "aida@gmail.com", GMAIL_APP_PASSWORD: "x" };
+    expect(resolveTransport({ EMAIL_PROVIDER: "resend", RESEND_API_KEY: "k", EMAIL_FROM: "a@b.c", ...gmail }).transport.name).toBe("gmail");
+    expect(resolveTransport({ EMAIL_PROVIDER: "resend", RESEND_API_KEY: "k", EMAIL_FROM: "a@b.c" }).transport.name).toBe("resend");
+    expect(resolveTransport({ ...gmail }).transport.name).toBe("preview");
+  });
+
   it("sends from the AIDA Gmail account", async () => {
     const mails: Array<Record<string, unknown>> = [];
     const t = createGmailTransport({ user: "aida@gmail.com", appPassword: "secretpass", smtp: { sendMail: async (m) => (mails.push(m), { messageId: "<id@gmail>" }) } });

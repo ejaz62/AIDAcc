@@ -123,6 +123,7 @@ reach the account owner's inbox, so use Gmail instead:
    https://myaccount.google.com/apppasswords, create an app password named "AIDA website", and copy it.
 2. In Vercel → Project → Settings → Environment Variables (Production) set `EMAIL_PROVIDER` = `gmail`,
    `GMAIL_USER` = that Gmail address, and `GMAIL_APP_PASSWORD` = the app password (type: Secret). Redeploy.
+   (If `EMAIL_PROVIDER` is already `resend`, you can leave it: Gmail is used automatically once both Gmail settings exist.)
 3. Admin → Emails → "Send test email" should now say it was sent through Gmail.
 
 Gmail allows about 500 emails a day. All website emails (staff alerts and confirmations) then go out from this

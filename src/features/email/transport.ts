@@ -139,7 +139,10 @@ export interface EmailConfigStatus {
 
 /** Resolves the transport from environment variables. Misconfiguration falls back to preview. */
 export function resolveTransport(env: Record<string, string | undefined> = process.env): { transport: EmailTransport; status: EmailConfigStatus } {
-  if (env.EMAIL_PROVIDER === "gmail") {
+  // Gmail can reach any student; Resend's test sender reaches only the account owner. So when
+  // Gmail credentials are present they take priority over Resend.
+  const gmailReady = Boolean(env.GMAIL_USER && env.GMAIL_APP_PASSWORD);
+  if (env.EMAIL_PROVIDER === "gmail" || (env.EMAIL_PROVIDER === "resend" && gmailReady)) {
     const missing = [!env.GMAIL_USER && "GMAIL_USER", !env.GMAIL_APP_PASSWORD && "GMAIL_APP_PASSWORD"].filter(Boolean);
     if (missing.length) {
       return {
