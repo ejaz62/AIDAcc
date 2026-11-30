@@ -69,6 +69,16 @@ describe("Lead Finder (no database)", () => {
     }
   });
 
+  it("shows Apify's own reason for a rejected search, never the token", async () => {
+    const body = { error: { type: "invalid-input", message: "Input is not valid: field apify_secret is wrong" } };
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(body), { status: 400 }));
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const err = await searchGoogleMaps({ businessType: "salon", location: "Lahore" }, { token: "apify_secret", fetchImpl }).catch((e) => e);
+    spy.mockRestore();
+    expect(err.message).toContain("invalid-input: Input is not valid");
+    expect(err.message).not.toContain("apify_secret");
+  });
+
   it("reads its settings from the environment", () => {
     expect(leadFinderConfig({})).toEqual({ token: null, monthlyLimit: 50 });
     expect(leadFinderConfig({ APIFY_TOKEN: " t ", LEAD_FINDER_MONTHLY_LIMIT: "10" })).toEqual({ token: "t", monthlyLimit: 10 });

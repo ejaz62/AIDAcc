@@ -155,11 +155,6 @@ export async function searchGoogleMaps(
         locationQuery: input.location,
         maxCrawledPlacesPerSearch: MAX_RESULTS,
         language: "en",
-        skipClosedPlaces: false,
-        scrapePlaceDetailPage: false,
-        scrapeContacts: false,
-        maxReviews: 0,
-        maxImages: 0,
       }),
       signal: AbortSignal.timeout((timeoutSecs + 15) * 1000),
     });
@@ -168,11 +163,15 @@ export async function searchGoogleMaps(
     throw new LeadSearchError(timedOut ? "The search took too long. Please try again with a more specific search." : "Could not reach the search service. Please try again.");
   }
   if (!res.ok) {
-    // Only a status code is reported — never the request, which carries the token.
-    if (res.status === 401 || res.status === 403) throw new LeadSearchError("The Lead Finder is not set up correctly. Please tell AIDA staff.");
+    // Apify's short explanation ({ error: { type, message } }) is kept so staff can see what went
+    // wrong — never the request itself, which carries the token.
+    const body = (await res.json().catch(() => null)) as { error?: { type?: string; message?: string } } | null;
+    const reason = [body?.error?.type, body?.error?.message].filter(Boolean).join(": ").replace(opts.token, "[hidden]").slice(0, 300);
+    if (reason) console.error(`Apify ${res.status} ${reason}`);
+    if (res.status === 401 || res.status === 403) throw new LeadSearchError("The Lead Finder is not set up correctly (Apify did not accept the API token). Please check APIFY_TOKEN.");
     if (res.status === 402) throw new LeadSearchError("This month's free search allowance has been used up. Please try again next month.");
     if (res.status === 408) throw new LeadSearchError("The search took too long. Please try again with a more specific search.");
-    throw new LeadSearchError(`The search service had a problem (${res.status}). Please try again later.`);
+    throw new LeadSearchError(`The search service had a problem (${res.status})${reason ? ` — Apify says: ${reason}` : ""}. Please try again later.`);
   }
   const items = (await res.json().catch(() => null)) as unknown;
   if (!Array.isArray(items)) throw new LeadSearchError("The search service returned an unexpected answer. Please try again.");
