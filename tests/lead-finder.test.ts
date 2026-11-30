@@ -53,7 +53,7 @@ describe("Lead Finder (no database)", () => {
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toContain("/v2/acts/compass~crawler-google-places/run-sync-get-dataset-items");
     expect(url).toContain("maxItems=20");
-    expect(url).toContain("maxTotalChargeUsd=0.15");
+    expect(url).toContain("maxTotalChargeUsd=0.5");
     expect(url).not.toContain("apify_secret");
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer apify_secret");
     expect(JSON.parse(String(init.body))).toMatchObject({ searchStringsArray: ["salon"], locationQuery: "Lahore", maxCrawledPlacesPerSearch: 20 });
@@ -129,6 +129,15 @@ describe.skipIf(!url)("Lead Finder searches (PostgreSQL)", () => {
     const third = await runStaffLeadSearch(db, actor, { businessType: "gym", location: "Lahore" }, config, { now, search });
     expect(third).toMatchObject({ ok: false, error: expect.stringContaining("limit of 2") });
     expect(search).toHaveBeenCalledTimes(1);
+    expect(await searchesThisMonth(db, now)).toBe(2);
+
+    // A search Apify refused before running is not charged and does not count.
+    const refused = vi.fn(async () => {
+      throw new LeadSearchError("Apify says: invalid input", true);
+    });
+    const roomy = { token: "t", monthlyLimit: 5 };
+    const fourth = await runStaffLeadSearch(db, actor, { businessType: "bakery", location: "Lahore" }, roomy, { now, search: refused });
+    expect(fourth).toMatchObject({ ok: false, usedThisMonth: 2 });
     expect(await searchesThisMonth(db, now)).toBe(2);
     const rows = await db.leadSearch.findMany({ where: { staffEmail: actor.email }, orderBy: { businessType: "asc" } });
     expect(rows.map((r) => [r.businessType, r.status, r.resultCount])).toEqual([

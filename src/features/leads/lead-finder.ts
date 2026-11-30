@@ -18,8 +18,11 @@ import { z } from "zod";
 
 export const ACTOR_ID = "compass~crawler-google-places";
 export const MAX_RESULTS = 20;
-/** Hard ceiling Apify enforces on what a single search may cost (US dollars). */
-export const MAX_CHARGE_USD = 0.15;
+/**
+ * Safety ceiling Apify enforces on a single search (US dollars; Apify's minimum is $0.50).
+ * A normal search of 20 places costs far less (about $0.08), because maxItems caps what is charged.
+ */
+export const MAX_CHARGE_USD = 0.5;
 
 export interface LeadFinderConfig {
   token: string | null;
@@ -127,7 +130,11 @@ export function toLeads(items: unknown[]): Lead[] {
 }
 
 export class LeadSearchError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    /** True when Apify refused the search before running it, so nothing was charged. */
+    readonly notCharged = false,
+  ) {
     super(message);
     this.name = "LeadSearchError";
   }
@@ -168,10 +175,11 @@ export async function searchGoogleMaps(
     const body = (await res.json().catch(() => null)) as { error?: { type?: string; message?: string } } | null;
     const reason = [body?.error?.type, body?.error?.message].filter(Boolean).join(": ").replace(opts.token, "[hidden]").slice(0, 300);
     if (reason) console.error(`Apify ${res.status} ${reason}`);
-    if (res.status === 401 || res.status === 403) throw new LeadSearchError("The Lead Finder is not set up correctly (Apify did not accept the API token). Please check APIFY_TOKEN.");
+    if (res.status === 401 || res.status === 403) throw new LeadSearchError("The Lead Finder is not set up correctly (Apify did not accept the API token). Please check APIFY_TOKEN.", true);
     if (res.status === 402) throw new LeadSearchError("This month's free search allowance has been used up. Please try again next month.");
     if (res.status === 408) throw new LeadSearchError("The search took too long. Please try again with a more specific search.");
-    throw new LeadSearchError(`The search service had a problem (${res.status})${reason ? ` — Apify says: ${reason}` : ""}. Please try again later.`);
+    // A 400 is a refusal before the run starts: nothing is charged.
+    throw new LeadSearchError(`The search service had a problem (${res.status})${reason ? ` — Apify says: ${reason}` : ""}. Please try again later.`, res.status === 400);
   }
   const items = (await res.json().catch(() => null)) as unknown;
   if (!Array.isArray(items)) throw new LeadSearchError("The search service returned an unexpected answer. Please try again.");

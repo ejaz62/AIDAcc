@@ -58,6 +58,11 @@ export async function runStaffLeadSearch(
     await db.leadSearch.update({ where: { id: record.id }, data: { status: "OK", resultCount: leads.length } });
     return { ok: true, leads, usedThisMonth: used + 1 };
   } catch (err) {
+    // Apify refused before running (nothing charged): the search doesn't count towards the limit.
+    if (err instanceof LeadSearchError && err.notCharged) {
+      await db.leadSearch.delete({ where: { id: record.id } });
+      return { ok: false, error: err.message, usedThisMonth: used };
+    }
     if (!(err instanceof LeadSearchError)) console.error("Lead Finder search failed:", err instanceof Error ? err.name : "unknown");
     const message = err instanceof LeadSearchError ? err.message : "Something went wrong with the search. Please try again later.";
     return { ok: false, error: message, usedThisMonth: used + 1 };
