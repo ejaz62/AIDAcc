@@ -445,6 +445,7 @@ model Student {
   accounts      StudentAccount[]
   entitlements  CourseEntitlement[]
   redemptions   ActivationCode[]
+  leadSearches  LeadSearch[]
 
   @@map("students")
 }
@@ -745,4 +746,26 @@ model EnquiryNote {
 
   @@index([enquiryId, createdAt])
   @@map("enquiry_notes")
+}
+
+/// One Lead Finder search (Google Maps businesses via Apify), by AIDA staff now and by
+/// students later. Kept to enforce the monthly limit on the Apify allowance; the
+/// businesses found are shown to the searcher but not stored.
+model LeadSearch {
+  id           String   @id @default(cuid())
+  /// Set for a staff search.
+  staffEmail   String?  @db.VarChar(254)
+  /// Set for a student search.
+  studentId    String?
+  student      Student? @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  businessType String   @db.VarChar(80)
+  location     String   @db.VarChar(80)
+  /// "OK" or "FAILED"
+  status       String   @db.VarChar(10)
+  resultCount  Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([studentId, createdAt])
+  @@index([createdAt])
+  @@map("lead_searches")
 }

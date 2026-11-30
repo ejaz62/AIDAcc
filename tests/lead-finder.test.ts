@@ -1,0 +1,129 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@/generated/prisma/client";
+import { sslFor } from "@/lib/db-ssl";
+import { LeadSearchError, leadFinderConfig, searchGoogleMaps, toLeads, toWhatsAppNumber, websiteStatus } from "@/features/leads/lead-finder";
+import { runStaffLeadSearch, searchesThisMonth } from "@/features/leads/service";
+
+const place = (over: Record<string, unknown> = {}) => ({
+  title: "Glamour Salon",
+  categoryName: "Beauty salon",
+  address: "Gulberg, Lahore",
+  phone: "0300 1234567",
+  website: null,
+  totalScore: 4.6,
+  reviewsCount: 120,
+  url: "https://www.google.com/maps/place/x",
+  ...over,
+});
+
+describe("Lead Finder (no database)", () => {
+  it("classifies websites", () => {
+    expect(websiteStatus(null)).toBe("none");
+    expect(websiteStatus("https://www.facebook.com/glamour")).toBe("social");
+    expect(websiteStatus("https://instagram.com/glamour")).toBe("social");
+    expect(websiteStatus("https://glamour.pk")).toBe("has");
+  });
+
+  it("turns phone numbers into WhatsApp numbers only when they can be mobiles", () => {
+    expect(toWhatsAppNumber("0300 1234567")).toBe("923001234567");
+    expect(toWhatsAppNumber("+92 321 7654321")).toBe("923217654321");
+    expect(toWhatsAppNumber("+971 50 123 4567")).toBe("971501234567");
+    expect(toWhatsAppNumber("042 35761234")).toBeNull(); // Lahore landline
+    expect(toWhatsAppNumber(null)).toBeNull();
+  });
+
+  it("lists businesses without a website first and drops closed ones", () => {
+    const leads = toLeads([
+      place({ title: "Has Site", website: "https://site.pk", reviewsCount: 500 }),
+      place({ title: "Social Only", website: "https://facebook.com/x" }),
+      place({ title: "Closed", permanentlyClosed: true }),
+      place({ title: "No Site" }),
+      { nonsense: true },
+    ]);
+    expect(leads.map((l) => l.name)).toEqual(["No Site", "Social Only", "Has Site"]);
+    expect(leads[0].whatsapp).toBe("923001234567");
+  });
+
+  it("calls Apify from the server with the token in a header, capped in size and cost", async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify([place()]), { status: 201 }));
+    const leads = await searchGoogleMaps({ businessType: "salon", location: "Lahore" }, { token: "apify_secret", fetchImpl });
+    expect(leads).toHaveLength(1);
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain("/v2/acts/compass~crawler-google-places/run-sync-get-dataset-items");
+    expect(url).toContain("maxItems=20");
+    expect(url).toContain("maxTotalChargeUsd=0.15");
+    expect(url).not.toContain("apify_secret");
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer apify_secret");
+    expect(JSON.parse(String(init.body))).toMatchObject({ searchStringsArray: ["salon"], locationQuery: "Lahore", maxCrawledPlacesPerSearch: 20 });
+  });
+
+  it("explains Apify errors in plain words without leaking the token", async () => {
+    for (const [status, text] of [[401, "not set up"], [402, "allowance"], [408, "too long"], [500, "problem"]] as const) {
+      const fetchImpl = vi.fn(async () => new Response("{}", { status }));
+      const err = await searchGoogleMaps({ businessType: "salon", location: "Lahore" }, { token: "apify_secret", fetchImpl }).catch((e) => e);
+      expect(err).toBeInstanceOf(LeadSearchError);
+      expect(err.message).toContain(text);
+      expect(err.message).not.toContain("apify_secret");
+    }
+  });
+
+  it("reads its settings from the environment", () => {
+    expect(leadFinderConfig({})).toEqual({ token: null, monthlyLimit: 50 });
+    expect(leadFinderConfig({ APIFY_TOKEN: " t ", LEAD_FINDER_MONTHLY_LIMIT: "10" })).toEqual({ token: "t", monthlyLimit: 10 });
+  });
+});
+
+const url = process.env.DATABASE_URL;
+
+describe.skipIf(!url)("Lead Finder searches (PostgreSQL)", () => {
+  let db: PrismaClient;
+  const tag = randomUUID().slice(0, 8);
+  const actor = { id: "staff", name: "Muhammad Ejaz", email: `lf-${tag}@aida.test`, role: "admin" };
+  // A fixed month far in the future so other searches never count towards these tests.
+  const now = new Date(Date.UTC(2099, 4, 15));
+
+  beforeAll(() => {
+    db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url!, ssl: sslFor(url!) }) });
+  });
+
+  afterAll(async () => {
+    await db.leadSearch.deleteMany({ where: { staffEmail: actor.email } });
+    await db.$disconnect();
+  });
+
+  it("refuses to run before Apify is connected", async () => {
+    const res = await runStaffLeadSearch(db, actor, { businessType: "salon", location: "Lahore" }, { token: null, monthlyLimit: 5 }, { now });
+    expect(res).toMatchObject({ ok: false, error: expect.stringContaining("APIFY_TOKEN") });
+  });
+
+  it("validates the form without spending a search", async () => {
+    const search = vi.fn();
+    const res = await runStaffLeadSearch(db, actor, { businessType: "<script>", location: "" }, { token: "t", monthlyLimit: 5 }, { now, search });
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(Object.keys(res.fieldErrors ?? {}).sort()).toEqual(["businessType", "location"]);
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it("records each search and stops at the monthly limit", async () => {
+    const config = { token: "t", monthlyLimit: 2 };
+    const search = vi.fn(async () => toLeads([place()]));
+    const first = await runStaffLeadSearch(db, actor, { businessType: "salon", location: "Lahore" }, config, { now, search });
+    expect(first).toMatchObject({ ok: true, usedThisMonth: 1 });
+    const failing = vi.fn(async () => {
+      throw new LeadSearchError("The search took too long.");
+    });
+    const second = await runStaffLeadSearch(db, actor, { businessType: "clinic", location: "Lahore" }, config, { now, search: failing });
+    expect(second).toMatchObject({ ok: false, error: "The search took too long.", usedThisMonth: 2 });
+    const third = await runStaffLeadSearch(db, actor, { businessType: "gym", location: "Lahore" }, config, { now, search });
+    expect(third).toMatchObject({ ok: false, error: expect.stringContaining("limit of 2") });
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(await searchesThisMonth(db, now)).toBe(2);
+    const rows = await db.leadSearch.findMany({ where: { staffEmail: actor.email }, orderBy: { businessType: "asc" } });
+    expect(rows.map((r) => [r.businessType, r.status, r.resultCount])).toEqual([
+      ["clinic", "FAILED", 0],
+      ["salon", "OK", 1],
+    ]);
+  });
+});

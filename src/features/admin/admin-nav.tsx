@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
-import { BookOpen, Building2, Globe, GraduationCap, HelpCircle, KeyRound, Library, LifeBuoy, Sparkles, ClipboardList, LayoutDashboard, Mail, Menu, ScrollText, UserCog, UserRound, Users, X, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, Globe, MapPinned, GraduationCap, HelpCircle, KeyRound, Library, LifeBuoy, Sparkles, ClipboardList, LayoutDashboard, Mail, Menu, ScrollText, UserCog, UserRound, Users, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const items: Array<{ label: string; href: string; icon: LucideIcon }> = [
@@ -12,6 +12,7 @@ const items: Array<{ label: string; href: string; icon: LucideIcon }> = [
   { label: "Student access", href: "/admin/student-access", icon: KeyRound },
   { label: "Students", href: "/admin/students", icon: UserRound },
   { label: "Enquiries", href: "/admin/enquiries", icon: LifeBuoy },
+  { label: "Lead Finder", href: "/admin/lead-finder", icon: MapPinned },
   { label: "Registrations", href: "/admin/registrations", icon: ClipboardList },
   { label: "Programmes", href: "/admin/programmes", icon: BookOpen },
   { label: "Knowledge base", href: "/admin/knowledge", icon: Library },
