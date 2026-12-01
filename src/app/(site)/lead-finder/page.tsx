@@ -11,6 +11,7 @@ import { leadFinderConfig } from "@/features/leads/lead-finder";
 import { LeadFinder } from "@/features/leads/lead-finder-form";
 import { FREE_SEARCHES, LEAD_PACK } from "@/features/leads/credits";
 import { getLeadBalance } from "@/features/leads/service";
+import { BuySearchesButton } from "@/features/leads/buy-dialog";
 
 export const metadata: Metadata = {
   title: "Lead Finder — find clients for your website or AI services",
@@ -87,7 +88,7 @@ async function Tool({ searchParams }: { searchParams: SearchParams }) {
         </p>
         <SignOutButton returnTo="/lead-finder" />
       </div>
-      <LeadFinder mode="user" senderName={user.name} connected={Boolean(config.token)} initialBalance={balance} />
+      <LeadFinder mode="user" senderName={user.name} email={user.email} connected={Boolean(config.token)} initialBalance={balance} />
     </div>
   );
 }
@@ -166,12 +167,10 @@ export default function LeadFinderPage({ searchParams }: { searchParams: SearchP
             <div className="rounded-(--radius-card) border border-border bg-surface p-5">
               <p className="font-bold text-ink-950">Need more searches?</p>
               <p className="mt-1.5 text-sm text-ink-600">
-                {LEAD_PACK.pricePkrLabel} for {LEAD_PACK.searches} searches. Pay by Easypaisa, send the screenshot on WhatsApp with the Gmail you
+                {LEAD_PACK.pricePkrLabel} for {LEAD_PACK.searches} searches. Pay by Easypaisa or bank transfer, send the screenshot on WhatsApp with the Gmail you
                 signed in with, and AIDA adds the searches to your account.
               </p>
-              <Link href="/pay#lead-finder" className="mt-3 inline-block text-sm font-semibold text-cyan-300 hover:underline">
-                How to pay →
-              </Link>
+              <BuySearchesButton className="mt-3 inline-block text-sm">See payment details →</BuySearchesButton>
             </div>
             <div className="rounded-(--radius-card) border border-border bg-surface p-5">
               <p className="flex items-center gap-2 font-bold text-ink-950">

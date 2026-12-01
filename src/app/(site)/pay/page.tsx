@@ -7,6 +7,8 @@ import { WhatsAppButton } from "@/components/shared/whatsapp-button";
 import { KnowledgeHelp, KnowledgeSections } from "@/features/knowledge/knowledge-content";
 import { LEAD_PACK } from "@/features/leads/credits";
 import { whatsapp } from "@/content/site";
+import { PaymentDetails } from "@/components/shared/payment-details";
+import { BuySearchesButton } from "@/features/leads/buy-dialog";
 
 export const metadata: Metadata = {
   title: "Pay directly",
@@ -17,7 +19,7 @@ export const metadata: Metadata = {
 const STEPS = [
   {
     title: "Send the payment",
-    body: "In Pakistan, pay by Easypaisa to 0322 7204898 (account holder Muhammad Ejaz). From Saudi Arabia or another country, message AIDA Reception on WhatsApp for payment instructions.",
+    body: "In Pakistan, pay by Easypaisa or bank transfer to Meezan Bank — the details are just below. From Saudi Arabia or another country, message AIDA Reception on WhatsApp for payment instructions.",
   },
   {
     title: "Send us the screenshot",
@@ -39,7 +41,7 @@ export default function PayPage() {
       <PageHeader
         eyebrow="Pay directly"
         title="Pay your fee directly to AIDA"
-        lead="No payment company in between: pay by Easypaisa, send us the screenshot, and AIDA confirms it personally."
+        lead="No payment company in between: pay by Easypaisa or bank transfer, send us the screenshot, and AIDA confirms it personally."
       />
 
       <section className="pt-14 sm:pt-16">
@@ -54,6 +56,12 @@ export default function PayPage() {
               </li>
             ))}
           </ol>
+          <h2 id="accounts" className="mt-10 scroll-mt-24 text-xl font-bold text-ink-950 sm:text-2xl">
+            Pay to either account
+          </h2>
+          <div className="mt-4">
+            <PaymentDetails />
+          </div>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
             <WhatsAppButton size="lg" message="Assalam o Alaikum! I have paid the AIDA course fee. Here is my payment screenshot.">
               Send payment screenshot on WhatsApp
@@ -81,9 +89,9 @@ export default function PayPage() {
               </div>
             </div>
             <div className="flex shrink-0 flex-col gap-2 sm:items-end">
-              <WhatsAppButton message={`Assalam o Alaikum! I have paid ${LEAD_PACK.pricePkrLabel} for ${LEAD_PACK.searches} Lead Finder searches. My Gmail: `}>
+              <BuySearchesButton className="inline-flex h-11 items-center rounded-(--radius-control) bg-brand-600 px-5 text-sm text-on-brand hover:bg-brand-700 hover:no-underline">
                 Buy searches
-              </WhatsAppButton>
+              </BuySearchesButton>
               <Link href="/lead-finder" className="inline-flex items-center gap-1 text-sm font-semibold text-cyan-300 hover:underline">
                 What is the Lead Finder? <ArrowRight className="size-3.5" aria-hidden />
               </Link>

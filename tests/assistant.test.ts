@@ -241,3 +241,12 @@ describe("'How does it work?' questions", () => {
     expect(offlineReply("I will miss class tomorrow because of work", sources)).toMatch(/work commitments/);
   });
 });
+
+describe("payment accounts", () => {
+  it("are given when visitors ask how to pay", () => {
+    const r = offlineReply("How can I pay the fee?", sources);
+    expect(r).toContain("0322 7204898");
+    expect(r).toContain("PK84MEZN0002110103919602");
+    expect(r).toContain("belongs to AIDA's founder");
+  });
+});

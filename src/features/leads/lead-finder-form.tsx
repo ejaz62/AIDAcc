@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Copy, Download, ExternalLink, Loader2, MapPin, Search, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Lead, WebsiteStatus } from "./lead-finder";
 import type { FieldName, LeadSearchResult } from "./service";
-import { LEAD_PACK, type LeadBalance } from "./credits";
+import type { LeadBalance } from "./credits";
+import { BuySearchesButton } from "./buy-dialog";
 
 const STATUS: Record<WebsiteStatus, { label: string; className: string }> = {
   none: { label: "No website", className: "bg-red-50 text-red-700 ring-red-200" },
@@ -41,6 +41,7 @@ export function LeadFinder({
   connected,
   mode = "staff",
   initialBalance,
+  email,
 }: {
   senderName: string;
   usedThisMonth?: number;
@@ -49,6 +50,8 @@ export function LeadFinder({
   /** "staff" = Admin → Lead Finder (monthly counter); "user" = public page (personal balance). */
   mode?: "staff" | "user";
   initialBalance?: LeadBalance;
+  /** The signed-in user's Gmail, added to their payment message. */
+  email?: string;
 }) {
   const [businessType, setBusinessType] = useState("");
   const [location, setLocation] = useState("");
@@ -73,6 +76,17 @@ export function LeadFinder({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // No searches left: explain why instead of a dead button, and offer the pack.
+    if (mode === "user" && left === 0) {
+      setError(
+        balance?.isStudent
+          ? "You have used your searches. Buy more to keep searching."
+          : "You have no searches yet. AIDA students get 2 free searches when they sign in with the Gmail that has their course. Everyone else can buy a pack to start.",
+      );
+      setNeedsCredits(true);
+      setFieldErrors({});
+      return;
+    }
     setPending(true);
     setError(null);
     setNeedsCredits(false);
@@ -176,7 +190,7 @@ export function LeadFinder({
           </div>
           <button
             type="submit"
-            disabled={pending || !connected || left === 0}
+            disabled={pending || !connected || (mode === "staff" && left === 0)}
             className="inline-flex h-11 items-center justify-center gap-2 rounded-(--radius-control) bg-brand-600 px-5 text-sm font-semibold text-on-brand hover:bg-brand-700 disabled:opacity-50"
           >
             {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Search className="size-4" aria-hidden />}
@@ -194,9 +208,7 @@ export function LeadFinder({
                 </span>
               )}
             </p>
-            <Link href="/pay#lead-finder" className="shrink-0 text-sm font-semibold text-cyan-300 hover:underline">
-              Buy {LEAD_PACK.searches} searches for {LEAD_PACK.pricePkrLabel}
-            </Link>
+            <BuySearchesButton email={email} className="shrink-0 text-left text-sm" />
           </div>
         ) : (
           <p className="mt-3 text-sm text-ink-500">
@@ -209,17 +221,15 @@ export function LeadFinder({
           </p>
         )}
         {error && (
-          <p role="alert" className="mt-4 rounded-(--radius-control) border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-            {error}
+          <div role="alert" className="mt-4 rounded-(--radius-control) border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <p>{error}</p>
             {needsCredits && (
-              <>
-                {" "}
-                <Link href="/pay#lead-finder" className="font-semibold underline">
-                  Buy {LEAD_PACK.searches} searches for {LEAD_PACK.pricePkrLabel}
-                </Link>
-              </>
+              <BuySearchesButton
+                email={email}
+                className="mt-3 inline-flex rounded-(--radius-control) bg-brand-600 px-4 py-2 text-on-brand no-underline hover:bg-brand-700 hover:no-underline"
+              />
             )}
-          </p>
+          </div>
         )}
       </section>
 
