@@ -15,7 +15,7 @@ import { getLeadBalance } from "@/features/leads/service";
 export const metadata: Metadata = {
   title: "Lead Finder — find clients for your website or AI services",
   description:
-    "Find local businesses on Google Maps that have no website, in about a minute. Sign in with Google: free searches to start, then PKR 500 for 5 searches.",
+    "Find local businesses on Google Maps that have no website, in about a minute. 2 free searches for AIDA students; PKR 500 for 5 searches.",
   alternates: { canonical: "/lead-finder" },
 };
 
@@ -56,8 +56,12 @@ async function Tool({ searchParams }: { searchParams: SearchParams }) {
         {sp.signedout === "1" && <Notice tone="success">You have signed out.</Notice>}
         <h2 className="text-xl font-bold text-ink-950">Sign in to start searching</h2>
         <p className="mt-2 text-ink-600">
-          Sign in with your Google account to get your free {FREE_SEARCHES.visitor === 1 ? "search" : "searches"} —{" "}
-          {FREE_SEARCHES.student} free if you are an AIDA student. No card or payment needed to try it.
+          AIDA students: sign in with the Gmail you use for the Student Portal to get your {FREE_SEARCHES.student} free searches.
+          Not a student yet? Sign in, then buy {LEAD_PACK.searches} searches for {LEAD_PACK.pricePkrLabel} — or{" "}
+          <Link href="/programme" className="font-semibold text-cyan-300 hover:underline">
+            join AIDA
+          </Link>{" "}
+          and get {FREE_SEARCHES.student} free.
         </p>
         <div className="mt-5">
           {isGoogleSignInConfigured() ? (
@@ -108,12 +112,12 @@ export default function LeadFinderPage({ searchParams }: { searchParams: SearchP
             </p>
             <ul className="mt-6 space-y-2 text-ink-700">
               <li className="flex gap-2">
-                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-400" aria-hidden /> {FREE_SEARCHES.student} free searches for AIDA
-                students, {FREE_SEARCHES.visitor} for everyone else
+                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-400" aria-hidden /> {FREE_SEARCHES.student} free searches for every AIDA
+                student
               </li>
               <li className="flex gap-2">
                 <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-400" aria-hidden /> Then {LEAD_PACK.pricePkrLabel} for{" "}
-                {LEAD_PACK.searches} searches — pay as you go, no subscription
+                {LEAD_PACK.searches} searches — pay as you go, no subscription. Not a student? Buy a pack to start.
               </li>
             </ul>
           </div>

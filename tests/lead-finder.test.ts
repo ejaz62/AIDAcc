@@ -180,25 +180,26 @@ describe.skipIf(!url)("Lead Finder pay as you go (PostgreSQL)", () => {
   const search = (studentIdArg: string, fn = ok) =>
     runLeadSearch(db, { kind: "user", studentId: studentIdArg }, { businessType: "salon", location: "Lahore" }, config, { now, search: fn });
 
-  it("gives everyone 1 free search and AIDA students 2", async () => {
-    expect((await getLeadBalance(db, visitorId)).remaining).toBe(FREE_SEARCHES.visitor);
-    expect((await getLeadBalance(db, studentId)).remaining).toBe(FREE_SEARCHES.student);
+  it("gives AIDA students 2 free searches and visitors none", async () => {
+    expect(FREE_SEARCHES).toEqual({ student: 2, visitor: 0 });
+    expect((await getLeadBalance(db, visitorId)).remaining).toBe(0);
+    expect((await getLeadBalance(db, studentId)).remaining).toBe(2);
   });
 
   it("uses a search only when it returns results", async () => {
     const failing = vi.fn(async () => {
       throw new LeadSearchError("The search took too long.");
     });
-    const failed = await search(visitorId, failing);
-    expect(failed).toMatchObject({ ok: false, error: expect.stringContaining("No search was used"), balance: { remaining: 1 } });
-    const first = await search(visitorId);
-    expect(first).toMatchObject({ ok: true, balance: { remaining: 0, used: 1 } });
+    const failed = await search(studentId, failing);
+    expect(failed).toMatchObject({ ok: false, error: expect.stringContaining("No search was used"), balance: { remaining: 2 } });
+    const first = await search(studentId);
+    expect(first).toMatchObject({ ok: true, balance: { remaining: 1, used: 1 } });
   });
 
-  it("asks to buy more when the searches run out, without calling Apify", async () => {
+  it("asks a visitor to buy searches first, without calling Apify", async () => {
     const spy = vi.fn(async () => toLeads([place()]));
     const res = await search(visitorId, spy);
-    expect(res).toMatchObject({ ok: false, needsCredits: true, balance: { remaining: 0 } });
+    expect(res).toMatchObject({ ok: false, needsCredits: true, balance: { remaining: 0, isStudent: false } });
     expect(spy).not.toHaveBeenCalled();
   });
 

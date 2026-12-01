@@ -190,8 +190,7 @@ export function LeadFinder({
               {balance && (
                 <span className="text-ink-500">
                   {" "}
-                  · {balance.free} free{balance.isStudent ? " (AIDA student)" : ""}
-                  {balance.purchased > 0 ? ` + ${balance.purchased} bought` : ""} · up to 20 businesses per search
+                  · {[balance.free > 0 && `${balance.free} free (AIDA student)`, balance.purchased > 0 && `${balance.purchased} bought`].filter(Boolean).join(" + ") || "buy a pack to start"} · up to 20 businesses per search
                 </span>
               )}
             </p>

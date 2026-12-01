@@ -2,12 +2,12 @@
  * Lead Finder pay-as-you-go rules, shared by the public page, the Pay directly page,
  * the student search route and Admin → Lead Finder.
  *
- *  - Free searches on first sign-in: 2 for AIDA students (an active course), 1 for everyone else.
+ *  - Free searches: 2 for AIDA students (an active course); everyone else buys a pack first.
  *  - After that: AIDA_STAFF adds paid searches (a pack) once the payment is verified.
  *  - A search counts only when it returned results (a failed or refused search is free for the user).
  */
 
-export const FREE_SEARCHES = { student: 2, visitor: 1 } as const;
+export const FREE_SEARCHES = { student: 2, visitor: 0 } as const;
 
 export const LEAD_PACK = { searches: 5, pricePkr: 500, pricePkrLabel: "PKR 500" } as const;
 

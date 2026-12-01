@@ -47,8 +47,8 @@ async function LeadFinderPanel() {
       <Panel title="Add paid searches (pay as you go)">
         <p className="mb-4 text-sm text-ink-600">
           When someone pays {LEAD_PACK.pricePkrLabel} for {LEAD_PACK.searches} searches, check the payment has arrived, then enter the Gmail
-          they signed in to the Lead Finder with. Free searches: {FREE_SEARCHES.student} for students with an active course,{" "}
-          {FREE_SEARCHES.visitor} for everyone else. Users can search until {studentLimit} searches have been used this month; the last{" "}
+          they signed in to the Lead Finder with. Free searches: {FREE_SEARCHES.student} for students with an active course;{" "}
+          {FREE_SEARCHES.visitor === 0 ? "none for everyone else (they buy a pack first)" : `${FREE_SEARCHES.visitor} for everyone else`}. Users can search until {studentLimit} searches have been used this month; the last{" "}
           {STAFF_RESERVE} are kept for you.
         </p>
         <GrantSearchesForm />
