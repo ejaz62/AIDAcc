@@ -14,6 +14,32 @@ const STATUS: Record<WebsiteStatus, { label: string; className: string }> = {
   has: { label: "Has website", className: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
 };
 
+/** Search ideas that tend to find businesses without a website (small, local trades; specific areas). */
+const SUGGESTED_TYPES = [
+  "beauty parlour",
+  "barber shop",
+  "tailor",
+  "auto workshop",
+  "mobile repair",
+  "tuition centre",
+  "property dealer",
+  "printing press",
+  "bakery",
+  "homeopathic clinic",
+  "physiotherapy",
+  "karyana store",
+];
+const SUGGESTED_AREAS = [
+  "Shalimar Town, Lahore",
+  "Baghbanpura, Lahore",
+  "Shahdara, Lahore",
+  "Township, Lahore",
+  "Sheikhupura, Pakistan",
+  "Kasur, Pakistan",
+  "Gujranwala, Pakistan",
+  "Okara, Pakistan",
+];
+
 function defaultTemplate(senderName: string): string {
   const first = senderName.split(/\s+/)[0] || senderName;
   return `Assalam o Alaikum! My name is ${first}. I came across {business} on Google Maps. I build modern websites and WhatsApp AI assistants that answer customers 24/7. Would you be interested in a free sample idea for your business? If not, no problem — thank you for your time.`;
@@ -197,6 +223,33 @@ export function LeadFinder({
             {pending ? "Searching…" : "Find businesses"}
           </button>
         </form>
+        <div className="mt-4 space-y-2 text-sm">
+          <p className="text-ink-500">
+            Tip: small local businesses and specific areas or smaller cities find more businesses <strong className="text-ink-700">without a website</strong>. Tap to fill in:
+          </p>
+          {[
+            { label: "Business", items: SUGGESTED_TYPES, set: setBusinessType, current: businessType },
+            { label: "Area", items: SUGGESTED_AREAS, set: setLocation, current: location },
+          ].map((row) => (
+            <div key={row.label} className="flex flex-wrap items-center gap-1.5">
+              <span className="w-16 shrink-0 text-xs font-semibold tracking-wide text-ink-500 uppercase">{row.label}</span>
+              {row.items.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => row.set(s)}
+                  aria-pressed={row.current === s}
+                  className={cn(
+                    "rounded-full px-2.5 py-1 text-xs font-medium ring-1 transition-colors ring-inset",
+                    row.current === s ? "bg-brand-600 text-on-brand ring-brand-600" : "text-ink-700 ring-border hover:bg-ink-100",
+                  )}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
         {mode === "user" ? (
           <div className="mt-4 flex flex-col gap-3 rounded-(--radius-control) border border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-ink-700">
