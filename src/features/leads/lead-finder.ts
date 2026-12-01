@@ -129,6 +129,31 @@ export function toLeads(items: unknown[]): Lead[] {
   return leads.sort((a, b) => order[a.websiteStatus] - order[b.websiteStatus] || (b.reviews ?? 0) - (a.reviews ?? 0));
 }
 
+/** Country names (and common short forms) that end a location like "Lahore, Pakistan". */
+const COUNTRIES = new Set(
+  [
+    "pakistan", "uae", "united arab emirates", "saudi arabia", "ksa", "qatar", "oman", "kuwait", "bahrain",
+    "uk", "united kingdom", "england", "usa", "united states", "canada", "australia", "austria", "germany",
+    "france", "italy", "spain", "netherlands", "ireland", "turkey", "malaysia", "india", "bangladesh", "china",
+  ],
+);
+
+/**
+ * Apify finds the place first and works best with "City, Country". A neighbourhood
+ * ("Shalimar Town, Lahore, Pakistan") is often not recognised as a location, so it is moved
+ * into the search words instead — "beauty parlour Shalimar Town" in "Lahore, Pakistan" —
+ * the way people search Google Maps themselves.
+ */
+export function buildQuery(input: SearchInput): { searchString: string; locationQuery: string } {
+  const parts = input.location.split(",").map((p) => p.trim()).filter(Boolean);
+  const endsWithCountry = parts.length > 1 && COUNTRIES.has(parts[parts.length - 1].toLowerCase());
+  // [area, city, country] or [area, city] → the area joins the search words.
+  const hasArea = parts.length >= 3 || (parts.length === 2 && !endsWithCountry);
+  if (!hasArea) return { searchString: input.businessType, locationQuery: parts.join(", ") || input.location };
+  const [area, ...rest] = parts;
+  return { searchString: `${input.businessType} ${area}`, locationQuery: rest.join(", ") };
+}
+
 export class LeadSearchError extends Error {
   constructor(
     message: string,
@@ -147,6 +172,7 @@ export async function searchGoogleMaps(
 ): Promise<Lead[]> {
   const doFetch = opts.fetchImpl ?? fetch;
   const timeoutSecs = opts.timeoutSecs ?? 110;
+  const query = buildQuery(input);
   const params = new URLSearchParams({
     timeout: String(timeoutSecs),
     maxItems: String(MAX_RESULTS),
@@ -158,8 +184,8 @@ export async function searchGoogleMaps(
       method: "POST",
       headers: { Authorization: `Bearer ${opts.token}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        searchStringsArray: [input.businessType],
-        locationQuery: input.location,
+        searchStringsArray: [query.searchString],
+        locationQuery: query.locationQuery,
         maxCrawledPlacesPerSearch: MAX_RESULTS,
         language: "en",
       }),

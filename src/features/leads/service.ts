@@ -26,8 +26,9 @@ export async function getLeadBalance(db: PrismaClient, studentId: string): Promi
   const [active, granted, used] = await Promise.all([
     db.courseEntitlement.count({ where: { studentId, status: "ACTIVE" } }),
     db.leadCreditGrant.aggregate({ where: { studentId }, _sum: { searches: true } }),
-    // Successful searches, plus any still running (so two quick clicks can't overspend).
-    db.leadSearch.count({ where: { studentId, status: { in: ["OK", "RUNNING"] } } }),
+    // Searches that found businesses, plus any still running (so two quick clicks can't overspend).
+    // A search that found nothing is not counted.
+    db.leadSearch.count({ where: { studentId, OR: [{ status: "OK", resultCount: { gt: 0 } }, { status: "RUNNING" }] } }),
   ]);
   return computeBalance({ isStudent: active > 0, purchased: granted._sum.searches ?? 0, used });
 }

@@ -4,7 +4,7 @@
  *
  *  - Free searches: 2 for AIDA students (an active course); everyone else buys a pack first.
  *  - After that: AIDA_STAFF adds paid searches (a pack) once the payment is verified.
- *  - A search counts only when it returned results (a failed or refused search is free for the user).
+ *  - A search counts only when it found businesses (a failed, refused or empty search is free for the user).
  */
 
 export const FREE_SEARCHES = { student: 2, visitor: 0 } as const;

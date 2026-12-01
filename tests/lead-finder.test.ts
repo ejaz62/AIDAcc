@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { sslFor } from "@/lib/db-ssl";
-import { LeadSearchError, leadFinderConfig, searchGoogleMaps, toLeads, toWhatsAppNumber, websiteStatus } from "@/features/leads/lead-finder";
+import { buildQuery, LeadSearchError, leadFinderConfig, searchGoogleMaps, toLeads, toWhatsAppNumber, websiteStatus } from "@/features/leads/lead-finder";
 import { getLeadBalance, grantLeadSearches, runLeadSearch, runStaffLeadSearch, searchesThisMonth, STAFF_RESERVE } from "@/features/leads/service";
 import { FREE_SEARCHES, LEAD_PACK } from "@/features/leads/credits";
 
@@ -192,6 +192,9 @@ describe.skipIf(!url)("Lead Finder pay as you go (PostgreSQL)", () => {
     });
     const failed = await search(studentId, failing);
     expect(failed).toMatchObject({ ok: false, error: expect.stringContaining("No search was used"), balance: { remaining: 2 } });
+    // A search that finds no businesses is not counted either.
+    const empty = await search(studentId, vi.fn(async () => []));
+    expect(empty).toMatchObject({ ok: true, leads: [], balance: { remaining: 2 } });
     const first = await search(studentId);
     expect(first).toMatchObject({ ok: true, balance: { remaining: 1, used: 1 } });
   });
@@ -223,5 +226,22 @@ describe.skipIf(!url)("Lead Finder pay as you go (PostgreSQL)", () => {
     const staffRun = await runLeadSearch(db, { kind: "staff", actor: staff }, { businessType: "gym", location: "Lahore" }, tight, { now, search: ok });
     expect(staffRun.ok).toBe(true);
     await db.leadSearch.deleteMany({ where: { staffEmail: staff.email } });
+  });
+});
+
+describe("Lead Finder locations", () => {
+  it("moves a neighbourhood into the search words and keeps 'City, Country' as the location", () => {
+    expect(buildQuery({ businessType: "beauty parlour", location: "Shalimar Town, Lahore, Pakistan" })).toEqual({ searchString: "beauty parlour Shalimar Town", locationQuery: "Lahore, Pakistan" });
+    expect(buildQuery({ businessType: "beauty parlour", location: "Shalimar Town, Lahore" })).toEqual({ searchString: "beauty parlour Shalimar Town", locationQuery: "Lahore" });
+    expect(buildQuery({ businessType: "dentist", location: "Vienna, Austria" })).toEqual({ searchString: "dentist", locationQuery: "Vienna, Austria" });
+    expect(buildQuery({ businessType: "tailor", location: "Sheikhupura, Pakistan" })).toEqual({ searchString: "tailor", locationQuery: "Sheikhupura, Pakistan" });
+    expect(buildQuery({ businessType: "tailor", location: "Lahore" })).toEqual({ searchString: "tailor", locationQuery: "Lahore" });
+  });
+
+  it("sends the rewritten search to Apify", async () => {
+    const fetchImpl = vi.fn(async () => new Response("[]", { status: 201 }));
+    await searchGoogleMaps({ businessType: "tailor", location: "Baghbanpura, Lahore, Pakistan" }, { token: "t", fetchImpl });
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({ searchStringsArray: ["tailor Baghbanpura"], locationQuery: "Lahore, Pakistan" });
   });
 });

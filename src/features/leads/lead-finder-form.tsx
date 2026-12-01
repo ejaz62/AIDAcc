@@ -30,10 +30,10 @@ const SUGGESTED_TYPES = [
   "karyana store",
 ];
 const SUGGESTED_AREAS = [
-  "Shalimar Town, Lahore",
-  "Baghbanpura, Lahore",
-  "Shahdara, Lahore",
-  "Township, Lahore",
+  "Shalimar Town, Lahore, Pakistan",
+  "Baghbanpura, Lahore, Pakistan",
+  "Shahdara, Lahore, Pakistan",
+  "Township, Lahore, Pakistan",
   "Sheikhupura, Pakistan",
   "Kasur, Pakistan",
   "Gujranwala, Pakistan",
@@ -307,7 +307,10 @@ export function LeadFinder({
           </div>
 
           {leads.length === 0 ? (
-            <p className="mt-4 text-sm text-ink-600">No businesses found. Try a broader type of business or a bigger city.</p>
+            <p className="mt-4 rounded-(--radius-control) border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              No businesses found. Try a bigger area, like &quot;Lahore, Pakistan&quot;, or a more common type of business.
+              {mode === "user" && " This search was not counted."}
+            </p>
           ) : (
             <>
               <details className="mt-5 rounded-(--radius-control) border border-border p-4">
