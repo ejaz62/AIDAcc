@@ -7,6 +7,7 @@ import type { Lead, WebsiteStatus } from "./lead-finder";
 import type { FieldName, LeadSearchResult } from "./service";
 import type { LeadBalance } from "./credits";
 import { BuySearchesButton } from "./buy-dialog";
+import { downloadLeadsExcel } from "./excel";
 
 const STATUS: Record<WebsiteStatus, { label: string; className: string }> = {
   none: { label: "No website", className: "bg-red-50 text-red-700 ring-red-200" },
@@ -47,18 +48,6 @@ function defaultTemplate(senderName: string): string {
 
 const fill = (template: string, lead: Lead) => template.replaceAll("{business}", lead.name);
 
-function toCsv(leads: Lead[]): string {
-  const cell = (v: string | number | null) => {
-    const s = v === null ? "" : String(v);
-    // Quote every cell; a leading = + - @ is prefixed so spreadsheets never run it as a formula.
-    return `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
-  };
-  const rows = [["Business", "Category", "Website status", "Phone", "Website", "Rating", "Reviews", "Address", "Google Maps"]];
-  for (const l of leads) {
-    rows.push([l.name, l.category ?? "", STATUS[l.websiteStatus].label, l.phone ?? "", l.website ?? "", l.rating === null ? "" : String(l.rating), l.reviews === null ? "" : String(l.reviews), l.address ?? "", l.mapsUrl ?? ""]);
-  }
-  return rows.map((r) => r.map(cell).join(",")).join("\r\n");
-}
 
 export function LeadFinder({
   senderName,
@@ -92,6 +81,7 @@ export function LeadFinder({
   const [balance, setBalance] = useState(initialBalance);
   const [template, setTemplate] = useState(() => defaultTemplate(senderName));
   const [copied, setCopied] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => () => {
@@ -155,14 +145,16 @@ export function LeadFinder({
     }
   }
 
-  function downloadCsv() {
+  async function downloadExcel() {
     if (!leads) return;
-    const blob = new Blob([`﻿${toCsv(leads)}`], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `leads-${searched.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase() || "search"}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    setExporting(true);
+    try {
+      await downloadLeadsExcel(leads, searched);
+    } catch {
+      setError("The Excel file couldn't be created. Please try again.");
+    } finally {
+      setExporting(false);
+    }
   }
 
   const input = (invalid: boolean) =>
@@ -300,8 +292,8 @@ export function LeadFinder({
               )}
             </div>
             {leads.length > 0 && (
-              <button type="button" onClick={downloadCsv} className="inline-flex items-center gap-2 rounded-(--radius-control) px-3 py-2 text-sm font-semibold text-brand-700 ring-1 ring-border hover:bg-ink-50">
-                <Download className="size-4" aria-hidden /> Download spreadsheet (CSV)
+              <button type="button" onClick={downloadExcel} disabled={exporting} className="inline-flex items-center gap-2 rounded-(--radius-control) px-3 py-2 text-sm font-semibold text-brand-700 ring-1 ring-border hover:bg-ink-50 disabled:opacity-60">
+                {exporting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Download className="size-4" aria-hidden />} Download Excel
               </button>
             )}
           </div>
