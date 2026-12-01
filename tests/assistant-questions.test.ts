@@ -40,7 +40,7 @@ describe("owner's test questions", () => {
     expect(r).toContain("SAR 200");
     expect(r).toContain("USD 55");
     expect(r).toContain("10 days");
-    expect(r).toContain("/fees-admission#fees");
+    expect(r).toContain("/pay");
     expect(r).toContain("/programme#schedule");
   });
 

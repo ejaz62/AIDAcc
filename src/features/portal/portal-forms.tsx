@@ -35,17 +35,19 @@ function GoogleSubmit() {
   );
 }
 
-export function GoogleSignInButton() {
+export function GoogleSignInButton({ returnTo = "/portal" }: { returnTo?: "/portal" | "/lead-finder" }) {
   return (
     <form action={signInWithGoogle}>
+      <input type="hidden" name="returnTo" value={returnTo} />
       <GoogleSubmit />
     </form>
   );
 }
 
-export function SignOutButton() {
+export function SignOutButton({ returnTo = "/portal" }: { returnTo?: "/portal" | "/lead-finder" }) {
   return (
     <form action={signOutStudent}>
+      <input type="hidden" name="returnTo" value={returnTo} />
       <Button type="submit" variant="secondary" size="sm">
         <LogOut className="size-4" aria-hidden /> Sign out
       </Button>

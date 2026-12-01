@@ -446,6 +446,7 @@ model Student {
   entitlements  CourseEntitlement[]
   redemptions   ActivationCode[]
   leadSearches  LeadSearch[]
+  leadCredits   LeadCreditGrant[]
 
   @@map("students")
 }
@@ -768,4 +769,20 @@ model LeadSearch {
   @@index([studentId, createdAt])
   @@index([createdAt])
   @@map("lead_searches")
+}
+
+/// Lead Finder searches added to a user's account by AIDA staff after a verified payment
+/// (pay as you go). A user's balance = free searches + granted searches − searches used.
+model LeadCreditGrant {
+  id             String   @id @default(cuid())
+  studentId      String
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  searches       Int
+  amountPkr      Int      @default(0)
+  note           String?  @db.VarChar(200)
+  grantedByEmail String   @db.VarChar(254)
+  createdAt      DateTime @default(now())
+
+  @@index([studentId])
+  @@map("lead_credit_grants")
 }

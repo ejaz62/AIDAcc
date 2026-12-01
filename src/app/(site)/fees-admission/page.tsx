@@ -4,14 +4,14 @@ import { ButtonLink } from "@/components/ui/button";
 import { KnowledgeHelp, KnowledgeSections } from "@/features/knowledge/knowledge-content";
 
 export const metadata: Metadata = {
-  title: "Fees & Admission",
-  description: "AIDA course fees, payment, admission steps, requirements and refund policy.",
+  title: "Admission",
+  description: "How to enrol in the AIDA AI Training Programme: admission steps, requirements and refund policy.",
 };
 
 export default function Page() {
   return (
     <>
-      <PageHeader eyebrow="Fees & Admission" title="Fees, admission and requirements" lead="Everything you need to join the AIDA AI Training Programme." />
+      <PageHeader eyebrow="Admission" title="Admission and requirements" lead="How to join the AIDA AI Training Programme. For fees and how to pay, see Pay directly." />
       <div className="px-4 pt-12 sm:px-6">
         <div className="mx-auto flex max-w-4xl flex-col items-start justify-between gap-4 rounded-(--radius-card) border border-cyan-400/30 bg-cyan-400/5 p-6 sm:flex-row sm:items-center">
           <div>
@@ -21,7 +21,7 @@ export default function Page() {
           <ButtonLink href="/admission">Apply now</ButtonLink>
         </div>
       </div>
-      <KnowledgeSections keys={["fees", "admission", "requirements", "refund"]} />
+      <KnowledgeSections keys={["admission", "requirements", "refund"]} />
       <KnowledgeHelp />
     </>
   );

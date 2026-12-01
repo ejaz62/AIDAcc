@@ -21,10 +21,10 @@ const sources = { faq, sections };
 const ask = (q: string) => offlineReply(q, sources);
 
 describe("knowledge files", () => {
-  it("contain all 15 sections with the verified facts", () => {
+  it("contain all 16 sections with the verified facts", () => {
     expect(files.map((f) => f.key)).toEqual([
       "about", "founder", "programme", "schedule", "curriculum", "fees", "admission",
-      "requirements", "support", "certificates", "refund", "faq", "contact", "benefits", "portal",
+      "requirements", "support", "certificates", "refund", "faq", "contact", "benefits", "portal", "leadfinder",
     ]);
     const all = files.map((f) => `${f.summary}\n${f.body}`).join("\n");
     for (const fact of ["PKR 15,000", "SAR 200", "USD 55", "10 days", "9:00 PM", "0322 7204898", "Muhammad Ejaz", "+92 322 720 4898", "mentorsvalley@gmail.com", "8 days", "Claude Pro"]) {
@@ -102,15 +102,15 @@ describe("questions in English, Roman Urdu and Urdu", () => {
 
     const urdu = ask("فیس کتنی ہے؟");
     expect(urdu).toContain("کورس فیس");
-    expect(urdu).toContain("مزید معلومات: /fees-admission");
+    expect(urdu).toContain("مزید معلومات: /pay");
 
-    expect(ask("What is the fee?")).toMatch(/PKR 15,000[\s\S]*More details: \/fees-admission/);
+    expect(ask("What is the fee?")).toMatch(/PKR 15,000[\s\S]*More details: \/pay/);
     expect(ask("hostel ka intezam hai kya?")).toMatch(/^Maazrat/);
     expect(ask("کیا ہاسٹل کی سہولت ہے؟")).toMatch(/^معذرت/);
   });
 
   it("includes a relevant website link", () => {
-    expect(ask("fees kitni hai")).toMatch(/\/fees-admission/);
+    expect(ask("fees kitni hai")).toMatch(/\/pay/);
   });
 
   it("combines two topics when asked about both", () => {
@@ -222,5 +222,13 @@ describe.skipIf(!url)("assistant conversations (PostgreSQL)", () => {
       }
     }
     expect(limited).toBe(true);
+  });
+});
+
+describe("Lead Finder questions", () => {
+  it("are answered from the Lead Finder section, with its page link", () => {
+    const r = offlineReply("How does the lead finder work?", sources);
+    expect(r).toContain("PKR 500 for 5 searches");
+    expect(r).toContain("/lead-finder");
   });
 });

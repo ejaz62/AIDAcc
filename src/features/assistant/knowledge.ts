@@ -25,7 +25,7 @@ ${s.body}`);
 
   parts.push(`# ${site.name} — ${site.fullName}`);
   parts.push(
-    "Website pages: Home (/), About AIDA (/about), Founder Profile (/founder), AI Training Programme (/programme), Curriculum (/curriculum), Fees & Admission (/fees-admission), FAQs (/faq), Contact (/contact), Programmes (/programmes), Register interest (/register-interest), Privacy notice (/privacy).",
+    "Website pages: Home (/), About AIDA (/about), Founder Profile (/founder), AI Training Programme (/programme), Curriculum (/curriculum), Pay directly: fees and how to pay (/pay), Admission (/fees-admission), Lead Finder (/lead-finder), FAQs (/faq), Contact (/contact), Programmes (/programmes), Register interest (/register-interest), Privacy notice (/privacy).",
   );
 
   parts.push("## About AIDA");

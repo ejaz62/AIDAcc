@@ -84,7 +84,7 @@ function loadSaved(): {
 /** Turns site paths like /fees-admission in a reply into links, without rendering any HTML. */
 function linkify(text: string): ReactNode[] {
   const parts = text.split(
-    /(\/(?:programmes(?:\/[a-z0-9-]+)?|programme|curriculum|fees-admission|admission|founder|register-interest|contact|about|privacy|faq|portal|courses)\b(?:#[a-z-]+)?)/g,
+    /(\/(?:programmes(?:\/[a-z0-9-]+)?|programme|curriculum|fees-admission|admission|pay|lead-finder|founder|register-interest|contact|about|privacy|faq|portal|courses)\b(?:#[a-z-]+)?)/g,
   );
   return parts.map((part, i) =>
     i % 2 === 1 ? (

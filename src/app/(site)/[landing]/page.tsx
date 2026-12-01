@@ -205,7 +205,8 @@ export default async function LandingPageView({ params }: Props) {
           </div>
           <p className="mt-4 text-sm text-ink-500">
             More answers on the <Link href="/faq" className="font-semibold text-cyan-300 hover:underline">FAQs page</Link> and{" "}
-            <Link href="/fees-admission" className="font-semibold text-cyan-300 hover:underline">Fees &amp; Admission</Link>, including the refund policy.
+            <Link href="/pay" className="font-semibold text-cyan-300 hover:underline">Pay directly</Link> (fees and how to pay) and{" "}
+            <Link href="/fees-admission" className="font-semibold text-cyan-300 hover:underline">Admission</Link>, including the refund policy.
           </p>
         </Container>
       </section>

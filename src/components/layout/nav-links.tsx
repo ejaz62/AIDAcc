@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { ChevronDown, GraduationCap } from "lucide-react";
 import { navigation, portalLink, type NavItem } from "@/content/site";
 import { cn } from "@/lib/cn";
@@ -18,10 +18,11 @@ const itemClass = (active: boolean) =>
     active ? "bg-brand-50 text-brand-700" : "text-ink-600 hover:bg-ink-100 hover:text-ink-950",
   );
 
-/** Courses ▾ — opens on click (and keyboard), closes on Escape, outside click or navigation. */
+/** About ▾ / Courses ▾ — opens on click (and keyboard), closes on Escape, outside click or navigation. */
 function Dropdown({ item, isActive }: { item: NavItem; isActive: (href: string) => boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuId = useId();
   const active = item.children!.some((c) => isActive(c.href));
 
   useEffect(() => {
@@ -41,7 +42,7 @@ function Dropdown({ item, isActive }: { item: NavItem; isActive: (href: string) 
       <button
         type="button"
         aria-expanded={open}
-        aria-controls="courses-menu"
+        aria-controls={menuId}
         onClick={() => setOpen((v) => !v)}
         onMouseEnter={() => setOpen(true)}
         className={cn(itemClass(active), "inline-flex items-center gap-1")}
@@ -51,7 +52,7 @@ function Dropdown({ item, isActive }: { item: NavItem; isActive: (href: string) 
       </button>
       {open && (
         <div className="absolute top-full left-0 z-50 pt-2">
-          <ul id="courses-menu" className="w-72 rounded-(--radius-card) border border-border bg-surface p-2 shadow-xl">
+          <ul id={menuId} className="w-72 rounded-(--radius-card) border border-border bg-surface p-2 shadow-xl">
             {item.children!.map((c) => (
               <li key={c.href}>
                 <Link

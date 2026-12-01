@@ -4,7 +4,8 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { sslFor } from "@/lib/db-ssl";
 import { LeadSearchError, leadFinderConfig, searchGoogleMaps, toLeads, toWhatsAppNumber, websiteStatus } from "@/features/leads/lead-finder";
-import { runStaffLeadSearch, searchesThisMonth } from "@/features/leads/service";
+import { getLeadBalance, grantLeadSearches, runLeadSearch, runStaffLeadSearch, searchesThisMonth, STAFF_RESERVE } from "@/features/leads/service";
+import { FREE_SEARCHES, LEAD_PACK } from "@/features/leads/credits";
 
 const place = (over: Record<string, unknown> = {}) => ({
   title: "Glamour Salon",
@@ -144,5 +145,82 @@ describe.skipIf(!url)("Lead Finder searches (PostgreSQL)", () => {
       ["clinic", "FAILED", 0],
       ["salon", "OK", 1],
     ]);
+  });
+});
+
+describe.skipIf(!url)("Lead Finder pay as you go (PostgreSQL)", () => {
+  let db: PrismaClient;
+  const tag = randomUUID().slice(0, 8);
+  const staff = { id: "staff", name: "Muhammad Ejaz", email: `lf-staff-${tag}@aida.test`, role: "admin" };
+  // Another far-future month, so these searches never meet the other tests' limits.
+  const now = new Date(Date.UTC(2098, 2, 10));
+  const config = { token: "t", monthlyLimit: 50 };
+  const ok = vi.fn(async () => toLeads([place()]));
+  let visitorId = "";
+  let studentId = "";
+  let programmeId = "";
+
+  beforeAll(async () => {
+    db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url!, ssl: sslFor(url!) }) });
+    visitorId = (await db.student.create({ data: { id: `v-${tag}`, name: "Visitor Test", email: `visitor-${tag}@gmail.test`, emailVerified: true } })).id;
+    studentId = (await db.student.create({ data: { id: `s-${tag}`, name: "Student Test", email: `student-${tag}@gmail.test`, emailVerified: true } })).id;
+    programmeId = (await db.programme.create({ data: { slug: `lf-${tag}`, title: "LF test course" } })).id;
+    await db.courseEntitlement.create({ data: { studentId, programmeId } });
+  });
+
+  afterAll(async () => {
+    await db.leadSearch.deleteMany({ where: { studentId: { in: [visitorId, studentId] } } });
+    await db.leadCreditGrant.deleteMany({ where: { studentId: { in: [visitorId, studentId] } } });
+    await db.courseEntitlement.deleteMany({ where: { programmeId } });
+    await db.programme.delete({ where: { id: programmeId } });
+    await db.student.deleteMany({ where: { id: { in: [visitorId, studentId] } } });
+    await db.$disconnect();
+  });
+
+  const search = (studentIdArg: string, fn = ok) =>
+    runLeadSearch(db, { kind: "user", studentId: studentIdArg }, { businessType: "salon", location: "Lahore" }, config, { now, search: fn });
+
+  it("gives everyone 1 free search and AIDA students 2", async () => {
+    expect((await getLeadBalance(db, visitorId)).remaining).toBe(FREE_SEARCHES.visitor);
+    expect((await getLeadBalance(db, studentId)).remaining).toBe(FREE_SEARCHES.student);
+  });
+
+  it("uses a search only when it returns results", async () => {
+    const failing = vi.fn(async () => {
+      throw new LeadSearchError("The search took too long.");
+    });
+    const failed = await search(visitorId, failing);
+    expect(failed).toMatchObject({ ok: false, error: expect.stringContaining("No search was used"), balance: { remaining: 1 } });
+    const first = await search(visitorId);
+    expect(first).toMatchObject({ ok: true, balance: { remaining: 0, used: 1 } });
+  });
+
+  it("asks to buy more when the searches run out, without calling Apify", async () => {
+    const spy = vi.fn(async () => toLeads([place()]));
+    const res = await search(visitorId, spy);
+    expect(res).toMatchObject({ ok: false, needsCredits: true, balance: { remaining: 0 } });
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("lets staff add a paid pack by Gmail address, which the user can then use", async () => {
+    const missing = await grantLeadSearches(db, staff, { email: `nobody-${tag}@gmail.test`, searches: 5, amountPkr: 500 });
+    expect(missing).toMatchObject({ ok: false, error: expect.stringContaining("signed in") });
+    const bad = await grantLeadSearches(db, staff, { email: `visitor-${tag}@gmail.test`, searches: 0, amountPkr: 500 });
+    expect(bad.ok).toBe(false);
+    const granted = await grantLeadSearches(db, staff, { email: ` VISITOR-${tag}@gmail.test `, searches: LEAD_PACK.searches, amountPkr: LEAD_PACK.pricePkr, note: "Easypaisa" });
+    expect(granted).toMatchObject({ ok: true, balance: { purchased: 5, remaining: 5 } });
+    expect(await search(visitorId)).toMatchObject({ ok: true, balance: { remaining: 4 } });
+  });
+
+  it("keeps the last searches of the month for staff", async () => {
+    const tight = { token: "t", monthlyLimit: STAFF_RESERVE + 2 };
+    // Already 2 searches recorded this month by this describe block's users (one failed, then OK ones).
+    const used = await searchesThisMonth(db, now);
+    expect(used).toBeGreaterThanOrEqual(2);
+    const blocked = await runLeadSearch(db, { kind: "user", studentId }, { businessType: "gym", location: "Lahore" }, tight, { now, search: ok });
+    expect(blocked).toMatchObject({ ok: false, error: expect.stringContaining("this month's search limit") });
+    const staffRun = await runLeadSearch(db, { kind: "staff", actor: staff }, { businessType: "gym", location: "Lahore" }, tight, { now, search: ok });
+    expect(staffRun.ok).toBe(true);
+    await db.leadSearch.deleteMany({ where: { staffEmail: staff.email } });
   });
 });

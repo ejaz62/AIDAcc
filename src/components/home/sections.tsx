@@ -127,8 +127,8 @@ export function ProgrammeFacts() {
             <ButtonLink href="/admission">
               Apply now <ArrowRight className="size-4" aria-hidden />
             </ButtonLink>
-            <ButtonLink href="/fees-admission" variant="secondary">
-              Fees &amp; admission
+            <ButtonLink href="/pay" variant="secondary">
+              Fees &amp; payment
             </ButtonLink>
             <ButtonLink href="/programme" variant="secondary">
               Programme details

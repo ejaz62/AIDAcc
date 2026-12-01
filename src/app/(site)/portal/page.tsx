@@ -95,7 +95,7 @@ function SignedOut({ notice }: { notice?: string }) {
           </ol>
           <p className="mt-5 text-sm text-ink-600">
             Not enrolled yet? See the <Link href="/programme" className="font-semibold text-brand-700 underline">AI Training Programme</Link> and{" "}
-            <Link href="/fees-admission" className="font-semibold text-brand-700 underline">Fees &amp; Admission</Link>.
+            <Link href="/pay" className="font-semibold text-brand-700 underline">Pay directly</Link>.
           </p>
         </Card>
       </div>

@@ -25,18 +25,26 @@ export interface NavItem {
 /** Public course information lives under Courses; the Student Portal is separate (for enrolled students). */
 export const navigation: ReadonlyArray<NavItem> = [
   { label: "Home", href: "/" },
-  { label: "About AIDA", href: "/about" },
-  { label: "Founder Profile", href: "/founder" },
+  {
+    label: "About",
+    href: "/about",
+    children: [
+      { label: "About AIDA", href: "/about", description: "Who we are and how we teach" },
+      { label: "Founder Profile", href: "/founder", description: "Meet Muhammad Ejaz, founder and instructor" },
+    ],
+  },
   {
     label: "Courses",
     href: "/programmes",
     children: [
       { label: "AI Training Programme", href: "/programme", description: "10-day live online course for beginners" },
       { label: "Curriculum", href: "/curriculum", description: "What you will learn, day by day" },
-      { label: "Fees & Admission", href: "/fees-admission", description: "Fees, payment and how to enrol" },
+      { label: "Admission", href: "/fees-admission", description: "How to enrol, requirements and refunds" },
       { label: "All courses", href: "/programmes", description: "Every course AIDA offers" },
     ],
   },
+  { label: "Lead Finder", href: "/lead-finder" },
+  { label: "Pay directly", href: "/pay" },
   { label: "FAQs", href: "/faq" },
   { label: "Contact", href: "/contact" },
 ];
@@ -49,7 +57,9 @@ export const footerNavigation = [
   { label: "Founder Profile", href: "/founder" },
   { label: "AI Training Programme", href: "/programme" },
   { label: "Curriculum", href: "/curriculum" },
-  { label: "Fees & Admission", href: "/fees-admission" },
+  { label: "Pay directly", href: "/pay" },
+  { label: "Admission", href: "/fees-admission" },
+  { label: "Lead Finder", href: "/lead-finder" },
   { label: "All courses", href: "/programmes" },
   { label: "Student Portal", href: "/portal" },
   { label: "Register interest", href: "/register-interest" },
@@ -74,7 +84,7 @@ export const hero = {
   highlight: "just 10 days.",
   lead: "Join the AIDA AI Training Programme: 10 days of live, instructor-led online classes for complete beginners — no coding needed. Learn Claude and AI tools, build websites with AI and create AI agents.",
   primaryCta: { label: "View the programme", href: "/programme" },
-  secondaryCta: { label: "Fees & Admission", href: "/fees-admission" },
+  secondaryCta: { label: "Pay directly", href: "/pay" },
   highlights: ["10-day live online course", "9:00–10:00 PM PKT · monthly batches", "Ask AIDA assistant, any time"],
 } as const;
 

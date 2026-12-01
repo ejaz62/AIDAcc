@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 const GUIDE = [
   { icon: ListChecks, title: "Curriculum & learning outcomes", body: "What you will learn and build, day by day.", href: "/curriculum" },
   { icon: CalendarClock, title: "Schedule, batches & recordings", body: "Class times, monthly batches, attendance and recordings.", href: "#schedule" },
-  { icon: CreditCard, title: "Fees & payment", body: "Course fees and how to pay.", href: "/fees-admission#fees" },
+  { icon: CreditCard, title: "Fees & payment", body: "Course fees and how to pay.", href: "/pay" },
   { icon: ClipboardCheck, title: "Enrolment", body: "How to apply and confirm your place.", href: "/fees-admission#admission" },
   { icon: RotateCcw, title: "Refund policy", body: "What happens if you cancel or are not satisfied.", href: "/fees-admission#refund" },
   { icon: HelpCircle, title: "Frequently asked questions", body: "Quick answers to common questions.", href: "/faq" },

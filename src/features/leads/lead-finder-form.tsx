@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Copy, Download, ExternalLink, Loader2, MapPin, Search, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { Lead, WebsiteStatus } from "./lead-finder";
 import type { FieldName, LeadSearchResult } from "./service";
+import { LEAD_PACK, type LeadBalance } from "./credits";
 
 const STATUS: Record<WebsiteStatus, { label: string; className: string }> = {
   none: { label: "No website", className: "bg-red-50 text-red-700 ring-red-200" },
@@ -34,24 +36,31 @@ function toCsv(leads: Lead[]): string {
 
 export function LeadFinder({
   senderName,
-  usedThisMonth,
-  monthlyLimit,
+  usedThisMonth = 0,
+  monthlyLimit = 0,
   connected,
+  mode = "staff",
+  initialBalance,
 }: {
   senderName: string;
-  usedThisMonth: number;
-  monthlyLimit: number;
+  usedThisMonth?: number;
+  monthlyLimit?: number;
   connected: boolean;
+  /** "staff" = Admin → Lead Finder (monthly counter); "user" = public page (personal balance). */
+  mode?: "staff" | "user";
+  initialBalance?: LeadBalance;
 }) {
   const [businessType, setBusinessType] = useState("");
   const [location, setLocation] = useState("");
   const [pending, setPending] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [needsCredits, setNeedsCredits] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [searched, setSearched] = useState("");
   const [used, setUsed] = useState(usedThisMonth);
+  const [balance, setBalance] = useState(initialBalance);
   const [template, setTemplate] = useState(() => defaultTemplate(senderName));
   const [copied, setCopied] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -60,17 +69,18 @@ export function LeadFinder({
     if (timer.current) clearInterval(timer.current);
   }, []);
 
-  const left = Math.max(0, monthlyLimit - used);
+  const left = mode === "user" ? (balance?.remaining ?? 0) : Math.max(0, monthlyLimit - used);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setPending(true);
     setError(null);
+    setNeedsCredits(false);
     setFieldErrors({});
     setSeconds(0);
     timer.current = setInterval(() => setSeconds((s) => s + 1), 1000);
     try {
-      const res = await fetch("/api/admin/lead-search", {
+      const res = await fetch(mode === "user" ? "/api/lead-search" : "/api/admin/lead-search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ businessType, location }),
@@ -78,11 +88,13 @@ export function LeadFinder({
       const data = (await res.json().catch(() => null)) as LeadSearchResult | null;
       if (!data) throw new Error("bad response");
       if (typeof data.usedThisMonth === "number") setUsed(data.usedThisMonth);
+      if (data.balance) setBalance(data.balance);
       if (data.ok) {
         setLeads(data.leads);
         setSearched(`${businessType.trim()} in ${location.trim()}`);
       } else {
         setError(data.error);
+        setNeedsCredits(Boolean(data.needsCredits));
         setFieldErrors(data.fieldErrors ?? {});
       }
     } catch {
@@ -171,9 +183,27 @@ export function LeadFinder({
             {pending ? "Searching…" : "Find businesses"}
           </button>
         </form>
-        <p className="mt-3 text-sm text-ink-500">
-          Up to 20 businesses per search · {used} of {monthlyLimit} searches used this month ({left} left) · kept within Apify&apos;s free allowance
-        </p>
+        {mode === "user" ? (
+          <div className="mt-4 flex flex-col gap-3 rounded-(--radius-control) border border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-ink-700">
+              <span className="text-base font-bold text-ink-950">{left}</span> {left === 1 ? "search" : "searches"} left
+              {balance && (
+                <span className="text-ink-500">
+                  {" "}
+                  · {balance.free} free{balance.isStudent ? " (AIDA student)" : ""}
+                  {balance.purchased > 0 ? ` + ${balance.purchased} bought` : ""} · up to 20 businesses per search
+                </span>
+              )}
+            </p>
+            <Link href="/pay#lead-finder" className="shrink-0 text-sm font-semibold text-cyan-300 hover:underline">
+              Buy {LEAD_PACK.searches} searches for {LEAD_PACK.pricePkrLabel}
+            </Link>
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-ink-500">
+            Up to 20 businesses per search · {used} of {monthlyLimit} searches used this month ({left} left) · kept within Apify&apos;s free allowance
+          </p>
+        )}
         {pending && (
           <p role="status" className="mt-4 rounded-(--radius-control) bg-brand-50 px-4 py-3 text-sm text-brand-900">
             Searching Google Maps… {seconds}s. This usually takes 30–90 seconds — please keep this page open.
@@ -182,6 +212,14 @@ export function LeadFinder({
         {error && (
           <p role="alert" className="mt-4 rounded-(--radius-control) border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             {error}
+            {needsCredits && (
+              <>
+                {" "}
+                <Link href="/pay#lead-finder" className="font-semibold underline">
+                  Buy {LEAD_PACK.searches} searches for {LEAD_PACK.pricePkrLabel}
+                </Link>
+              </>
+            )}
           </p>
         )}
       </section>

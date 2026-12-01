@@ -14,20 +14,28 @@ import { createEnquiry } from "@/features/enquiries/enquiries";
 import { redeemActivationCode } from "./access";
 import { getPortalStudent } from "./session";
 
-/** Starts Google sign-in. Google returns the student to the portal afterwards. */
-export async function signInWithGoogle() {
-  if (!isGoogleSignInConfigured()) redirect("/portal?signin=unavailable");
+/** Pages that offer Google sign-in; Google returns the visitor to the page they started on. */
+const RETURN_PAGES = ["/portal", "/lead-finder"] as const;
+function returnPage(formData?: FormData): (typeof RETURN_PAGES)[number] {
+  const wanted = formData?.get("returnTo");
+  return RETURN_PAGES.find((p) => p === wanted) ?? "/portal";
+}
+
+/** Starts Google sign-in. Google returns the visitor to the portal (or the Lead Finder) afterwards. */
+export async function signInWithGoogle(formData?: FormData) {
+  const page = returnPage(formData);
+  if (!isGoogleSignInConfigured()) redirect(`${page}?signin=unavailable`);
   const result = await getStudentAuth().api.signInSocial({
-    body: { provider: "google", callbackURL: "/portal", errorCallbackURL: "/portal?signin=failed" },
+    body: { provider: "google", callbackURL: page, errorCallbackURL: `${page}?signin=failed` },
     headers: await headers(),
   });
-  if (!result?.url) redirect("/portal?signin=failed");
+  if (!result?.url) redirect(`${page}?signin=failed`);
   redirect(result.url);
 }
 
-export async function signOutStudent() {
+export async function signOutStudent(formData?: FormData) {
   await getStudentAuth().api.signOut({ headers: await headers() });
-  redirect("/portal?signedout=1");
+  redirect(`${returnPage(formData)}?signedout=1`);
 }
 
 export type RedeemState = { error?: string; ok?: boolean; courseTitle?: string; courseSlug?: string };

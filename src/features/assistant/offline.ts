@@ -215,6 +215,16 @@ const INTENTS: Intent[] = [
     weight: 2,
     specific: true,
   },
+  {
+    section: "leadfinder",
+    terms: [
+      "lead finder", "leadfinder", "lead generation", "find clients", "find customers", "get clients", "clients kaise", "client kaise",
+      "google maps", "businesses without website", "searches", "search pack", "buy searches",
+      "لیڈ فائنڈر", "کلائنٹ", "گاہک تلاش",
+    ],
+    weight: 2.2,
+    specific: true,
+  },
 ];
 
 /** Sections answered on their own: a direct question about them must never get a general answer. */
