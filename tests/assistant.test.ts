@@ -232,3 +232,12 @@ describe("Lead Finder questions", () => {
     expect(r).toContain("/lead-finder");
   });
 });
+
+describe("'How does it work?' questions", () => {
+  it("are not mistaken for the visitor talking about their job", () => {
+    for (const q of ["How does the lead finder work?", "lead finder kaise kaam karta hai", "How does the course work?"]) {
+      expect(offlineReply(q, sources)).not.toMatch(/work commitments|kaam ki masroofiyat|All the best with your work/i);
+    }
+    expect(offlineReply("I will miss class tomorrow because of work", sources)).toMatch(/work commitments/);
+  });
+});

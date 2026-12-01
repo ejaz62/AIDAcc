@@ -91,8 +91,12 @@ function has(text: string, term: string): boolean {
   return new RegExp(`(^|\\s)${term.replace(/'/g, "").replace(/\s+/g, "\\s+")}(\\s|$)`).test(text);
 }
 
+/** "How does it work?" is a question about AIDA, not the visitor's job or a complaint. */
+const HOW_IT_WORKS =
+  /\bhow (?:does|do|did|will|would|can|could|is)(?: \S+){0,5} work(?:s|ing)?\b|\bhow (?:it|this|that|they) works?\b|\bkaise kaam kar(?:ta|ti|tay|te|ega|egi)\b|کیسے کام کر/g;
+
 export function detectSituation(message: string): Situation | null {
-  const text = normaliseForMatch(message);
+  const text = normaliseForMatch(message).replace(HOW_IT_WORKS, " ");
   for (const [situation, terms] of SITUATION_TERMS) if (terms.some((t) => has(text, t))) return situation;
   return null;
 }
