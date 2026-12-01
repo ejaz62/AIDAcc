@@ -23,14 +23,15 @@ export function searchesThisMonth(db: PrismaClient, now = new Date()): Promise<n
 
 /** A signed-in user's Lead Finder balance: free searches + purchased − used. */
 export async function getLeadBalance(db: PrismaClient, studentId: string): Promise<LeadBalance> {
-  const [active, granted, used] = await Promise.all([
+  const [active, granted, gifted, used] = await Promise.all([
     db.courseEntitlement.count({ where: { studentId, status: "ACTIVE" } }),
     db.leadCreditGrant.aggregate({ where: { studentId }, _sum: { searches: true } }),
+    db.leadCreditGrant.aggregate({ where: { studentId, amountPkr: 0 }, _sum: { searches: true } }),
     // Searches that found businesses, plus any still running (so two quick clicks can't overspend).
     // A search that found nothing is not counted.
     db.leadSearch.count({ where: { studentId, OR: [{ status: "OK", resultCount: { gt: 0 } }, { status: "RUNNING" }] } }),
   ]);
-  return computeBalance({ isStudent: active > 0, purchased: granted._sum.searches ?? 0, used });
+  return computeBalance({ isStudent: active > 0, purchased: granted._sum.searches ?? 0, gifted: gifted._sum.searches ?? 0, used });
 }
 
 type Searcher = { kind: "staff"; actor: AdminUser } | { kind: "user"; studentId: string };

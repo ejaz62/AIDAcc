@@ -14,12 +14,15 @@ export const LEAD_PACK = { searches: 5, pricePkr: 500, pricePkrLabel: "PKR 500" 
 export interface LeadBalance {
   isStudent: boolean;
   free: number;
+  /** All searches added by AIDA staff (paid packs and free gifts). */
   purchased: number;
+  /** The part of `purchased` given free (PKR 0), shown as "added by AIDA". */
+  gifted: number;
   used: number;
   remaining: number;
 }
 
-export function computeBalance(input: { isStudent: boolean; purchased: number; used: number }): LeadBalance {
+export function computeBalance(input: { isStudent: boolean; purchased: number; gifted?: number; used: number }): LeadBalance {
   const free = input.isStudent ? FREE_SEARCHES.student : FREE_SEARCHES.visitor;
-  return { ...input, free, remaining: Math.max(0, free + input.purchased - input.used) };
+  return { ...input, gifted: input.gifted ?? 0, free, remaining: Math.max(0, free + input.purchased - input.used) };
 }

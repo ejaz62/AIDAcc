@@ -212,8 +212,11 @@ describe.skipIf(!url)("Lead Finder pay as you go (PostgreSQL)", () => {
     const bad = await grantLeadSearches(db, staff, { email: `visitor-${tag}@gmail.test`, searches: 0, amountPkr: 500 });
     expect(bad.ok).toBe(false);
     const granted = await grantLeadSearches(db, staff, { email: ` VISITOR-${tag}@gmail.test `, searches: LEAD_PACK.searches, amountPkr: LEAD_PACK.pricePkr, note: "Easypaisa" });
-    expect(granted).toMatchObject({ ok: true, balance: { purchased: 5, remaining: 5 } });
-    expect(await search(visitorId)).toMatchObject({ ok: true, balance: { remaining: 4 } });
+    expect(granted).toMatchObject({ ok: true, balance: { purchased: 5, gifted: 0, remaining: 5 } });
+    // A free pack (PKR 0) is counted separately, shown as "added by AIDA".
+    const gift = await grantLeadSearches(db, staff, { email: `visitor-${tag}@gmail.test`, searches: 2, amountPkr: 0, note: "Prize" });
+    expect(gift).toMatchObject({ ok: true, balance: { purchased: 7, gifted: 2, remaining: 7 } });
+    expect(await search(visitorId)).toMatchObject({ ok: true, balance: { remaining: 6 } });
   });
 
   it("keeps the last searches of the month for staff", async () => {
