@@ -20,8 +20,6 @@ export function SiteHeader() {
           <Logo />
         </Link>
 
-        <DesktopNavLinks />
-
         <div className="flex items-center gap-2">
           <WhatsAppButton size="sm" hideOnPhone>WhatsApp</WhatsAppButton>
           {/* On phones the bottom bar has WhatsApp and Apply, leaving room for the menu button. */}
@@ -40,6 +38,11 @@ export function SiteHeader() {
             <MobileNav />
           </Suspense>
         </div>
+      </Container>
+      {/* Desktop: the pressable menu buttons get their own row, so they fit on laptop screens
+          and their 3D base is never clipped. Phones and tablets use the menu button above. */}
+      <Container className="hidden justify-center pb-2 xl:flex">
+        <DesktopNavLinks />
       </Container>
     </header>
   );

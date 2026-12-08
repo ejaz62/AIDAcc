@@ -12,16 +12,15 @@ export function useIsActive() {
   return (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
 }
 
-const itemClass = (active: boolean) =>
-  cn(
-    "rounded-lg px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors",
-    active ? "bg-brand-50 text-brand-700" : "text-ink-600 hover:bg-ink-100 hover:text-ink-950",
-  );
+/** iOS Safari only shows :active styles when a touch listener exists on the element or a parent. */
+export const enableTouchActive = { onTouchStart: () => {} };
 
-/** About ▾ / Courses ▾ — opens on click (and keyboard), closes on Escape, outside click or navigation. */
+/** About ▾ / Courses ▾ — opens on hover, click and keyboard; closes on Escape, outside click or navigation. */
 function Dropdown({ item, isActive }: { item: NavItem; isActive: (href: string) => boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // A click right after the hover opened the menu should not close it again.
+  const openedByHoverAt = useRef(0);
   const menuId = useId();
   const active = item.children!.some((c) => isActive(c.href));
 
@@ -39,19 +38,29 @@ function Dropdown({ item, isActive }: { item: NavItem; isActive: (href: string) 
 
   return (
     <div ref={ref} className="relative" onMouseLeave={() => setOpen(false)}>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={menuId}
-        onClick={() => setOpen((v) => !v)}
-        onMouseEnter={() => setOpen(true)}
-        className={cn(itemClass(active), "inline-flex items-center gap-1")}
-      >
-        {item.label}
-        <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
-      </button>
+      <span className="btn-press-wrap">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={menuId}
+          aria-current={active ? "page" : undefined}
+          onClick={() => {
+            // The mouse arriving already opened it: this click keeps it open.
+            if (Date.now() - openedByHoverAt.current < 400) return setOpen(true);
+            setOpen((v) => !v);
+          }}
+          onMouseEnter={() => {
+            openedByHoverAt.current = Date.now();
+            setOpen(true);
+          }}
+          className="btn-press"
+        >
+          {item.label}
+          <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
+        </button>
+      </span>
       {open && (
-        <div className="absolute top-full left-0 z-50 pt-2">
+        <div className="absolute top-full left-0 z-50 pt-1">
           <ul id={menuId} className="w-72 rounded-(--radius-card) border border-border bg-surface p-2 shadow-xl">
             {item.children!.map((c) => (
               <li key={c.href}>
@@ -75,26 +84,23 @@ function Dropdown({ item, isActive }: { item: NavItem; isActive: (href: string) 
 
 function NavList({ isActive }: { isActive: (href: string) => boolean }) {
   return (
-    <nav aria-label="Main" className="hidden items-center gap-0.5 xl:flex">
+    <nav aria-label="Main" className="hidden flex-wrap items-center justify-center gap-x-3 gap-y-2 xl:flex" {...enableTouchActive}>
       {navigation.map((item) =>
         item.children ? (
           <Dropdown key={item.label} item={item} isActive={isActive} />
         ) : (
-          <Link key={item.href} href={item.href} aria-current={isActive(item.href) ? "page" : undefined} className={itemClass(isActive(item.href))}>
-            {item.label}
-          </Link>
+          <span key={item.href} className="btn-press-wrap">
+            <Link href={item.href} aria-current={isActive(item.href) ? "page" : undefined} className="btn-press">
+              {item.label}
+            </Link>
+          </span>
         ),
       )}
-      <Link
-        href={portalLink.href}
-        aria-current={isActive(portalLink.href) ? "page" : undefined}
-        className={cn(
-          "ml-1 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap ring-1 transition-colors ring-inset",
-          isActive(portalLink.href) ? "bg-brand-50 text-brand-700 ring-brand-300" : "text-brand-700 ring-brand-200 hover:bg-brand-50",
-        )}
-      >
-        <GraduationCap className="size-4" aria-hidden /> {portalLink.label}
-      </Link>
+      <span className="btn-press-wrap btn-press-wrap--portal">
+        <Link href={portalLink.href} aria-current={isActive(portalLink.href) ? "page" : undefined} className="btn-press btn-press--portal">
+          <GraduationCap className="btn-press__icon size-[18px]" aria-hidden /> {portalLink.label}
+        </Link>
+      </span>
     </nav>
   );
 }

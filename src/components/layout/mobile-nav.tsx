@@ -6,8 +6,7 @@ import { useEffect, useState } from "react";
 import { GraduationCap, Menu, X } from "lucide-react";
 import { applyCta, navigation, portalLink } from "@/content/site";
 import { buttonClasses } from "@/components/ui/button";
-import { cn } from "@/lib/cn";
-import { useIsActive } from "./nav-links";
+import { enableTouchActive, useIsActive } from "./nav-links";
 
 export function MobileNav() {
   const [open, setOpen] = useState(false);
@@ -58,43 +57,41 @@ export function MobileNav() {
           style={{ top }}
           className="fixed inset-x-0 bottom-0 z-40 overflow-y-auto border-t border-border bg-surface px-4 py-6"
         >
-          <nav aria-label="Mobile" className="flex flex-col gap-1">
+          <nav aria-label="Mobile" className="flex flex-col gap-3" {...enableTouchActive}>
             {navigation.flatMap((item) => {
               const links = item.children ? [{ label: item.label, href: "", heading: true }, ...item.children.map((c) => ({ ...c, heading: false }))] : [{ ...item, heading: false }];
               return links.map((link) => {
                 if (link.heading) {
                   return (
-                    <p key={`h-${link.label}`} className="px-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-ink-500 uppercase">
+                    <p key={`h-${link.label}`} className="px-1 pt-2 text-xs font-semibold tracking-wide text-ink-500 uppercase">
                       {link.label}
                     </p>
                   );
                 }
-                const active = isActive(link.href);
                 return (
-                  <Link
-                    key={link.href + link.label}
-                    href={link.href}
-                    onClick={() => setOpen(false)}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "rounded-(--radius-control) px-3 py-3 text-base font-medium",
-                      item.children && "pl-6",
-                      active ? "bg-brand-50 text-brand-700" : "text-ink-800 hover:bg-ink-100",
-                    )}
-                  >
-                    {link.label}
-                  </Link>
+                  <span key={link.href + link.label} className="btn-press-wrap btn-press-wrap--block">
+                    <Link
+                      href={link.href}
+                      onClick={() => setOpen(false)}
+                      aria-current={isActive(link.href) ? "page" : undefined}
+                      className="btn-press"
+                    >
+                      {link.label}
+                    </Link>
+                  </span>
                 );
               });
             })}
-            <Link
-              href={portalLink.href}
-              onClick={() => setOpen(false)}
-              aria-current={isActive(portalLink.href) ? "page" : undefined}
-              className="mt-2 flex items-center gap-2 rounded-(--radius-control) px-3 py-3 text-base font-semibold text-brand-700 ring-1 ring-brand-200 ring-inset hover:bg-brand-50"
-            >
-              <GraduationCap className="size-5" aria-hidden /> {portalLink.label}
-            </Link>
+            <span className="btn-press-wrap btn-press-wrap--block btn-press-wrap--portal mt-2">
+              <Link
+                href={portalLink.href}
+                onClick={() => setOpen(false)}
+                aria-current={isActive(portalLink.href) ? "page" : undefined}
+                className="btn-press btn-press--portal"
+              >
+                <GraduationCap className="btn-press__icon size-5" aria-hidden /> {portalLink.label}
+              </Link>
+            </span>
           </nav>
           <Link
             href={applyCta.href}

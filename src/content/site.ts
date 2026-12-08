@@ -44,7 +44,7 @@ export const navigation: ReadonlyArray<NavItem> = [
     ],
   },
   { label: "Lead Finder", href: "/lead-finder" },
-  { label: "Pay directly", href: "/pay" },
+  { label: "Pay Directly", href: "/pay" },
   { label: "FAQs", href: "/faq" },
   { label: "Contact", href: "/contact" },
 ];
