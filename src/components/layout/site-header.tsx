@@ -39,9 +39,9 @@ export function SiteHeader() {
           </Suspense>
         </div>
       </Container>
-      {/* Desktop: the pressable menu buttons get their own row, so they fit on laptop screens
-          and their 3D base is never clipped. Phones and tablets use the menu button above. */}
-      <Container className="hidden justify-center pb-2 xl:flex">
+      {/* Desktop: the menu buttons get their own row, so all eight fit on laptop screens
+          next to the logo, WhatsApp and Apply. Phones and tablets use the menu button above. */}
+      <Container className="hidden justify-center pb-3 xl:flex">
         <DesktopNavLinks />
       </Container>
     </header>

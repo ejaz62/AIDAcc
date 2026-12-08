@@ -84,7 +84,7 @@ function Dropdown({ item, isActive }: { item: NavItem; isActive: (href: string) 
 
 function NavList({ isActive }: { isActive: (href: string) => boolean }) {
   return (
-    <nav aria-label="Main" className="hidden flex-wrap items-center justify-center gap-x-3 gap-y-2 xl:flex" {...enableTouchActive}>
+    <nav aria-label="Main" className="hidden flex-wrap items-center justify-center gap-x-2.5 gap-y-2 xl:flex" {...enableTouchActive}>
       {navigation.map((item) =>
         item.children ? (
           <Dropdown key={item.label} item={item} isActive={isActive} />
