@@ -110,7 +110,7 @@ const FACTS = [
   { icon: Clock, label: "Classes", value: "Live on Zoom or in Lahore. The class days differ, as shown below." },
   { icon: Wallet, label: "Course fee", value: "PKR 20,000 · USD 75 · SAR 300, including three Claude preparation courses" },
   { icon: Laptop, label: "You need", value: "A laptop. No coding experience required." },
-  { icon: Award, label: "Certificate", value: "Certificate of Completion if you attend every live class and complete the project" },
+  { icon: Award, label: "Certificate", value: "Certificate of Completion if you attend every live class and complete the final project" },
   { icon: CheckCircle2, label: "Refund", value: "Full refund only if you ask before the first class" },
 ];
 

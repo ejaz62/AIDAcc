@@ -11,7 +11,7 @@ summary_urdu: کوڈنگ یا تکنیکی پس منظر کی ضرورت نہی�
 
 ## Who can join
 
-The programme is designed for **complete beginners**:
+The programme is designed for **absolute beginners**, and also suits beginner and intermediate learners:
 
 - No coding knowledge is required.
 - No previous programming experience is required.

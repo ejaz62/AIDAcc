@@ -160,9 +160,11 @@ previous version stays in the history.
   programmes.
 - Greetings in English, Urdu and Roman Urdu (Assalam-o-Alaikum, Salam, Hi, Good morning, السلام علیکم …) always
   get: "Aslamoalikum! Welcome to AIDA. How can I help you today?"
-- **FAQ mode** (`src/features/assistant/offline.ts`) matches questions by meaning — synonyms, spelling variants,
-  Roman Urdu and Urdu keywords — to a knowledge-base section's short answer plus a page link, or to a published
-  FAQ entry. If nothing matches it says so and gives AIDA Reception's details.
+- **FAQ mode** (`src/features/assistant/offline.ts`): `understand.ts` works out which precise question is asked, using
+  the visitor's earlier messages for follow-ups; `situations.ts` responds to personal news first; the answer comes from
+  the "Ask AIDA answers" sections (`knowledge/aida/17–19`, editable in Admin → Knowledge base). A closely matching
+  published FAQ is next; otherwise it says so and gives AIDA Reception's details. It is rule-based, not an AI model.
+  When adding a question, add its wording to `tests/fixtures/assistant-questions.ts` too.
 - **AI mode** (`ANTHROPIC_API_KEY` set): Claude (`claude-opus-5-5`, low effort, prompt-cached knowledge,
   server-side refusal fallback). **FAQ mode** (no key, or if the AI provider is unavailable): answers from matching
   FAQ entries, otherwise honest guidance. Either way the assistant always works.

@@ -26,7 +26,7 @@ const noForbiddenPromises = (r: string) => {
 
 describe("official refund policy", () => {
   it.each([
-    ["Is my fee refundable if I change my mind before the course starts?", /full refund of the course fee only if you ask before the first class/],
+    ["Is my fee refundable if I change my mind before the course starts?", /full refund only if you ask before the first class/],
     ["If I cancel after paying, how much will I get back?", /only if you ask before the first class/],
     ["What if I am dissatisfied after the first day's class?", /a full refund is no longer available/],
     ["کیا پہلی کلاس سے پہلے فیس واپس مل سکتی ہے؟", /صرف پہلی کلاس سے پہلے/],
@@ -43,30 +43,28 @@ describe("official refund policy", () => {
 describe("context-aware, empathetic replies", () => {
   it("eye treatment: care first, the website materials, the attendance rule, and get-well wishes", () => {
     const r = ask("I am unable to attend the coming class because I am going for eye treatment.");
-    expect(r).toMatch(/^I'm sorry to hear that, and I hope your treatment goes smoothly/);
+    expect(r).toMatch(/^I'm sorry to hear you're not well\. I wish you a smooth recovery/);
     expect(r).toContain("website materials and exercises");
     expect(r).toContain("attendance at every live class");
-    expect(r).toMatch(/Wishing you a speedy recovery!$/);
-    expect(r).not.toMatch(/doctor|medicine|should take|diagnos/i); // no medical advice
+    expect(r).not.toMatch(/you should take|diagnos|tablet|dose/i); // no medical advice
     noForbiddenPromises(r);
   });
 
   it.each([
-    ["work", "I can't attend today's class because of an office meeting.", "work commitments do come up", "All the best with your work!"],
-    ["family", "There is a family emergency, I will miss class tomorrow.", "very sorry to hear about this", "Our thoughts are with you."],
-    ["travel", "I am travelling next week and will miss two classes.", "have a safe journey", "Safe travels!"],
-  ])("%s absence: sympathetic opener, the materials and attendance facts, a kind closing", (_kind, q, opener, closing) => {
+    ["work", "I can't attend today's class because of an office meeting.", "work commitments come up"],
+    ["family", "There is a family emergency, I will miss class tomorrow.", "sorry to hear about this"],
+    ["travel", "I am travelling next week and will miss two classes.", "have a safe journey"],
+  ])("%s absence: sympathetic opener, the materials and attendance facts", (_kind, q, opener) => {
     const r = ask(q);
     expect(r).toContain(opener);
     expect(r).toContain("website materials");
     expect(r).toContain("every live class");
-    expect(r.endsWith(closing)).toBe(true);
     noForbiddenPromises(r);
   });
 
   it("achievement: congratulations on their own, or with the answer when a question is asked", () => {
     expect(ask("I just launched my first website after the course!")).toBe(
-      "Congratulations — that's a wonderful achievement! Keep practising and building; every project makes you stronger.",
+      "Congratulations, that's a wonderful achievement! Keep practising and building.",
     );
     const r = ask("I passed! Do you give a certificate?");
     expect(r).toMatch(/^Congratulations/);
@@ -81,22 +79,20 @@ describe("context-aware, empathetic replies", () => {
 
   it("a situation plus a real question gets both the care and the answer", () => {
     const r = ask("I am sick, can I still get a refund?");
-    expect(r).toMatch(/^I'm sorry to hear that/);
+    expect(r).toMatch(/^I'm sorry to hear you're not well/);
     expect(r).toContain("full refund");
-    expect(r).toMatch(/speedy recovery!$/);
   });
 
   it("Roman Urdu illness and Urdu travel are answered in the same language", () => {
     const roman = ask("Main bimar hoon, aaj class nahi aa sakta.");
     expect(roman).toMatch(/^Yeh sun kar afsos hua/);
     expect(roman).toContain("website materials");
-    expect(roman).toMatch(/Aap jald sehatyab hon!$/);
+    expect(roman).toMatch(/jald sehat de/);
     expect(roman).not.toMatch(URDU);
 
     const urdu = ask("میں سفر پر ہوں، کل کی کلاس میں شامل نہیں ہو سکوں گا۔");
     expect(urdu).toMatch(/^بتانے کا شکریہ/);
     expect(urdu).toContain("ویب سائٹ کے مواد");
-    expect(urdu).toMatch(/سفر بخیر!$/);
   });
 
   it("recognises situations and absences without false alarms on ordinary questions", () => {

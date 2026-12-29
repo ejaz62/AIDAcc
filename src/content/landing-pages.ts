@@ -68,7 +68,7 @@ const common = {
   },
   certificate: {
     q: "Do I get a certificate?",
-    a: "Yes. You receive an AIDA Certificate of Completion if you attend every live class and complete the project. You also keep your project files and source code.",
+    a: "Yes. You receive an AIDA Certificate of Completion if you attend every live class and complete the final project. You also keep your project files and source code.",
   },
   schedule: {
     q: "When are the classes?",

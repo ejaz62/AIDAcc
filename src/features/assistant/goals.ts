@@ -8,7 +8,7 @@
  * needed). Never promise jobs, clients or income.
  */
 
-import type { ReplyLanguage } from "./offline";
+import type { ReplyLanguage } from "./language";
 
 export type Goal = "job" | "business" | "clients";
 
@@ -33,6 +33,9 @@ const PATTERNS: Record<Goal, RegExp> = {
  */
 export function detectGoal(message: string): Goal | null {
   if (/[?؟]/.test(message) || message.length > 120) return null;
+  // A goal is stated ("I'm learning AI for…") or given as a short answer ("freelancing"); "I have a job" is neither.
+  const states = /\b(learn\w*|se+kh\w*|si+kh\w*|for (a|my|freelanc\w*|client\w*)|ke liye)\b|سیکھ|کے لیے/i.test(message);
+  if (!states && message.trim().split(/\s+/).length > 3) return null;
   for (const goal of ["clients", "business", "job"] as const) {
     if (PATTERNS[goal].test(message)) return goal;
   }
@@ -47,9 +50,9 @@ const NEXT: Record<ReplyLanguage, string> = {
 
 const REPLIES: Record<Goal, Record<ReplyLanguage, string>> = {
   job: {
-    en: "Great goal! The course gives you practical skills you can use at work: Claude and AI tools, building websites with AI, AI agents and everyday AI automation. You build real projects, keep your source code to show employers, and receive an AIDA certificate when you complete the course.",
-    roman: "Behtareen maqsad! Course mein aap woh practical skills seekhte hain jo kaam mein kaam aati hain: Claude aur AI tools, AI se websites banana, AI agents aur rozmarra ki AI automation. Aap asli projects banate hain, apna source code apne paas rakhte hain jo aap employers ko dikha sakte hain, aur course mukammal karne par AIDA certificate milta hai.",
-    urdu: "بہترین مقصد! کورس میں آپ وہ عملی مہارتیں سیکھتے ہیں جو کام میں مدد دیتی ہیں: Claude اور AI ٹولز، AI کے ذریعے ویب سائٹس بنانا، AI ایجنٹس اور روزمرہ کی AI آٹومیشن۔ آپ حقیقی پروجیکٹس بناتے ہیں، اپنا سورس کوڈ اپنے پاس رکھتے ہیں جو آپ آجروں کو دکھا سکتے ہیں، اور کورس مکمل کرنے پر AIDA سرٹیفکیٹ ملتا ہے۔",
+    en: "Great goal! The course gives you practical skills you can use at work: Claude and AI tools, building websites with AI, AI agents and everyday AI automation. You build real projects, keep your source code to show employers, and can use them in your portfolio. AIDA doesn't guarantee a job.",
+    roman: "Behtareen maqsad! Course mein aap woh practical skills seekhte hain jo kaam mein kaam aati hain: Claude aur AI tools, AI se websites banana, AI agents aur rozmarra ki AI automation. Aap asli projects banate hain, apna source code apne paas rakhte hain jo aap employers ko dikha sakte hain. AIDA naukri ki guarantee nahi deta.",
+    urdu: "بہترین مقصد! کورس میں آپ وہ عملی مہارتیں سیکھتے ہیں جو کام میں مدد دیتی ہیں: Claude اور AI ٹولز، AI کے ذریعے ویب سائٹس بنانا، AI ایجنٹس اور روزمرہ کی AI آٹومیشن۔ آپ حقیقی پروجیکٹس بناتے ہیں، اپنا سورس کوڈ اپنے پاس رکھتے ہیں جو آپ آجروں کو دکھا سکتے ہیں۔ AIDA ملازمت کی ضمانت نہیں دیتی۔",
   },
   business: {
     en: "Great — the course is very practical for business owners. You learn to build a website for your business with AI, a WhatsApp AI assistant that answers customer questions 24/7 and passes difficult ones to you, and simple AI automation for repetitive work. No coding is needed.",

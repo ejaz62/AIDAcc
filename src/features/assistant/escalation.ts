@@ -1,5 +1,5 @@
 import type { EnquiryCategory } from "@/features/enquiries/categories";
-import { normalise, type ReplyLanguage } from "./offline";
+import { normalise, type ReplyLanguage } from "./language";
 
 /*
  * Human escalation. Ask AIDA answers routine questions, but some requests need a

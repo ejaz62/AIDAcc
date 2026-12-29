@@ -32,7 +32,7 @@ Q: What language is the course taught in?
 A: English, with explanations in Urdu.
 
 Q: Is coding knowledge necessary?
-A: No. The programme is designed for complete beginners.
+A: No. The programme is designed for absolute beginners, and also suits beginner and intermediate learners.
 
 Q: Do I need a laptop?
 A: Yes, a laptop is compulsory. A mobile phone alone is not sufficient.
@@ -56,7 +56,7 @@ Q: What if I am not satisfied with the course?
 A: Please tell AIDA Reception so staff can help. A full refund is available only if you ask before the first class.
 
 Q: Will I get a certificate?
-A: Yes, you receive an AIDA Certificate of Completion if you attend every live class and complete the project.
+A: Yes, you receive an AIDA Certificate of Completion if you attend every live class and complete the final project.
 
 Q: How do I pay?
 A: AIDA staff share payment details with you directly once your batch is agreed. Your registration is confirmed after AIDA verifies the payment; a screenshot alone is not proof of payment.

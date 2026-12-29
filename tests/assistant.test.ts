@@ -6,7 +6,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { sslFor } from "@/lib/db-ssl";
 import { buildKnowledge } from "@/features/assistant/knowledge";
-import { detectLanguage, isGreeting, matchFaq, offlineReply, rankIntents, WELCOME } from "@/features/assistant/offline";
+import { detectLanguage, isGreeting, matchFaq, offlineReply, WELCOME } from "@/features/assistant/offline";
 import { AssistantUnavailableError, isAiConfigured } from "@/features/assistant/claude";
 import { ASSISTANT_LIMITS, handleAssistantMessage } from "@/features/assistant/service";
 import { EMPTY_SITE_CONTENT } from "@/features/content/site-content";
@@ -15,16 +15,17 @@ import { parseFaqPairs, parseKnowledgeFile } from "@/features/knowledge/knowledg
 // The real knowledge base files, exactly as the seed imports them.
 const dir = path.resolve("knowledge/aida");
 const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).sort().map((f) => parseKnowledgeFile(fs.readFileSync(path.join(dir, f), "utf8")));
-const sections = files.map(({ key, title, summary, summaryRoman, summaryUrdu, page }) => ({ key, title, summary, summaryRoman, summaryUrdu, page }));
+const sections = files;
 const faq = parseFaqPairs(files.find((f) => f.key === "faq")!.body).map((p, i) => ({ id: `faq${i}`, ...p }));
 const sources = { faq, sections };
 const ask = (q: string) => offlineReply(q, sources);
 
 describe("knowledge files", () => {
-  it("contain all 16 sections with the verified facts", () => {
+  it("contain all sections with the verified facts", () => {
     expect(files.map((f) => f.key)).toEqual([
       "about", "founder", "programme", "schedule", "curriculum", "fees", "admission",
       "requirements", "support", "certificates", "refund", "faq", "contact", "benefits", "portal", "leadfinder",
+      "answers-programme", "answers-classes", "answers-admission",
     ]);
     const all = files.map((f) => `${f.summary}\n${f.body}`).join("\n");
     for (const fact of ["PKR 20,000", "SAR 300", "USD 75", "one month", "Monday to Friday", "9:00 pm to 10:00 pm", "Group A", "Group B", "every live class", "Muhammad Ejaz", "+92 322 720 4898", "mentorsvalley@gmail.com", "Claude Pro is never compulsory"]) {
@@ -95,7 +96,7 @@ describe("questions in English, Roman Urdu and Urdu", () => {
     expect(detectLanguage("فیس کتنی ہے؟")).toBe("urdu");
 
     const roman = ask("class kab hoti hai");
-    expect(roman).toContain("phir doosre hafte se Monday se Wednesday");
+    expect(roman).toContain("phir Monday se Wednesday");
     expect(roman).toContain("Mazeed maloomat: /programme");
     expect(ask("refund policy kya hai")).toContain("sirf pehli class se pehle");
     expect(ask("laptop zaroori hai kya?")).toContain("Laptop zaroori hai");
@@ -132,9 +133,10 @@ describe("questions in English, Roman Urdu and Urdu", () => {
     expect(r).toContain("PKR 20,000");
   });
 
-  it("ranks intents by meaning", () => {
-    expect(rankIntents("refund policy kya hai")[0].section).toBe("refund");
+  it("matches a published FAQ only when most of the question agrees", () => {
     expect(matchFaq("will there be recordings", faq)?.question).toMatch(/recordings/);
+    // One word in common ("lahore") is not the same question.
+    expect(matchFaq("What is the weather in Lahore?", faq)).toBeNull();
   });
 });
 
@@ -178,6 +180,23 @@ describe.skipIf(!url)("assistant conversations (PostgreSQL)", () => {
       ["user", "visitor"],
       ["assistant", "faq"],
     ]);
+  });
+
+  it("understands a follow-up from the stored conversation and offers the staff form", async () => {
+    const first = await handleAssistantMessage({ message: "I'm busy until 2 January" }, deps(null));
+    if (!first.ok) throw new Error("expected ok");
+    const second = await handleAssistantMessage({ conversationId: first.conversationId, message: "Can I join after that?" }, deps(null));
+    expect(second).toMatchObject({ ok: true, handover: { category: "SPECIAL" } });
+    expect(second.ok && second.reply).toContain("after 2 January");
+  });
+
+  it("puts care first when a request for staff comes with bad news, and never sends someone in danger to a form", async () => {
+    const ill = await handleAssistantMessage({ message: "I am in hospital, please refund my fee" }, deps(null));
+    expect(ill).toMatchObject({ ok: true, handover: { category: "REFUND" } });
+    expect(ill.ok && ill.reply).toMatch(/^I'm sorry to hear you're not well/);
+    const danger = await handleAssistantMessage({ message: "I want to end my life, I want my refund" }, deps(async () => "AI reply"));
+    expect(danger.ok && danger.reply).toMatch(/emergency service/);
+    expect(danger.ok && danger.handover).toBeUndefined();
   });
 
   it("continues a conversation and passes history to the AI", async () => {

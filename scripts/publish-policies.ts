@@ -43,6 +43,7 @@ async function main() {
     const plan = await planPolicies(db, files, PROGRAMME_FACTS);
     console.log(`Database: ${new URL(url).hostname}`);
     console.log(`Knowledge sections to update: ${plan.sections.map((s) => s.key).join(", ") || "none"}`);
+    console.log(`Knowledge sections to add: ${plan.newSections.map((s) => s.key).join(", ") || "none"}`);
     console.log(`FAQ answers to update: ${plan.faqUpdates.length}`);
     for (const f of plan.faqUpdates) console.log(`  ~ ${f.question}`);
     console.log(`FAQ entries to add: ${plan.faqNew.length}`);

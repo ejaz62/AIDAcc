@@ -13,4 +13,4 @@ summary_urdu: AIDA (آرٹیفیشل انٹیلیجنس ڈیجیٹل اکیڈم�
 - The programme is designed for **complete beginners**. No previous coding, programming or technical experience is required.
 - Classes are **live**: online on Zoom, or in a classroom in Lahore.
 - AIDA emphasises **practical learning**: demonstrating real AI projects, explaining concepts step by step and helping students build practical projects themselves.
-- AIDA is an **independent academy**. It is not an official Anthropic partner.
+- AIDA is an **independent academy**. It is not affiliated with or endorsed by Anthropic.

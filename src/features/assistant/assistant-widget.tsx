@@ -12,7 +12,8 @@ import {
 } from "react";
 import { Mic, RotateCcw, Send, Square, Volume2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { WELCOME } from "./offline";
+import { WELCOME } from "./language";
+import { pageName } from "./links";
 import { GOAL_CHOICES, GOAL_QUESTION } from "./goals";
 import {
   canSpeak,
@@ -81,7 +82,7 @@ function loadSaved(): {
   }
 }
 
-/** Turns site paths like /fees-admission in a reply into links, without rendering any HTML. */
+/** Turns site paths like /fees-admission in a reply into links named after the page, without rendering any HTML. */
 function linkify(text: string): ReactNode[] {
   const parts = text.split(
     /(\/(?:programmes(?:\/[a-z0-9-]+)?|programme|curriculum|fees-admission|admission|pay|lead-finder|founder|register-interest|contact|about|privacy|faq|portal|courses)\b(?:#[a-z-]+)?)/g,
@@ -93,7 +94,7 @@ function linkify(text: string): ReactNode[] {
         href={part}
         className="font-semibold text-brand-700 underline underline-offset-2"
       >
-        {part}
+        {pageName(part)}
       </Link>
     ) : (
       <span key={i}>{part}</span>
@@ -169,11 +170,13 @@ export function AssistantWidget() {
   }, [conversationId, messages]);
 
   useEffect(() => {
-    listRef.current?.scrollTo({
-      top: listRef.current.scrollHeight,
-      behavior: "smooth",
-    });
-  }, [messages, pending, open]);
+    const list = listRef.current;
+    if (!list) return;
+    // When the staff form follows a reply, start from the visitor's question so the reply stays in view.
+    const question = handover && !pending ? list.children[messages.length - 2] : null;
+    const top = question ? question.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop - 12 : list.scrollHeight;
+    list.scrollTo({ top, behavior: "smooth" });
+  }, [messages, pending, open, handover]);
 
   // Keep the launcher just below the site header (which moves when the preview banner scrolls away).
   useEffect(() => {

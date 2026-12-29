@@ -17,7 +17,7 @@ AIDA offers **one comprehensive programme: the AIDA AI Training Programme.** The
 - **Format:** online on Zoom, or physical classes in Lahore. One-to-one training is available on request
 - **Language:** instruction in English with explanations in Urdu
 - **Batch size:** more than 10 students. The maximum has not been decided
-- **For:** complete beginners. No coding, programming or technical background needed
+- **For:** absolute beginners, as well as beginner and intermediate learners. No coding, programming or technical background needed
 
 ## Claude course preparation
 
@@ -27,7 +27,7 @@ The programme includes preparation for three Anthropic courses:
 - Claude Code 101
 - Introduction to Claude Cowork
 
-These courses belong to Anthropic. AIDA is an independent academy that helps you prepare for them. Students must meet Anthropic's own eligibility requirements themselves, and AIDA cannot guarantee eligibility.
+These courses belong to Anthropic. AIDA is an independent academy, not affiliated with or endorsed by Anthropic, that helps you prepare for them. Students must meet Anthropic's own eligibility requirements themselves, and AIDA cannot guarantee eligibility.
 
 ## What you take away
 
@@ -35,4 +35,4 @@ These courses belong to Anthropic. AIDA is an independent academy that helps you
 - How to **publish websites online**.
 - **Lifetime access** to the learning materials through your Student Portal.
 - You **keep your project files and source code**.
-- An AIDA **Certificate of Completion** when you attend every live class and complete the project.
+- An AIDA **Certificate of Completion** when you attend every live class and complete the final project.

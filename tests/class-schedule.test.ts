@@ -17,19 +17,24 @@ const faq = parseFaqPairs(sections.find((s) => s.key === "faq")!.body).map((p, i
 const schedule = sections.find((s) => s.key === "schedule")!;
 const ask = (q: string) => offlineReply(q, { faq, sections });
 
-const EN = ["Monday to Friday in the first week", "Monday to Wednesday from the second week", "9:00 pm to 10:00 pm Pakistan time", "Group A on Monday, Tuesday and Wednesday", "Group B on Thursday, Friday and Saturday", "arranged to suit students"];
-const ROMAN = ["pehle hafte Monday se Friday", "doosre hafte se Monday se Wednesday", "raat 9:00 se 10:00 baje", "Group A Monday, Tuesday aur Wednesday", "Group B Thursday, Friday aur Saturday", "students ki sahoolat"];
-const URDU = ["پہلے ہفتے پیر سے جمعہ", "دوسرے ہفتے سے پیر سے بدھ", "رات 9:00 سے 10:00", "گروپ A پیر، منگل اور بدھ", "گروپ B جمعرات، جمعہ اور ہفتہ", "طلبہ کی سہولت"];
+/** Facts each kind of class must state, and what belongs to the other kind. */
+const ONLINE = { en: ["Monday to Friday in the first week", "Monday to Wednesday from the second week", "9:00 pm to 10:00 pm Pakistan time"], roman: ["pehle hafte Monday se Friday", "doosre hafte se Monday se Wednesday", "raat 9:00 se 10:00 baje"], urdu: ["پہلے ہفتے پیر سے جمعہ", "دوسرے ہفتے سے پیر سے بدھ", "رات 9:00 سے 10:00"] };
+const LAHORE = { en: ["Group A on Monday, Tuesday and Wednesday", "Group B on Thursday, Friday and Saturday", "arranged to suit students"], roman: ["Group A Monday, Tuesday aur Wednesday", "Group B Thursday, Friday aur Saturday", "students ki sahoolat"], urdu: ["گروپ A پیر، منگل اور بدھ", "گروپ B جمعرات، جمعہ اور ہفتہ", "طلبہ کی سہولت"] };
+const BOTH = ["Monday to Friday in the first week", "then Monday to Wednesday", "9:00 pm to 10:00 pm Pakistan time", ...LAHORE.en];
 
 describe("approved class schedule", () => {
   it.each([
-    ["What are the class timings?", EN], ["When are the online classes?", EN], ["online class timing?", EN], ["What days are online classes?", EN],
-    ["How many online classes per week?", EN], ["When are classes in Lahore?", EN], ["What is Group A?", EN], ["Are there weekend classes?", EN],
-    ["What do we do from Thursday to Sunday?", EN], ["Online class kis waqt hoti hai?", ROMAN], ["Lahore mein class ka time kya hai?", ROMAN],
-    ["Physical classes kin dino mein hoti hain?", ROMAN], ["Group B ki classes kab hain?", ROMAN], ["آن لائن کلاس کا وقت کیا ہے؟", URDU], ["لاہور میں کلاس کے اوقات کیا ہیں؟", URDU],
-  ])("the website assistant answers: %s", (q, facts) => {
+    ["What are the class timings?", BOTH, /never/],
+    ["When are the online classes?", ONLINE.en, /Group|Lahore/], ["online class timing?", ONLINE.en, /Group|Lahore/], ["What days are online classes?", ONLINE.en, /Group|Lahore/], ["How many online classes per week?", ONLINE.en, /Group|Lahore/],
+    ["When are classes in Lahore?", LAHORE.en, /Zoom|9:00/], ["What is Group A?", LAHORE.en, /Zoom|9:00/],
+    ["Are there weekend classes?", ["Group B includes Saturday", "no live online classes at the weekend"], /9:00/],
+    ["What do we do from Thursday to Sunday?", ["preparation and practice days for online students"], /Group/],
+    ["Online class kis waqt hoti hai?", ONLINE.roman, /Group|Lahore/], ["Lahore mein class ka time kya hai?", LAHORE.roman, /Zoom|9:00/], ["Physical classes kin dino mein hoti hain?", LAHORE.roman, /Zoom|9:00/], ["Group B ki classes kab hain?", LAHORE.roman, /Zoom|9:00/],
+    ["آن لائن کلاس کا وقت کیا ہے؟", ONLINE.urdu, /گروپ|لاہور/], ["لاہور میں کلاس کے اوقات کیا ہیں؟", LAHORE.urdu, /Zoom|9:00/],
+  ] as Array<[string, string[], RegExp]>)("the website assistant answers: %s", (q, facts, otherKind) => {
     const r = ask(q);
     for (const f of facts) expect(r).toContain(f);
+    expect(r).not.toMatch(otherKind);
   });
 
   it("does not add the schedule to unrelated questions", () => {

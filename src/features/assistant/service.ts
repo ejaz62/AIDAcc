@@ -2,8 +2,10 @@ import { z } from "zod";
 import type { PrismaClient } from "@/generated/prisma/client";
 
 import { AssistantUnavailableError, type ChatTurn } from "./claude";
-import { conversationLanguage, offlineReply, type AnswerSources } from "./offline";
+import { approvedAnswers } from "./answers";
+import { conversationLanguage, offlineAnswer, type AnswerSources } from "./offline";
 import { detectEscalation, escalationReply } from "./escalation";
+import { situationalParts } from "./situations";
 import type { EnquiryCategory } from "@/features/enquiries/categories";
 
 export const ASSISTANT_LIMITS = {
@@ -90,23 +92,35 @@ export async function handleAssistantMessage(raw: unknown, deps: AssistantDeps):
   let source: "ai" | "faq" = "faq";
   // Decisions for staff (refunds, payments, codes, Gmail changes, access, complaints):
   // never answered by the assistant (AI or FAQ mode); a hand-over form is offered instead.
-  const escalation = detectEscalation(message);
+  const lang = conversationLanguage(message, previousUserMessages);
+  const situation = situationalParts(message, lang);
+  // Someone who may be in danger is answered as a person, whatever else the message asks for.
+  const escalation = situation?.kind === "crisis" ? null : detectEscalation(message);
+  let handover = escalation;
+  const answerOffline = () => {
+    const answer = offlineAnswer(message, deps.sources, { previousUserMessages });
+    handover = answer.handover ?? null;
+    return answer.reply;
+  };
   if (escalation) {
-    reply = escalationReply(escalation, conversationLanguage(message, previousUserMessages));
-  } else if (deps.ai) {
+    // "I have paid": the approved answer explains who verifies it; other matters use the general wording.
+    const approved = escalation === "PAYMENT" ? approvedAnswers(deps.sources.sections).get("payment-check") : undefined;
+    reply = approved ? (approved.text[lang] ?? approved.text.en) : escalationReply(escalation, lang);
+    if (situation && ["bereavement", "medical", "family"].includes(situation.kind)) reply = `${situation.opener}\n\n${reply}`;
+  } else if (deps.ai && situation?.kind !== "crisis") {
     try {
       reply = await deps.ai(history);
       source = "ai";
     } catch (err) {
       if (!(err instanceof AssistantUnavailableError)) throw err;
       console.error("[assistant] AI unavailable, using FAQ fallback:", err.message);
-      reply = offlineReply(message, deps.sources, { previousUserMessages });
+      reply = answerOffline();
     }
   } else {
-    reply = offlineReply(message, deps.sources, { previousUserMessages });
+    reply = answerOffline();
   }
 
   await db.assistantMessage.create({ data: { conversationId: conversation.id, role: "assistant", content: reply, source } });
   await db.assistantConversation.update({ where: { id: conversation.id }, data: { updatedAt: now } });
-  return { ok: true, conversationId: conversation.id, reply, source, ...(escalation ? { handover: { category: escalation } } : {}) };
+  return { ok: true, conversationId: conversation.id, reply, source, ...(handover ? { handover: { category: handover } } : {}) };
 }

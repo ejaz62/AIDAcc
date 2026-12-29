@@ -17,6 +17,8 @@ The AIDA AI Training Programme is one comprehensive course made up of these modu
 6. WhatsApp AI assistants and employees
 7. Practical AI automation
 
+These modules cover AI fundamentals and prompting; automation and workflows; APIs, MCP and integrations; and RAG, embeddings and vector databases. You practise through projects involving websites, assistants, agents and automations.
+
 Students also learn how to **publish websites online**, and they keep their project files and source code.
 
 ## Teaching approach
