@@ -30,8 +30,9 @@ export default function SignInPage() {
           </div>
           <SignInForm />
         </div>
-        <p className="mt-6 text-center text-sm text-ink-400">
-          <Link href="/" className="hover:text-white">
+        <p className="mt-6 text-center text-sm">
+          {/* Same colour as the top menu buttons (.btn-press). */}
+          <Link href="/" className="font-normal text-[#ffc27a] hover:text-white">
             ← Back to the AIDA website
           </Link>
         </p>
