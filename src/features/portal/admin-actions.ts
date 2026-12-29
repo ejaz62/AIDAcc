@@ -18,23 +18,6 @@ import {
   setPaymentVerification,
   setStudentDisabled,
 } from "./access";
-import {
-  addAnnouncement,
-  addBatch,
-  addFileMaterial,
-  addLinkMaterial,
-  addModule,
-  announcementSchema,
-  batchSchema,
-  checkUpload,
-  deleteAnnouncement,
-  deleteBatch,
-  deleteMaterial,
-  deleteModule,
-  fileMaterialSchema,
-  linkMaterialSchema,
-  moduleSchema,
-} from "./content";
 import { idSchema } from "./admin";
 
 export type FormState = { ok?: boolean; error?: string; fieldErrors?: Record<string, string>; message?: string };
@@ -144,78 +127,6 @@ export async function setStudentDisabledAction(studentId: string, disabled: bool
   const actor = await requireAdmin();
   if (!idSchema.safeParse(studentId).success) return { error: "Invalid request." };
   if (!(await setStudentDisabled(getDb(), actor, studentId, disabled))) return { error: "This student no longer exists." };
-  refresh();
-  return { ok: true };
-}
-
-// --- Learning area ---------------------------------------------------------------
-
-async function courseOrError(programmeId: string) {
-  if (!idSchema.safeParse(programmeId).success) return null;
-  return getDb().programme.findUnique({ where: { id: programmeId }, select: { id: true } });
-}
-
-export async function addModuleAction(programmeId: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  const actor = await requireAdmin();
-  if (!(await courseOrError(programmeId))) return { error: "This course no longer exists." };
-  const parsed = moduleSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message, fieldErrors: firstErrors(parsed.error.issues) };
-  await addModule(getDb(), actor, programmeId, parsed.data);
-  refresh();
-  return { ok: true };
-}
-
-export async function addMaterialAction(programmeId: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  const actor = await requireAdmin();
-  if (!(await courseOrError(programmeId))) return { error: "This course no longer exists." };
-  const kind = formData.get("kind");
-  const db = getDb();
-  if (kind === "FILE") {
-    const parsed = fileMaterialSchema.safeParse(Object.fromEntries([...formData].filter(([k]) => k !== "file")));
-    if (!parsed.success) return { error: parsed.error.issues[0]?.message, fieldErrors: firstErrors(parsed.error.issues) };
-    const file = formData.get("file");
-    if (!(file instanceof File) || file.size === 0) return { error: "Please choose a file.", fieldErrors: { file: "Please choose a file." } };
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const check = checkUpload(file.name, bytes);
-    if (!check.ok) return { error: check.error, fieldErrors: { file: check.error } };
-    if (!(await addFileMaterial(db, actor, programmeId, parsed.data, { fileName: check.fileName, mime: check.mime, bytes }))) {
-      return { error: "That lesson no longer exists." };
-    }
-  } else {
-    const parsed = linkMaterialSchema.safeParse(Object.fromEntries(formData));
-    if (!parsed.success) return { error: parsed.error.issues[0]?.message, fieldErrors: firstErrors(parsed.error.issues) };
-    if (!(await addLinkMaterial(db, actor, programmeId, parsed.data))) return { error: "That lesson no longer exists." };
-  }
-  refresh();
-  return { ok: true };
-}
-
-export async function addAnnouncementAction(programmeId: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  const actor = await requireAdmin();
-  if (!(await courseOrError(programmeId))) return { error: "This course no longer exists." };
-  const parsed = announcementSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message, fieldErrors: firstErrors(parsed.error.issues) };
-  await addAnnouncement(getDb(), actor, programmeId, parsed.data);
-  refresh();
-  return { ok: true };
-}
-
-export async function addBatchAction(programmeId: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  const actor = await requireAdmin();
-  if (!(await courseOrError(programmeId))) return { error: "This course no longer exists." };
-  const parsed = batchSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message, fieldErrors: firstErrors(parsed.error.issues) };
-  await addBatch(getDb(), actor, programmeId, parsed.data);
-  refresh();
-  return { ok: true };
-}
-
-const deleters = { module: deleteModule, material: deleteMaterial, announcement: deleteAnnouncement, batch: deleteBatch } as const;
-
-export async function deleteCourseItemAction(programmeId: string, type: keyof typeof deleters, id: string): Promise<FormState> {
-  const actor = await requireAdmin();
-  if (!idSchema.safeParse(programmeId).success || !idSchema.safeParse(id).success || !(type in deleters)) return { error: "Invalid request." };
-  if (!(await deleters[type](getDb(), actor, programmeId, id))) return { error: "Already removed." };
   refresh();
   return { ok: true };
 }

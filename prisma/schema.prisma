@@ -214,6 +214,7 @@ model Programme {
   codes             ActivationCode[]
   entitlements      CourseEntitlement[]
   modules           CourseModule[]
+  lessons           CourseLesson[]
   materials         CourseMaterial[]
   announcements     CourseAnnouncement[]
   batches           CourseBatch[]
@@ -619,22 +620,61 @@ model CourseModule {
   programme   Programme        @relation(fields: [programmeId], references: [id], onDelete: Cascade)
   title       String           @db.VarChar(150)
   description String?          @db.Text
+  /// Hidden from students until staff show it.
+  published   Boolean          @default(false)
   sortOrder   Int              @default(0)
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
+  lessons     CourseLesson[]
   materials   CourseMaterial[]
 
   @@index([programmeId, sortOrder])
   @@map("course_modules")
 }
 
+/// A lesson inside a module, with its own page in the Student Portal.
+model CourseLesson {
+  id          String           @id @default(cuid())
+  programmeId String
+  programme   Programme        @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  moduleId    String
+  /// A module that still has lessons cannot be deleted.
+  module      CourseModule     @relation(fields: [moduleId], references: [id], onDelete: NoAction)
+  title       String           @db.VarChar(150)
+  summary     String?          @db.VarChar(500)
+  /// The lesson text (Markdown).
+  body        String?          @db.Text
+  published   Boolean          @default(false)
+  sortOrder   Int              @default(0)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  materials   CourseMaterial[]
+
+  @@index([moduleId, sortOrder])
+  @@index([programmeId])
+  @@map("course_lessons")
+}
+
+/// How the content is held: an outside link, an uploaded file, or text written in the portal.
 enum MaterialKind {
   RECORDING
   LINK
   FILE
+  TEXT
 }
 
-/// A recording, link or file for students. URLs and files are only ever served
+/// What the item is for, as shown to students.
+enum MaterialCategory {
+  NOTES
+  RECORDING
+  DOWNLOAD
+  PROJECT_FILE
+  TEMPLATE
+  EXERCISE
+  LINK
+}
+
+/// A recording, link, file or text for students. Belongs to a lesson, to a module, or to the whole course. URLs and files are only ever served
 /// through access-checked portal routes, never placed on public pages.
 model CourseMaterial {
   id          String        @id @default(cuid())
@@ -642,18 +682,28 @@ model CourseMaterial {
   programme   Programme     @relation(fields: [programmeId], references: [id], onDelete: Cascade)
   moduleId    String?
   module      CourseModule? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  /// Set instead of moduleId when the item belongs to a lesson (never both).
+  lessonId    String?
+  lesson      CourseLesson? @relation(fields: [lessonId], references: [id], onDelete: SetNull)
   kind        MaterialKind
+  category    MaterialCategory @default(DOWNLOAD)
   title       String        @db.VarChar(150)
   description String?       @db.VarChar(1000)
   url         String?       @db.VarChar(1000)
+  /// Text written in the portal (Markdown), for kind TEXT.
+  body        String?       @db.Text
   fileName    String?       @db.VarChar(200)
   fileType    String?       @db.VarChar(100)
   fileSize    Int?
+  published   Boolean       @default(false)
   sortOrder   Int           @default(0)
   createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @default(now()) @updatedAt
   file        CourseFile?
 
   @@index([programmeId, sortOrder])
+  @@index([lessonId])
+  @@index([moduleId])
   @@map("course_materials")
 }
 

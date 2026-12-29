@@ -1,18 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { AlertTriangle, Check, CheckCircle2, Copy, KeyRound, Loader2, Mail, Plus, Send, Trash2 } from "lucide-react";
+import { useActionState, useState, useTransition } from "react";
+import { AlertTriangle, Check, CheckCircle2, Copy, KeyRound, Loader2, Mail, Send } from "lucide-react";
 import { ACTIVATION_SUBJECT, activationCodeText } from "@/features/email/templates";
 import { Button } from "@/components/ui/button";
 import { Field, inputClasses } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
 import {
-  addAnnouncementAction,
-  addBatchAction,
-  addMaterialAction,
-  addModuleAction,
   changeEmailAction,
-  deleteCourseItemAction,
   issueCodeAction,
   recordPaymentAction,
   verifyAndSendAction,
@@ -314,145 +309,5 @@ export function RevokeEntitlementForm({ entitlementId }: { entitlementId: string
       </div>
       <Feedback state={state} />
     </form>
-  );
-}
-
-// --- Learning area -------------------------------------------------------------
-
-function useResetOnSuccess(state: FormState) {
-  const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.ok) ref.current?.reset();
-  }, [state]);
-  return ref;
-}
-
-export function AddModuleForm({ programmeId }: { programmeId: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(addModuleAction.bind(null, programmeId), {});
-  const ref = useResetOnSuccess(state);
-  return (
-    <form ref={ref} action={action} className="space-y-3">
-      <input name="title" required maxLength={150} placeholder="Lesson title, e.g. Day 1 — Getting started with Claude" className={cn(inputClasses(), "py-2.5")} aria-label="Lesson title" />
-      <textarea name="description" rows={2} maxLength={5000} placeholder="Short description (optional)" className={cn(inputClasses(), "resize-y py-2.5")} aria-label="Lesson description" />
-      <div className="flex items-center gap-3">
-        <input name="sortOrder" type="number" min={0} max={9999} defaultValue={0} className={cn(inputClasses(), "w-28 py-2")} aria-label="Order" title="Order (lower first)" />
-        <Button type="submit" size="sm" disabled={pending}>
-          {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />} Add lesson
-        </Button>
-      </div>
-      <Feedback state={state} success="Lesson added." />
-    </form>
-  );
-}
-
-export function AddMaterialForm({ programmeId, modules, accept }: { programmeId: string; modules: Array<{ id: string; title: string }>; accept: string }) {
-  const [kind, setKind] = useState<"RECORDING" | "LINK" | "FILE">("RECORDING");
-  const [state, action, pending] = useActionState<FormState, FormData>(addMaterialAction.bind(null, programmeId), {});
-  const ref = useResetOnSuccess(state);
-  const err = state.fieldErrors ?? {};
-  return (
-    <form ref={ref} action={action} className="space-y-3">
-      {/* Kept in a hidden field: React resets radio buttons after each submission. */}
-      <input type="hidden" name="kind" value={kind} />
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Type of material">
-        {(
-          [
-            ["RECORDING", "Recording (video link)"],
-            ["LINK", "Web link"],
-            ["FILE", "Upload a file"],
-          ] as const
-        ).map(([value, label]) => (
-          <label key={value} className={cn("cursor-pointer rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-inset", kind === value ? "bg-brand-600 text-on-brand ring-brand-600" : "text-ink-700 ring-ink-200")}>
-            <input type="radio" name="materialKindChoice" value={value} checked={kind === value} onChange={() => setKind(value)} className="sr-only" />
-            {label}
-          </label>
-        ))}
-      </div>
-      <input name="title" required maxLength={150} placeholder="Title, e.g. Day 1 class recording" className={cn(inputClasses(!!err.title), "py-2.5")} aria-label="Title" />
-      {kind === "FILE" ? (
-        <div>
-          <input name="file" type="file" required accept={accept} className="block w-full text-sm text-ink-700 file:mr-3 file:rounded-lg file:border-0 file:bg-ink-100 file:px-3 file:py-2 file:font-semibold" aria-label="File" />
-          <p className="mt-1 text-xs text-ink-500">PDF, Word, PowerPoint, Excel, ZIP, PNG, JPG or text · up to 4 MB.</p>
-        </div>
-      ) : (
-        <div>
-          <input name="url" type="url" required maxLength={1000} placeholder="https://…" className={cn(inputClasses(!!err.url), "py-2.5")} aria-label="Web address" />
-          <p className="mt-1 text-xs text-ink-500">
-            {kind === "RECORDING"
-              ? "Use a private link, e.g. an unlisted YouTube video or a Google Drive video shared with “Anyone with the link”. Students reach it only through the portal."
-              : "Shown only to students with access to this course."}
-          </p>
-        </div>
-      )}
-      <textarea name="description" rows={2} maxLength={1000} placeholder="Description (optional)" className={cn(inputClasses(), "resize-y py-2.5")} aria-label="Description" />
-      <div className="flex flex-wrap items-center gap-3">
-        <select name="moduleId" defaultValue="" className={cn(inputClasses(), "w-auto py-2")} aria-label="Lesson">
-          <option value="">No lesson (other materials)</option>
-          {modules.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.title}
-            </option>
-          ))}
-        </select>
-        <input name="sortOrder" type="number" min={0} max={9999} defaultValue={0} className={cn(inputClasses(), "w-24 py-2")} aria-label="Order" title="Order (lower first)" />
-        <Button type="submit" size="sm" disabled={pending}>
-          {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />} Add
-        </Button>
-      </div>
-      <Feedback state={state} success="Added to the learning area." />
-    </form>
-  );
-}
-
-export function AddAnnouncementForm({ programmeId }: { programmeId: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(addAnnouncementAction.bind(null, programmeId), {});
-  const ref = useResetOnSuccess(state);
-  return (
-    <form ref={ref} action={action} className="space-y-3">
-      <input name="title" required maxLength={150} placeholder="Title" className={cn(inputClasses(), "py-2.5")} aria-label="Announcement title" />
-      <textarea name="body" required rows={3} maxLength={5000} placeholder="Announcement for students of this course" className={cn(inputClasses(), "resize-y py-2.5")} aria-label="Announcement" />
-      <Button type="submit" size="sm" disabled={pending}>
-        {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />} Post announcement
-      </Button>
-      <Feedback state={state} success="Announcement posted." />
-    </form>
-  );
-}
-
-export function AddBatchForm({ programmeId }: { programmeId: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(addBatchAction.bind(null, programmeId), {});
-  const ref = useResetOnSuccess(state);
-  return (
-    <form ref={ref} action={action} className="space-y-3">
-      <input name="name" required maxLength={100} placeholder="Batch name, e.g. December batch (1–10)" className={cn(inputClasses(), "py-2.5")} aria-label="Batch name" />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-xs font-medium text-ink-600">
-          Starts
-          <input name="startsOn" type="date" className={cn(inputClasses(), "mt-1 py-2")} />
-        </label>
-        <label className="text-xs font-medium text-ink-600">
-          Ends
-          <input name="endsOn" type="date" className={cn(inputClasses(), "mt-1 py-2")} />
-        </label>
-      </div>
-      <input name="schedule" maxLength={200} placeholder="Class days and times, once confirmed" className={cn(inputClasses(), "py-2.5")} aria-label="Class schedule" />
-      <input name="notes" maxLength={1000} placeholder="Notes (optional)" className={cn(inputClasses(), "py-2.5")} aria-label="Notes" />
-      <Button type="submit" size="sm" disabled={pending}>
-        {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />} Add batch
-      </Button>
-      <Feedback state={state} success="Batch added." />
-    </form>
-  );
-}
-
-export function DeleteItemButton({ programmeId, type, id, what }: { programmeId: string; type: "module" | "material" | "announcement" | "batch"; id: string; what: string }) {
-  return (
-    <ActionButton
-      action={() => deleteCourseItemAction(programmeId, type, id)}
-      label="Remove"
-      confirm={`Remove ${what}? This cannot be undone.`}
-      danger
-      icon={<Trash2 className="size-3.5" aria-hidden />}
-    />
   );
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
-import { BookOpen, Building2, Globe, MapPinned, GraduationCap, HelpCircle, KeyRound, Library, LifeBuoy, Sparkles, ClipboardList, LayoutDashboard, Mail, Menu, ScrollText, UserCog, UserRound, Users, X, type LucideIcon } from "lucide-react";
+import { BookOpen, Building2, Globe, MapPinned, GraduationCap, HelpCircle, KeyRound, Library, LifeBuoy, Sparkles, ClipboardList, LayoutDashboard, Layers, Mail, Menu, ScrollText, UserCog, UserRound, Users, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const items: Array<{ label: string; href: string; icon: LucideIcon }> = [
@@ -15,6 +15,7 @@ const items: Array<{ label: string; href: string; icon: LucideIcon }> = [
   { label: "Lead Finder", href: "/admin/lead-finder", icon: MapPinned },
   { label: "Registrations", href: "/admin/registrations", icon: ClipboardList },
   { label: "Programmes", href: "/admin/programmes", icon: BookOpen },
+  { label: "Course content", href: "/admin/course-content", icon: Layers },
   { label: "Knowledge base", href: "/admin/knowledge", icon: Library },
   { label: "FAQ", href: "/admin/faq", icon: HelpCircle },
   { label: "Assistant", href: "/admin/assistant", icon: Sparkles },
@@ -26,7 +27,9 @@ const items: Array<{ label: string; href: string; icon: LucideIcon }> = [
 
 function useActive() {
   const pathname = usePathname();
-  return (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+  // The content editor lives under a programme's address but belongs to the Course content menu item.
+  const current = /^\/admin\/programmes\/[^/]+\/learning/.test(pathname) ? "/admin/course-content" : pathname;
+  return (href: string) => (href === "/admin" ? current === "/admin" : current.startsWith(href));
 }
 
 function ActiveLinks({ onNavigate }: { onNavigate?: () => void }) {
