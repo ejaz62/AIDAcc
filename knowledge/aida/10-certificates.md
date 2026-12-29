@@ -3,8 +3,13 @@ key: certificates
 title: Certificates
 order: 10
 page: /programme
-summary: Students who successfully complete the AI Training Programme receive an AIDA certificate.
-summary_roman: Jo students AI Training Programme kamyabi se mukammal karte hain, unhein AIDA certificate milta hai.
-summary_urdu: جو طلبہ AI Training Programme کامیابی سے مکمل کرتے ہیں، انہیں AIDA سرٹیفکیٹ ملتا ہے۔
+summary: You receive an AIDA Certificate of Completion if you attend every live class and complete the project.
+summary_roman: Agar aap har live class attend karein aur project mukammal karein to aap ko AIDA ka Certificate of Completion milta hai.
+summary_urdu: اگر آپ ہر لائیو کلاس میں حاضر ہوں اور پروجیکٹ مکمل کریں تو آپ کو AIDA کی طرف سے Certificate of Completion (سرٹیفکیٹ) ملتا ہے۔
 ---
-Students who **successfully complete** the AIDA AI Training Programme receive an **AIDA certificate**.
+You receive an AIDA **Certificate of Completion** when you:
+
+1. **attend every live class**, and
+2. **complete the project**.
+
+The certificate is issued by AIDA, an independent academy. It is not an Anthropic certificate.

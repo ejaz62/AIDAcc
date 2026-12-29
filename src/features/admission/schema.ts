@@ -3,11 +3,20 @@ import { HONEYPOT_FIELD } from "@/lib/honeypot";
 
 export const COURSE_DEFAULT = "AIDA AI Training Programme";
 
-export const BATCHES = [
-  { value: "B1", label: "1st – 10th of the month" },
-  { value: "B2", label: "11th – 20th of the month" },
-  { value: "B3", label: "21st – 30th of the month" },
+/** How the applicant wants to learn. Stored in the `batch` column, which held monthly batches until December 2026. */
+export const CLASS_FORMATS = [
+  { value: "ONLINE", label: "Online on Zoom" },
+  { value: "LAHORE", label: "Physical classes in Lahore" },
+  { value: "ONE_TO_ONE", label: "One-to-one training (price on request)" },
   { value: "UNSURE", label: "Not sure yet" },
+] as const;
+
+/** For showing applications to staff, including those made when batches were monthly. */
+export const CLASS_FORMAT_LABELS = [
+  ...CLASS_FORMATS,
+  { value: "B1", label: "Earlier format: 1st – 10th of the month" },
+  { value: "B2", label: "Earlier format: 11th – 20th of the month" },
+  { value: "B3", label: "Earlier format: 21st – 30th of the month" },
 ] as const;
 
 export const COMPUTER_KNOWLEDGE = [
@@ -72,7 +81,7 @@ export const admissionSchema = z.object({
     .max(120, { error: "Please keep this under 120 characters." })
     .refine(noTags, { error: "This contains characters that are not allowed." }),
   course: z.string().trim().max(150).optional().transform((v) => v || COURSE_DEFAULT),
-  batch: z.enum(values(BATCHES), { error: "Please choose a preferred batch." }),
+  batch: z.enum(values(CLASS_FORMATS), { error: "Please choose how you would like to attend." }),
   computerKnowledge: z.enum(values(COMPUTER_KNOWLEDGE), { error: "Please answer this question." }),
   aiExperience: z.enum(values(AI_EXPERIENCE), { error: "Please answer this question." }),
   message: optional(1000, "Please keep your message under 1000 characters.").refine(

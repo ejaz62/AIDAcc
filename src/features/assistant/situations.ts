@@ -7,8 +7,8 @@
  * Boundaries (deliberate): the wording expresses care but never makes a commitment
  * on AIDA's behalf — no attendance exemptions, extra or private classes, recording
  * availability periods, personal support promises or medical advice. The only facts
- * used are the published ones: recordings for catching up, at least 8 of 10 days'
- * attendance, and AIDA Reception's contact details.
+ * used are the published ones: website materials for catching up, every live class
+ * for the certificate, and AIDA Reception's contact details.
  */
 import type { ReplyLanguage } from "./offline";
 
@@ -156,9 +156,9 @@ const ABSENCE_OPENER: Lines = {
 
 /** The published facts about missing a class — nothing more is promised. */
 const ABSENCE_FACTS: Lines = {
-  en: "You can use the class recording to catch up on the missed lesson. Please keep in mind that students are expected to attend at least 8 of the 10 days; if you are worried about attendance, AIDA Reception (+92 322 720 4898) can advise you.",
-  roman: "Reh jane wala sabaq aap class ki recording se cover kar sakte hain. Yaad rahe ke 10 mein se kam az kam 8 din attendance zaroori hai; attendance ke baare mein fikr ho to AIDA Reception (+92 322 720 4898) se rabta karein.",
-  urdu: "رہ جانے والا سبق آپ کلاس کی ریکارڈنگ سے پورا کر سکتے ہیں۔ یاد رہے کہ 10 میں سے کم از کم 8 دن حاضری ضروری ہے؛ حاضری کے بارے میں فکر ہو تو AIDA ریسپشن (+92 322 720 4898) سے رابطہ کریں۔",
+  en: "You can catch up on the missed lesson with the website materials and exercises. Please keep in mind that the Certificate of Completion requires attendance at every live class; if you are worried about attendance, AIDA Reception (+92 322 720 4898) can advise you.",
+  roman: "Reh jane wala sabaq aap website materials aur exercises se cover kar sakte hain. Yaad rahe ke certificate ke liye har live class attend karna zaroori hai; attendance ke baare mein fikr ho to AIDA Reception (+92 322 720 4898) se rabta karein.",
+  urdu: "رہ جانے والا سبق آپ ویب سائٹ کے مواد اور مشقوں سے پورا کر سکتے ہیں۔ یاد رہے کہ سرٹیفکیٹ کے لیے ہر لائیو کلاس میں حاضری ضروری ہے؛ حاضری کے بارے میں فکر ہو تو AIDA ریسپشن (+92 322 720 4898) سے رابطہ کریں۔",
 };
 
 const HOW_CAN_I_HELP: Lines = {

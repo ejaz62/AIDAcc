@@ -41,7 +41,7 @@ describe("search landing pages", () => {
   });
 
   it("only state AIDA's published fees", () => {
-    for (const p of landingPages) expect(["PKR 15,000", "SAR 200", "USD 55"]).toContain(p.fee.amount);
+    for (const p of landingPages) expect(["PKR 20,000", "SAR 300", "USD 75"]).toContain(p.fee.amount);
   });
 });
 

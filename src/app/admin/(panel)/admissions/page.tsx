@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { requireAdmin } from "@/features/admin/session";
 import { AdminPageHeader, formatDateTime, LoadingPanel, Pagination, StatusBadge } from "@/features/admin/ui";
 import { admissionFiltersSchema, listAdmissions, type AdmissionFilters } from "@/features/admission/admin";
-import { ADMISSION_STATUSES, BATCHES, labelOf } from "@/features/admission/schema";
+import { ADMISSION_STATUSES, CLASS_FORMAT_LABELS, labelOf } from "@/features/admission/schema";
 
 export const metadata: Metadata = { title: "Admissions" };
 
@@ -97,7 +97,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
                     {!a.seenAt && <NewDot />}
                   </p>
                   <p className="truncate text-sm text-ink-500">
-                    {a.whatsapp} · {a.location} · Batch: {labelOf(BATCHES, a.batch)}
+                    {a.whatsapp} · {a.location} · Class: {labelOf(CLASS_FORMAT_LABELS, a.batch)}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3 text-sm text-ink-500">

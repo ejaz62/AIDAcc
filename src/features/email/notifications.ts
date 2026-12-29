@@ -2,7 +2,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { learnerTypes } from "@/features/interest/schema";
 import { getPublishedSiteContent } from "@/features/content/site-content";
 import { enqueueEmail } from "./outbox";
-import { BATCHES, labelOf } from "@/features/admission/schema";
+import { CLASS_FORMAT_LABELS, labelOf } from "@/features/admission/schema";
 import { admissionAlert, applicantConfirmation, registrantConfirmation, staffAlert, staffDigest } from "./templates";
 
 const learnerLabel = (v: string) => learnerTypes.find((t) => t.value === v)?.label ?? v;
@@ -89,7 +89,7 @@ export async function queueNewAdmissionEmails(db: PrismaClient, applicationId: s
     fullName: app.fullName,
     location: app.location,
     course: app.course,
-    batchLabel: labelOf(BATCHES, app.batch),
+    batchLabel: labelOf(CLASS_FORMAT_LABELS, app.batch),
     adminUrl,
   });
   for (const s of staff) ids.push((await enqueueEmail(db, { kind: "admission_alert", to: s.email, email: alert })).id);

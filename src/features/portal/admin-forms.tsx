@@ -435,7 +435,7 @@ export function AddBatchForm({ programmeId }: { programmeId: string }) {
           <input name="endsOn" type="date" className={cn(inputClasses(), "mt-1 py-2")} />
         </label>
       </div>
-      <input name="schedule" maxLength={200} placeholder="Class times, e.g. 9:00–10:00 PM (Pakistan time)" className={cn(inputClasses(), "py-2.5")} aria-label="Class schedule" />
+      <input name="schedule" maxLength={200} placeholder="Class days and times, once confirmed" className={cn(inputClasses(), "py-2.5")} aria-label="Class schedule" />
       <input name="notes" maxLength={1000} placeholder="Notes (optional)" className={cn(inputClasses(), "py-2.5")} aria-label="Notes" />
       <Button type="submit" size="sm" disabled={pending}>
         {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Plus className="size-4" aria-hidden />} Add batch

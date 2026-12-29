@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, describedBy, inputClasses } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
 import { applyForAdmission } from "./actions";
-import { AI_EXPERIENCE, BATCHES, COMPUTER_KNOWLEDGE, COURSE_DEFAULT, type AdmissionFormState } from "./schema";
+import { AI_EXPERIENCE, CLASS_FORMATS, COMPUTER_KNOWLEDGE, COURSE_DEFAULT, type AdmissionFormState } from "./schema";
 
 const initialState: AdmissionFormState = { status: "idle" };
 
@@ -199,7 +199,7 @@ export function AdmissionForm({ courses = [COURSE_DEFAULT], whatsappHref }: { co
         </Field>
       </div>
 
-      <Choice name="batch" number={6} legend="Preferred batch" options={BATCHES} value={values.batch} error={errors.batch} />
+      <Choice name="batch" number={6} legend="How would you like to attend?" options={CLASS_FORMATS} value={values.batch} error={errors.batch} />
       <Choice
         name="computerKnowledge"
         number={7}
@@ -249,7 +249,7 @@ export function AdmissionForm({ courses = [COURSE_DEFAULT], whatsappHref }: { co
             className="mt-1 size-5 shrink-0 rounded border-ink-300 accent-brand-600"
           />
           <label htmlFor="consent" className="text-sm leading-relaxed text-ink-700">
-            I agree to AIDA storing these details to process my application and contact me on WhatsApp, as described in
+            I am 18 or over, or my parent or guardian has agreed to this application. I agree to AIDA storing these details to process my application and contact me on WhatsApp, as described in
             the{" "}
             <Link href="/privacy" className="font-semibold text-brand-700 underline underline-offset-2">
               privacy notice

@@ -105,12 +105,12 @@ export function Tracks() {
 }
 
 const FACTS = [
-  { icon: CalendarDays, label: "Duration", value: "10 days · monthly batches (1st–10th, 11th–20th, 21st–30th)" },
-  { icon: Clock, label: "Class time", value: "9:00–10:00 PM Pakistan time, live online" },
-  { icon: Wallet, label: "Course fee", value: "PKR 15,000 · SAR 200 · USD 55" },
+  { icon: CalendarDays, label: "Duration", value: "One month" },
+  { icon: Clock, label: "Classes", value: "Two fixed weekdays each week, live on Zoom or in Lahore" },
+  { icon: Wallet, label: "Course fee", value: "PKR 20,000 · USD 75 · SAR 300, including three Claude preparation courses" },
   { icon: Laptop, label: "You need", value: "A laptop. No coding experience required." },
-  { icon: Award, label: "Certificate", value: "AIDA certificate on successful completion" },
-  { icon: CheckCircle2, label: "Refund", value: "Full refund if you cancel before the first class (only actual bank charges, if any) or are dissatisfied after day one" },
+  { icon: Award, label: "Certificate", value: "Certificate of Completion if you attend every live class and complete the project" },
+  { icon: CheckCircle2, label: "Refund", value: "Full refund only if you ask before the first class" },
 ];
 
 export function ProgrammeFacts() {
@@ -121,7 +121,7 @@ export function ProgrammeFacts() {
           <SectionHeading
             eyebrow="Flagship programme"
             title="AIDA AI Training Programme"
-            lead="A 10-day, live, instructor-led online course for complete beginners. Learn Claude and AI tools, build websites with AI, create AI agents and publish your work online."
+            lead="A one-month, live, instructor-led course for complete beginners. Learn Claude and AI tools, build websites with AI, create AI agents and publish your work online."
           />
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/admission">
@@ -224,7 +224,7 @@ export function ClaudeAcademy() {
           ))}
         </ol>
       </div>
-      <p className="mt-8 text-xs text-ink-500">Claude Academy courses are provided by Anthropic.</p>
+      <p className="mt-8 text-xs text-ink-500">Claude Academy courses are provided by Anthropic. AIDA is an independent academy and is not an official Anthropic partner.</p>
     </Band>
   );
 }

@@ -17,7 +17,7 @@ const files = fs
 const faq = parseFaqPairs(files.find((f) => f.key === "faq")!.body).map((p, i) => ({ id: `faq${i}`, ...p }));
 const ask = (q: string, previous: string[] = []) => offlineReply(q, { faq, sections: files }, { previousUserMessages: previous });
 
-const FEES = "PKR 15,000";
+const FEES = "PKR 20,000";
 const URDU = /[؀-ۿ]/;
 
 describe("owner's test questions", () => {
@@ -25,10 +25,10 @@ describe("owner's test questions", () => {
     expect(ask("Aslamoalikum")).toBe(WELCOME);
   });
 
-  it("2. course info: one 10-day live online programme for beginners", () => {
+  it("2. course info: one one-month programme for beginners", () => {
     const r = ask("I need course info.");
     expect(r).toContain("AIDA AI Training Programme");
-    expect(r).toContain("10-day");
+    expect(r).toContain("one-month");
     expect(r).toContain("beginners");
     expect(r).toContain("no coding");
     expect(r).toMatch(/\/programme/);
@@ -37,9 +37,9 @@ describe("owner's test questions", () => {
   it("3. fee and duration together: both are given", () => {
     const r = ask("How much is the course fee and duration?");
     expect(r).toContain(FEES);
-    expect(r).toContain("SAR 200");
-    expect(r).toContain("USD 55");
-    expect(r).toContain("10 days");
+    expect(r).toContain("SAR 300");
+    expect(r).toContain("USD 75");
+    expect(r).toContain("one month");
     expect(r).toContain("/pay");
     expect(r).toContain("/programme#schedule");
   });
@@ -48,8 +48,8 @@ describe("owner's test questions", () => {
     "4. refund (%s): the refund policy, not the fees",
     (q) => {
       const r = ask(q);
-      expect(r).toContain("100% refund");
-      expect(r).toContain("first day");
+      expect(r).toContain("full refund");
+      expect(r).toContain("before the first class");
       expect(r).not.toContain(FEES);
       expect(r).toContain("/fees-admission#refund");
     },
@@ -61,7 +61,7 @@ describe("owner's test questions", () => {
     expect(r).toContain("AI agents and AI employees");
     expect(r).toContain("source code");
     expect(r).toContain("does not promise employment");
-    expect(r).not.toContain("AIDA offers one programme");
+    expect(r).not.toContain("AIDA offers one comprehensive programme");
     expect(r).toContain("/programme#benefits");
   });
 
@@ -84,9 +84,9 @@ describe("owner's test questions", () => {
     expect(r).toContain("/contact");
   });
 
-  it("9. class hours and duration: timing, batches, attendance and recordings", () => {
+  it("9. class hours and duration: the confirmed schedule, and an honest answer on what is not decided", () => {
     const r = ask("Tell me the class hours and duration.");
-    for (const fact of ["10 days", "9:00 PM", "10:00 PM", "1st–10th", "11th–20th", "21st–30th", "at least 8 days", "do not replace attendance"]) {
+    for (const fact of ["one month", "two fixed weekdays", "not published yet", "+92 322 720 4898"]) {
       expect(r).toContain(fact);
     }
   });
@@ -96,7 +96,7 @@ describe("owner's test questions", () => {
     expect(r).toContain("founder and instructor is Muhammad Ejaz");
     expect(r).toContain("teaches the classes");
     expect(r).toContain("10 Anthropic Claude Academy certifications");
-    expect(r).not.toContain("AIDA offers one programme");
+    expect(r).not.toContain("AIDA offers one comprehensive programme");
     expect(r).toContain("/founder");
     expect(ask("Instructor kaun hai?")).toContain("classes woh khud parhate hain");
     expect(ask("استاد کون ہیں؟")).toContain("کلاسز وہ خود پڑھاتے ہیں");
@@ -105,8 +105,7 @@ describe("owner's test questions", () => {
   it("11. Urdu refund question: Urdu refund answer without the fees", () => {
     const r = ask("کیا کورس کی فیس واپس ہو سکتی ہے؟");
     expect(r).toMatch(URDU);
-    expect(r).toContain("100%");
-    expect(r).toContain("واپس");
+    expect(r).toContain("مکمل ریفنڈ صرف پہلی کلاس سے پہلے");
     expect(r).not.toContain(FEES);
     expect(r).toContain("مزید معلومات: /fees-admission#refund");
   });
@@ -134,16 +133,16 @@ describe("owner's test questions", () => {
 
   it("15. Roman Urdu class timings", () => {
     const r = ask("Class timings kya hain?");
-    expect(r).toContain("raat 9:00 PM se 10:00 PM");
-    expect(r).toContain("attendance ka mutabadil nahi");
+    expect(r).toContain("har hafte two fixed weekdays");
+    expect(r).toContain("abhi publish nahi hui");
   });
 });
 
 describe("same questions in English, Urdu and Roman Urdu give the same facts", () => {
   const sets: Array<{ topic: string; en: string; urdu: string; roman: string; facts: string[] }> = [
-    { topic: "fees", en: "What is the course fee?", urdu: "کورس کی فیس کتنی ہے؟", roman: "Course ki fee kitni hai?", facts: ["PKR 15,000", "SAR 200", "USD 55"] },
-    { topic: "refund", en: "Is the course fee refundable?", urdu: "کیا فیس واپس ہو سکتی ہے؟", roman: "Kya fee wapas milti hai?", facts: ["100%"] },
-    { topic: "timings", en: "What are the class timings?", urdu: "کلاس کے اوقات کیا ہیں؟", roman: "Class timings kya hain?", facts: ["9:00 PM", "10:00 PM", "8"] },
+    { topic: "fees", en: "What is the course fee?", urdu: "کورس کی فیس کتنی ہے؟", roman: "Course ki fee kitni hai?", facts: ["PKR 20,000", "SAR 300", "USD 75"] },
+    { topic: "refund", en: "Is the course fee refundable?", urdu: "کیا فیس واپس ہو سکتی ہے؟", roman: "Kya fee wapas milti hai?", facts: ["/fees-admission#refund"] },
+    { topic: "timings", en: "What are the class timings?", urdu: "کلاس کے اوقات کیا ہیں؟", roman: "Class timings kya hain?", facts: ["+92 322 720 4898"] },
     { topic: "contact", en: "What is the academy contact number?", urdu: "اکیڈمی کا نمبر کیا ہے؟", roman: "Academy ka number kya hai?", facts: ["+92 322 720 4898", "mentorsvalley@gmail.com"] },
     { topic: "instructor", en: "Who is the instructor?", urdu: "استاد کون ہیں؟", roman: "Instructor kaun hai?", facts: ["Muhammad Ejaz", "10"] },
     { topic: "benefits", en: "What are the benefits?", urdu: "فوائد کیا ہیں؟", roman: "Is course ka kya fayda hai?", facts: ["AI"] },
@@ -188,7 +187,7 @@ describe("language follows the conversation", () => {
 
   it("follows an explicit request, and keeps it for later unclear messages", () => {
     expect(ask("Please reply in Urdu")).toBe("ضرور — میں اردو میں جواب دوں گی۔ میں آپ کی کیا مدد کر سکتی ہوں؟");
-    expect(ask("fee? urdu mein batain")).toContain("کورس فیس");
+    expect(ask("fee? urdu mein batain")).toContain("مکمل پروگرام کی فیس");
     expect(ask("refund?", ["Please reply in Roman Urdu"])).toContain("Mazeed maloomat");
     expect(ask("What is the fee? Answer in English please", ["کورس کی فیس کتنی ہے؟"])).toContain("More details:");
   });

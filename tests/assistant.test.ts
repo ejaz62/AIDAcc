@@ -27,7 +27,7 @@ describe("knowledge files", () => {
       "requirements", "support", "certificates", "refund", "faq", "contact", "benefits", "portal", "leadfinder",
     ]);
     const all = files.map((f) => `${f.summary}\n${f.body}`).join("\n");
-    for (const fact of ["PKR 15,000", "SAR 200", "USD 55", "10 days", "9:00 PM", "0322 7204898", "Muhammad Ejaz", "+92 322 720 4898", "mentorsvalley@gmail.com", "8 days", "Claude Pro"]) {
+    for (const fact of ["PKR 20,000", "SAR 300", "USD 75", "one month", "two fixed weekdays", "every live class", "Muhammad Ejaz", "+92 322 720 4898", "mentorsvalley@gmail.com", "Claude Pro is never compulsory"]) {
       expect(all).toContain(fact);
     }
     expect(faq.length).toBeGreaterThanOrEqual(10);
@@ -50,30 +50,30 @@ describe("greetings", () => {
   });
 
   it("answers the question when a greeting comes with one", () => {
-    expect(ask("Assalam o alaikum, fees kitni hai?")).toContain("PKR 15,000");
+    expect(ask("Assalam o alaikum, fees kitni hai?")).toContain("PKR 20,000");
   });
 });
 
 describe("questions in English, Roman Urdu and Urdu", () => {
   const cases: Array<[string, string]> = [
-    ["How much is the course fee?", "PKR 15,000"],
-    ["fees kitni hai", "USD 55"],
-    ["course ki fees kya hai?", "SAR 200"],
-    ["فیس کتنی ہے؟", "PKR 15,000"],
-    ["What are the class timings?", "9:00 PM"],
-    ["class kab hoti hai", "9:00 PM"],
-    ["کلاس کا وقت کیا ہے", "9:00 PM"],
-    ["How long is the course?", "10 days"],
-    ["kitne din ka course hai", "10 din"],
+    ["How much is the course fee?", "PKR 20,000"],
+    ["fees kitni hai", "USD 75"],
+    ["course ki fees kya hai?", "SAR 300"],
+    ["فیس کتنی ہے؟", "PKR 20,000"],
+    ["What are the class timings?", "two fixed weekdays"],
+    ["class kab hoti hai", "two fixed weekdays"],
+    ["کلاس کا وقت کیا ہے", "دو مقررہ دنوں"],
+    ["How long is the course?", "one month"],
+    ["kitne din ka course hai", "one month"],
     ["Do I need a laptop?", "laptop"],
     ["kya mobile se class le sakte hain", "laptop"],
-    ["Is free ChatGPT enough?", "ChatGPT"],
+    ["Do I need Claude Pro?", "never compulsory"],
     ["Will I get a certificate?", "certificate"],
     ["certificate milega?", "certificate"],
     ["Can I get a refund?", "refund"],
     ["paise wapas milenge?", "refund"],
-    ["How do I pay?", "Easypaisa"],
-    ["easypaisa number kya hai", "0322 7204898"],
+    ["How do I pay?", "staff share payment details"],
+    ["easypaisa number kya hai", "payment details AIDA staff"],
     ["How can I register?", "Reception"],
     ["admission kaise lein", "Reception"],
     ["Do I need coding knowledge?", "beginners"],
@@ -81,7 +81,7 @@ describe("questions in English, Roman Urdu and Urdu", () => {
     ["kya sikhaya jayega", "AI"],
     ["contact number", "+92 322 720 4898"],
     ["رابطہ نمبر", "+92 322 720 4898"],
-    ["Are recordings available?", "recordings"],
+    ["Are recordings available?", "website materials and exercises"],
     ["Are there any discounts?", "discount"],
     ["Who is the founder?", "Muhammad Ejaz"],
   ];
@@ -95,16 +95,16 @@ describe("questions in English, Roman Urdu and Urdu", () => {
     expect(detectLanguage("فیس کتنی ہے؟")).toBe("urdu");
 
     const roman = ask("class kab hoti hai");
-    expect(roman).toContain("Classes raat 9:00 PM");
+    expect(roman).toContain("har hafte two fixed weekdays");
     expect(roman).toContain("Mazeed maloomat: /programme");
-    expect(ask("refund policy kya hai")).toContain("fee wapas (refund) kar deta hai");
+    expect(ask("refund policy kya hai")).toContain("sirf pehli class se pehle");
     expect(ask("laptop zaroori hai kya?")).toContain("Laptop zaroori hai");
 
     const urdu = ask("فیس کتنی ہے؟");
-    expect(urdu).toContain("کورس فیس");
+    expect(urdu).toContain("مکمل پروگرام کی فیس");
     expect(urdu).toContain("مزید معلومات: /pay");
 
-    expect(ask("What is the fee?")).toMatch(/PKR 15,000[\s\S]*More details: \/pay/);
+    expect(ask("What is the fee?")).toMatch(/PKR 20,000[\s\S]*More details: \/pay/);
     expect(ask("hostel ka intezam hai kya?")).toMatch(/^Maazrat/);
     expect(ask("کیا ہاسٹل کی سہولت ہے؟")).toMatch(/^معذرت/);
   });
@@ -115,8 +115,8 @@ describe("questions in English, Roman Urdu and Urdu", () => {
 
   it("combines two topics when asked about both", () => {
     const r = ask("What is the fee and the class timing?");
-    expect(r).toContain("PKR 15,000");
-    expect(r).toContain("9:00 PM");
+    expect(r).toContain("PKR 20,000");
+    expect(r).toContain("two fixed weekdays");
   });
 
   it("explains honestly and offers Reception when information is unavailable", () => {
@@ -129,7 +129,7 @@ describe("questions in English, Roman Urdu and Urdu", () => {
   it("prefers the precise section answer over a loosely matching FAQ entry", () => {
     const pointer = { id: "p", question: "Where can I find programme details and fees?", answer: "See /programme and /fees-admission." };
     const r = offlineReply("fees kitni hai", { faq: [...faq, pointer], sections });
-    expect(r).toContain("PKR 15,000");
+    expect(r).toContain("PKR 20,000");
   });
 
   it("ranks intents by meaning", () => {
@@ -142,7 +142,7 @@ describe("AI briefing", () => {
   it("puts the knowledge base first", () => {
     const k = buildKnowledge({ programmes: [], site: EMPTY_SITE_CONTENT, faq, sections: files });
     expect(k.indexOf("Course Fees and Payment")).toBeLessThan(k.indexOf("# AIDA"));
-    expect(k).toContain("PKR 15,000");
+    expect(k).toContain("PKR 20,000");
   });
 
   it("reports whether an API key is configured", () => {
@@ -200,7 +200,7 @@ describe.skipIf(!url)("assistant conversations (PostgreSQL)", () => {
     );
     spy.mockRestore();
     expect(r.ok && r.source).toBe("faq");
-    expect(r.ok && r.reply).toContain("PKR 15,000");
+    expect(r.ok && r.reply).toContain("PKR 20,000");
   });
 
   it("does not let a visitor continue someone else's conversation", async () => {
@@ -242,11 +242,10 @@ describe("'How does it work?' questions", () => {
   });
 });
 
-describe("payment accounts", () => {
-  it("are given when visitors ask how to pay", () => {
+describe("course payment", () => {
+  it("is arranged with staff; no account is quoted for a course fee", () => {
     const r = offlineReply("How can I pay the fee?", sources);
-    expect(r).toContain("0322 7204898");
-    expect(r).toContain("PK84MEZN0002110103919602");
-    expect(r).toContain("belongs to AIDA's founder");
+    expect(r).toContain("staff share payment details with you directly");
+    expect(r).not.toMatch(/PK84|0322 7204898|IBAN/);
   });
 });

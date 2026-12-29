@@ -390,7 +390,7 @@ model AdmissionApplication {
   email             String?         @db.VarChar(254)
   location          String          @db.VarChar(120)
   course            String          @db.VarChar(150)
-  /// Preferred monthly batch: B1 (1st–10th), B2 (11th–20th), B3 (21st–30th) or UNSURE.
+  /// Class type: ONLINE, LAHORE, ONE_TO_ONE or UNSURE. Older rows hold monthly batches (B1–B3).
   batch             String          @db.VarChar(10)
   /// YES / BASIC / NONE
   computerKnowledge String          @db.VarChar(10)

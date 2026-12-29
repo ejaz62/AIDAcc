@@ -14,7 +14,7 @@ import { GoogleSignInButton, HelpForm, RedeemForm, SignOutButton } from "@/featu
 
 export const metadata: Metadata = {
   title: "Student Portal",
-  description: "Enrolled AIDA students sign in with Google to open their courses, recordings and materials.",
+  description: "Enrolled AIDA students sign in with Google to open their courses and learning materials.",
   robots: { index: false },
 };
 
@@ -213,7 +213,7 @@ function Loading() {
 export default function PortalPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      <PageHeader eyebrow="Student Portal" title="Your AIDA courses" lead="Sign in with Google to open the courses you have enrolled in: recordings, materials, schedule and announcements." />
+      <PageHeader eyebrow="Student Portal" title="Your AIDA courses" lead="Sign in with Google to open the courses you have enrolled in: lessons, materials, schedule and announcements." />
       <Container className="py-10 sm:py-14">
         <Suspense fallback={<Loading />}>
           <Portal searchParams={searchParams} />

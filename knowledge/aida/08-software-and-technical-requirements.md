@@ -3,11 +3,10 @@ key: requirements
 title: Software and Technical Requirements
 order: 8
 page: /fees-admission
-summary: You need a laptop (mobile phone alone is not enough). The free version of ChatGPT is sufficient, but a Claude Pro subscription is required for the training workflow.
-summary_roman: Laptop zaroori hai (sirf mobile phone kaafi nahi). ChatGPT ka free version kaafi hai, lekin training ke liye Claude Pro subscription zaroori hai.
-summary_urdu: لیپ ٹاپ ضروری ہے (صرف موبائل فون کافی نہیں)۔ ChatGPT کا مفت ورژن کافی ہے، لیکن ٹریننگ کے لیے Claude Pro سبسکرپشن ضروری ہے۔
+summary: A laptop is compulsory (a mobile phone alone is not enough). Claude Pro is never compulsory; if you choose or need a paid subscription, you arrange and pay for it yourself.
+summary_roman: Laptop zaroori hai (sirf mobile phone kaafi nahi). Claude Pro kabhi bhi lazmi nahi; agar koi paid subscription chahiye ho to woh aap khud arrange karte hain.
+summary_urdu: لیپ ٹاپ لازمی ہے (صرف موبائل فون کافی نہیں)۔ Claude Pro بالکل لازمی نہیں؛ اگر کوئی پیڈ سبسکرپشن چاہیے ہو تو وہ آپ خود لیتے ہیں۔
 ---
-- **Laptop:** mandatory. Participating on a mobile phone alone is not sufficient.
-- **ChatGPT:** the free version is sufficient.
-- **Claude Pro:** required for the training workflow.
-- **Internet connection** to join the live online classes.
+- **Laptop:** compulsory. Participating on a mobile phone alone is not sufficient.
+- **Claude Pro:** never compulsory. Students arrange and pay for their own paid subscriptions if they need them.
+- **Internet connection** to join online classes and use the Student Portal.

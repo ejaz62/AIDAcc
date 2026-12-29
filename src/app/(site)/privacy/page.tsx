@@ -43,8 +43,9 @@ const sections: Array<{ heading: string; body: React.ReactNode }> = [
         <p>When you apply through the Student Admission Form, we collect:</p>
         <ul>
           <li>your full name, WhatsApp number, and (optionally) your email address;</li>
-          <li>your city and country, chosen course and preferred batch;</li>
-          <li>your answers about computer knowledge and experience with AI tools, and any message you include.</li>
+          <li>your city and country, chosen course and class type;</li>
+          <li>your answers about computer knowledge and experience with AI tools, and any message you include;</li>
+          <li>your confirmation that you are 18 or over, or that a parent or guardian has agreed.</li>
         </ul>
         <p>
           We use these details only to process your application and contact you about it (usually on WhatsApp). They are

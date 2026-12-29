@@ -3,12 +3,11 @@ key: schedule
 title: Programme Duration and Schedule
 order: 4
 page: /programme
-summary: The programme lasts 10 days. New batches start every month (1st–10th, 11th–20th and 21st–30th). Classes run 9:00 PM – 10:00 PM Pakistan Standard Time. Recordings are provided for revision and catching up, but they do not replace attendance: students are expected to attend at least 8 days.
-summary_roman: Programme 10 din ka hai. Har mahine naye batch shuru hote hain (1–10, 11–20 aur 21–30 tareekh). Classes raat 9:00 PM se 10:00 PM (Pakistan time) hoti hain. Revision aur reh jane wali class ke liye recordings di jati hain, lekin yeh attendance ka mutabadil nahi: kam az kam 8 din class attend karna zaroori hai.
-summary_urdu: پروگرام 10 دن کا ہے۔ ہر ماہ نئے بیچ شروع ہوتے ہیں (1 تا 10، 11 تا 20 اور 21 تا 30 تاریخ)۔ کلاسز رات 9:00 PM سے 10:00 PM (پاکستانی وقت) ہوتی ہیں۔ دہرائی اور رہ جانے والی کلاس کے لیے ریکارڈنگز دی جاتی ہیں، لیکن یہ حاضری کا متبادل نہیں: کم از کم 8 دن حاضری ضروری ہے۔
+summary: The programme lasts one month, with live classes on two fixed weekdays each week. The exact weekdays, class times and next batch date are not published yet; AIDA Reception (+92 322 720 4898) will confirm them for your batch. If you miss a class, you can catch up with the website materials and exercises.
+summary_roman: Programme one month ka hai aur live classes har hafte two fixed weekdays par hoti hain. Exact din, class time aur agle batch ki date abhi publish nahi hui; AIDA Reception (+92 322 720 4898) aap ke batch ke liye confirm karegi. Class reh jaye to aap website materials aur exercises se tayari kar sakte hain.
+summary_urdu: پروگرام ایک ماہ کا ہے اور لائیو کلاسز ہر ہفتے دو مقررہ دنوں میں ہوتی ہیں۔ اصل دن، کلاس کا وقت اور اگلے بیچ کی تاریخ ابھی شائع نہیں ہوئی؛ AIDA ریسپشن (+92 322 720 4898) آپ کے بیچ کے لیے کنفرم کرے گی۔ کلاس رہ جائے تو آپ ویب سائٹ کے مواد اور مشقوں سے تیاری کر سکتے ہیں۔
 ---
-- **Duration:** 10 days. One or two days off may be arranged depending on convenience.
-- **Monthly batches:** 1st–10th, 11th–20th and 21st–30th of each month.
-- **Normal class timing:** 9:00 PM – 10:00 PM Pakistan Standard Time (PKT).
-- **Recordings:** provided for revision and catching up. They do **not** replace the attendance expectation.
-- **Attendance:** students are expected to attend at least **8 of the 10 days**.
+- **Duration:** one month.
+- **Classes:** two fixed weekdays each week.
+- **Exact weekdays, class times and the next batch date:** to be confirmed. [Contact AIDA Reception](/contact) and staff will tell you as soon as they are set.
+- **Missed classes:** the website materials and exercises help you catch up. Remember that the Certificate of Completion requires attendance at every live class.

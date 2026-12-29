@@ -1,5 +1,6 @@
 /**
- * Where AIDA receives payments (course fees and Lead Finder searches).
+ * Where AIDA receives payments for Lead Finder searches. Course-fee payment details are sent by staff directly
+ * and are not published here.
  * Supplied by the owner on 2026-12-01. Payments are confirmed by AIDA staff by hand.
  */
 export const paymentAccounts = {

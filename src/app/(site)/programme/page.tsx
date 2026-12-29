@@ -7,16 +7,16 @@ import { KnowledgeHelp, KnowledgeSections, PageBanner } from "@/features/knowled
 
 export const metadata: Metadata = {
   title: "AI Training Programme",
-  description: "AIDA AI Training Programme: a 10-day, live, instructor-led online course for beginners.",
+  description: "AIDA AI Training Programme: a one-month, live, instructor-led course for beginners, online or in Lahore.",
 };
 
 /** Everything about the programme in one place; each card links to the verified details. */
 const GUIDE = [
-  { icon: ListChecks, title: "Curriculum & learning outcomes", body: "What you will learn and build, day by day.", href: "/curriculum" },
-  { icon: CalendarClock, title: "Schedule, batches & recordings", body: "Class times, monthly batches, attendance and recordings.", href: "#schedule" },
+  { icon: ListChecks, title: "Curriculum & learning outcomes", body: "What you will learn and build, module by module.", href: "/curriculum" },
+  { icon: CalendarClock, title: "Schedule & attendance", body: "How long it lasts, class days and what to do if you miss one.", href: "#schedule" },
   { icon: CreditCard, title: "Fees & payment", body: "Course fees and how to pay.", href: "/pay" },
   { icon: ClipboardCheck, title: "Enrolment", body: "How to apply and confirm your place.", href: "/fees-admission#admission" },
-  { icon: RotateCcw, title: "Refund policy", body: "What happens if you cancel or are not satisfied.", href: "/fees-admission#refund" },
+  { icon: RotateCcw, title: "Refund policy", body: "When the course fee can be refunded.", href: "/fees-admission#refund" },
   { icon: HelpCircle, title: "Frequently asked questions", body: "Quick answers to common questions.", href: "/faq" },
 ] as const;
 
@@ -44,7 +44,7 @@ function ProgrammeGuide() {
             <GraduationCap className="mt-0.5 size-6 shrink-0 text-brand-700" aria-hidden />
             <div>
               <p className="font-bold text-ink-950">Already enrolled?</p>
-              <p className="text-sm text-ink-700">Open your recordings and course materials in the Student Portal.</p>
+              <p className="text-sm text-ink-700">Open your lessons and course materials in the Student Portal.</p>
             </div>
           </div>
           <Link
@@ -62,7 +62,7 @@ function ProgrammeGuide() {
 export default function Page() {
   return (
     <>
-      <PageHeader eyebrow="AI Training Programme" title="AIDA AI Training Programme" lead="A 10-day, live, instructor-led online programme for complete beginners — no coding experience needed." />
+      <PageHeader eyebrow="AI Training Programme" title="AIDA AI Training Programme" lead="A one-month, live, instructor-led programme for complete beginners, online or in Lahore — no coding experience needed." />
       <PageBanner src="/images/learning-workspace.webp" alt="Students learning to build with AI on their laptops (illustrative)" />
       <ProgrammeGuide />
       <KnowledgeSections keys={["programme", "benefits", "schedule", "support", "certificates"]} />

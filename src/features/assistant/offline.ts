@@ -377,21 +377,6 @@ function summaryIn(s: KnowledgeSnippet, lang: ReplyLanguage): string {
   return s.summary;
 }
 
-/** Where the "after the first day's class" part of the refund answer starts, per language. */
-const REFUND_AFTER_MARKERS: Record<ReplyLanguage, string> = {
-  en: "After the first day's class:",
-  roman: "Pehle din ki class ke baad:",
-  urdu: "پہلے دن کی کلاس کے بعد:",
-};
-const AFTER_FIRST_DAY_CUES = /dissatisfied|not satisfied|unsatisfied|after the first|after first|first day|day one|pehle din|mutmain na|پہلے دن|مطمئن نہ/;
-
-/** The refund answer, leading with the case the visitor asked about (both cases stay included). */
-function refundAnswer(text: string, message: string, lang: ReplyLanguage): string {
-  const i = text.indexOf(REFUND_AFTER_MARKERS[lang]);
-  if (i <= 0 || !AFTER_FIRST_DAY_CUES.test(normalise(message))) return text;
-  return `${text.slice(i).trim()} ${text.slice(0, i).trim()}`;
-}
-
 /** Link to a section: its page, plus an anchor when that page shows several sections. */
 function linkFor(s: KnowledgeSnippet, sections: KnowledgeSnippet[]): string {
   if (!s.page) return "";
@@ -454,8 +439,7 @@ function answerFromKnowledge(message: string, { faq, sections }: AnswerSources, 
   const specific = ranked.find((r) => SPECIFIC.has(r.section) && r.score >= 1);
   if (specific) {
     const s = byKey.get(specific.section)!;
-    const text = s.key === "refund" ? refundAnswer(summaryIn(s, lang), message, lang) : summaryIn(s, lang);
-    return `${text}${more([s])}`;
+    return `${summaryIn(s, lang)}${more([s])}`;
   }
 
   // 2. Two topics asked together (e.g. fee and duration) get both answers.

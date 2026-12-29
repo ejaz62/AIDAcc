@@ -8,7 +8,7 @@ import { requireAdmin } from "@/features/admin/session";
 import { formatDateTime, LoadingPanel, Panel, StatusBadge } from "@/features/admin/ui";
 import { admissionIdSchema, openAdmission, whatsappLink } from "@/features/admission/admin";
 import { AdmissionDeleteForm, AdmissionNoteForm, AdmissionStatusForm } from "@/features/admission/admin-forms";
-import { ADMISSION_STATUSES, AI_EXPERIENCE, BATCHES, COMPUTER_KNOWLEDGE, labelOf } from "@/features/admission/schema";
+import { ADMISSION_STATUSES, AI_EXPERIENCE, CLASS_FORMAT_LABELS, COMPUTER_KNOWLEDGE, labelOf } from "@/features/admission/schema";
 
 export const metadata: Metadata = { title: "Admission application" };
 
@@ -64,7 +64,7 @@ async function ApplicationDetail({ params }: { params: Promise<{ id: string }> }
               <Detail label="Email">{a.email ?? <span className="text-ink-400">Not given</span>}</Detail>
               <Detail label="City and country">{a.location}</Detail>
               <Detail label="Course">{a.course}</Detail>
-              <Detail label="Preferred batch">{labelOf(BATCHES, a.batch)}</Detail>
+              <Detail label="Class type">{labelOf(CLASS_FORMAT_LABELS, a.batch)}</Detail>
               <Detail label="Basic computer knowledge">{labelOf(COMPUTER_KNOWLEDGE, a.computerKnowledge)}</Detail>
               <Detail label="Experience with AI tools">{labelOf(AI_EXPERIENCE, a.aiExperience)}</Detail>
               <Detail label="Questions / information">

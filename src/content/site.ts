@@ -12,7 +12,7 @@ export const site = {
   name: "AIDA",
   fullName: "Artificial Intelligence Digital Academy",
   description:
-    "AIDA — the Artificial Intelligence Digital Academy. A 10-day, live, instructor-led online AI Training Programme for complete beginners.",
+    "AIDA — the Artificial Intelligence Digital Academy. A one-month AI Training Programme for complete beginners, with live classes online or in Lahore.",
 } as const;
 
 export interface NavItem {
@@ -37,8 +37,8 @@ export const navigation: ReadonlyArray<NavItem> = [
     label: "Courses",
     href: "/programmes",
     children: [
-      { label: "AI Training Programme", href: "/programme", description: "10-day live online course for beginners" },
-      { label: "Curriculum", href: "/curriculum", description: "What you will learn, day by day" },
+      { label: "AI Training Programme", href: "/programme", description: "One-month live course for beginners" },
+      { label: "Curriculum", href: "/curriculum", description: "What you will learn, module by module" },
       { label: "Admission", href: "/fees-admission", description: "How to enrol, requirements and refunds" },
       { label: "All courses", href: "/programmes", description: "Every course AIDA offers" },
     ],
@@ -81,11 +81,11 @@ export const notAnApplication = {
 export const hero = {
   eyebrow: "Artificial Intelligence Digital Academy",
   title: "Master practical AI in",
-  highlight: "just 10 days.",
-  lead: "Join the AIDA AI Training Programme: 10 days of live, instructor-led online classes for complete beginners — no coding needed. Learn Claude and AI tools, build websites with AI and create AI agents.",
+  highlight: "one month.",
+  lead: "Join the AIDA AI Training Programme: one month of live, instructor-led classes for complete beginners, online or in Lahore — no coding needed. Learn Claude and AI tools, build websites with AI and create AI agents.",
   primaryCta: { label: "View the programme", href: "/programme" },
   secondaryCta: { label: "Pay directly", href: "/pay" },
-  highlights: ["10-day live online course", "9:00–10:00 PM PKT · monthly batches", "Ask AIDA assistant, any time"],
+  highlights: ["One-month live course", "Online on Zoom or in Lahore", "Ask AIDA assistant, any time"],
 } as const;
 
 export const about = {
@@ -114,7 +114,7 @@ export const pillars = [
   {
     icon: "globe",
     title: "Learn digitally",
-    body: "A digital-first academy, designed for learning online.",
+    body: "Lessons, notes and exercises on the website, with lifetime access.",
   },
 ] as const;
 
@@ -125,8 +125,8 @@ export const approach = {
   placeholder: false,
   steps: [
     { title: "Contact Reception", body: "Call or message AIDA Reception on +92 322 720 4898 with any questions." },
-    { title: "Choose a batch", body: "Pick a monthly batch: 1st–10th, 11th–20th or 21st–30th." },
-    { title: "Pay the fee", body: "Pay via Easypaisa (Pakistan) or ask Reception for instructions from other countries." },
+    { title: "Agree your batch", body: "Staff confirm the class days, times and start date with you." },
+    { title: "Pay the fee", body: "AIDA staff send you the payment details directly once your batch is agreed." },
     { title: "Get confirmed", body: "AIDA verifies your payment and then confirms your registration." },
   ],
 } as const;
@@ -142,7 +142,7 @@ export const programmes = {
 export const contact = {
   eyebrow: "Ready to start?",
   title: "Join the next AIDA batch",
-  lead: "Contact AIDA Reception to choose your batch, or register your interest and we will get in touch.",
+  lead: "Contact AIDA Reception to agree your batch, or register your interest and we will get in touch.",
 } as const;
 
 /** AIDA Reception's WhatsApp — the main way visitors start a conversation. */

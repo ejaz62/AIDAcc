@@ -1,0 +1,13 @@
+/** The catalogue entry for AIDA's one programme, as shown at /programmes. Approved by the owner in December 2026. */
+export const PROGRAMME_FACTS = {
+  title: "AIDA AI Training Programme",
+  summary:
+    "A one-month, live, instructor-led programme for complete beginners, online or in Lahore: learn Claude and AI tools, AI website development, AI agents and automation, and how to publish websites online.",
+  overview:
+    "AIDA's comprehensive programme teaches practical AI skills through hands-on learning. Modules: Claude and AI tools; website development using AI; AI agent development and deployment; AI agents and AI employees; WhatsApp AI assistants and employees; practical AI automation. It also includes preparation for Claude 101, Claude Code 101 and Introduction to Claude Cowork. Students keep their project files and source code and have lifetime access to the learning materials. AIDA is an independent academy.",
+  audience: "Complete beginners. No coding, programming or technical background is required.",
+  duration: "One month, with live classes on two fixed weekdays each week",
+  studyFormat: "Live classes online on Zoom, or physical classes in Lahore. One-to-one training on request. English with explanations in Urdu.",
+  entryRequirements: "A laptop is compulsory. Claude Pro is never compulsory. Students under 18 need the consent of a parent or guardian.",
+  fees: "PKR 20,000, USD 75 or SAR 300 for the complete programme, including all three Claude preparation courses. Full refund only before the first class.",
+} as const;

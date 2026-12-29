@@ -24,7 +24,7 @@ const VALID = {
   email: "",
   location: "Lahore, Pakistan",
   course: "AIDA AI Training Programme",
-  batch: "B2",
+  batch: "LAHORE",
   computerKnowledge: "BASIC",
   aiExperience: "NONE",
   message: "",
@@ -111,7 +111,7 @@ describe.skipIf(!url)("admission applications (PostgreSQL)", () => {
     expect(res).toEqual({ status: "success", message: ADMISSION_MESSAGES.success });
     expect(onCreated).toHaveBeenCalledTimes(1);
     const app = await db.admissionApplication.findUnique({ where: { id: created[0] } });
-    expect(app).toMatchObject({ fullName: "Ayesha Khan", whatsapp: "03001234567", batch: "B2", status: "NEW", seenAt: null });
+    expect(app).toMatchObject({ fullName: "Ayesha Khan", whatsapp: "03001234567", batch: "LAHORE", status: "NEW", seenAt: null });
   });
 
   it("returns field errors and keeps the typed values", async () => {

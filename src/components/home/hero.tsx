@@ -31,7 +31,7 @@ export function Hero() {
           Learn AI. <span className="text-cyan-300">Build Intelligent Solutions.</span> Shape Your Future.
         </p>
         <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-ink-600 sm:text-lg">
-          A practical academy for modern AI skills. In 10 days of live, online classes, beginners and professionals learn
+          A practical academy for modern AI skills. In one month of live classes, online or in Lahore, beginners and professionals learn
           AI coding tools, intelligent agents and WhatsApp AI employees that deliver real business results — no coding
           experience needed.
         </p>

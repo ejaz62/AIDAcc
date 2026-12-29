@@ -58,7 +58,7 @@ export function AdmissionNoteForm({ id }: { id: string }) {
         rows={3}
         maxLength={2000}
         required
-        placeholder="Add an internal note, e.g. 'Called on WhatsApp, prefers batch 11–20'"
+        placeholder="Add an internal note, e.g. 'Called on WhatsApp, prefers Lahore classes'"
         className={cn(inputClasses(!!state.error), "resize-y")}
       />
       <div className="mt-2 flex items-center justify-between gap-3">

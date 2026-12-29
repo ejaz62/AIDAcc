@@ -24,14 +24,14 @@ const voices = [
 describe("text read aloud", () => {
   it("leaves out page links and the More details line, but keeps the facts", () => {
     const spoken = textForSpeech(ask("What is the course fee?"));
-    expect(spoken).toContain("PKR 15,000");
+    expect(spoken).toContain("PKR 20,000");
     expect(spoken).not.toMatch(/More details|\/fees-admission/);
   });
 
   it("does the same for Roman Urdu and Urdu answers", () => {
     expect(textForSpeech(ask("class kab hoti hai"))).not.toMatch(/Mazeed maloomat|\/programme/);
     const urdu = textForSpeech(ask("فیس کتنی ہے؟"));
-    expect(urdu).toContain("PKR 15,000");
+    expect(urdu).toContain("PKR 20,000");
     expect(urdu).not.toMatch(/مزید معلومات|\/fees-admission/);
   });
 
@@ -52,9 +52,9 @@ describe("text read aloud", () => {
 
 describe("voice choice", () => {
   it("uses an English voice for English, an Urdu voice for Urdu script, and a South Asian voice for Roman Urdu", () => {
-    expect(pickVoice(voices, "The course fee is PKR 15,000.")?.lang).toBe("en-GB");
-    expect(pickVoice(voices, "کورس فیس 15,000 روپے ہے")?.lang).toBe("ur-PK");
-    expect(pickVoice(voices, "Classes raat 9:00 PM se hoti hain")?.lang).toBe("en-IN");
+    expect(pickVoice(voices, "The course fee is PKR 20,000.")?.lang).toBe("en-GB");
+    expect(pickVoice(voices, "کورس فیس 20,000 روپے ہے")?.lang).toBe("ur-PK");
+    expect(pickVoice(voices, "Classes har hafte hoti hain")?.lang).toBe("en-IN");
   });
 
   it("returns no voice (so the visitor is told honestly) when the device has no Urdu voice", () => {

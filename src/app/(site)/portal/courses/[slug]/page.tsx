@@ -105,10 +105,10 @@ async function Course({ params }: { params: Promise<{ slug: string }> }) {
             )}
           </Section>
 
-          <Section title="Lessons, recordings and materials" icon={PlayCircle}>
+          <Section title="Lessons and materials" icon={PlayCircle}>
             {!hasMaterials && (
               <p className="rounded-(--radius-control) border border-dashed border-ink-300 px-4 py-8 text-center text-ink-600">
-                Recordings and materials will appear here as AIDA adds them during your course.
+                Lessons and materials will appear here as AIDA adds them during your course.
               </p>
             )}
             {modules.map((mod) => (

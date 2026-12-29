@@ -3,10 +3,11 @@
  * ("AI course in Lahore", "WhatsApp AI employee course", …).
  *
  * Every fact here comes from AIDA's published knowledge base (knowledge/aida/*.md):
- * 10 days, live online, monthly batches 1st–10th / 11th–20th / 21st–30th,
- * 9:00–10:00 PM PKT, fees PKR 15,000 / SAR 200 / USD 55, laptop + Claude Pro needed,
- * certificate on completion, students keep their source code. Never add claims
- * (numbers of students, job placement, earnings, teaching language) that AIDA has not confirmed.
+ * one month, two fixed weekdays a week, online on Zoom or in Lahore, complete fee
+ * PKR 20,000 / USD 75 / SAR 300 including the three Claude preparation courses, laptop compulsory,
+ * Claude Pro never compulsory, lifetime access to materials. Not decided yet, so never state them:
+ * weekdays, class times, batch dates, maximum batch size, classroom address, payment instructions.
+ * Never add claims (numbers of students, job placement, earnings, Anthropic partnership) that AIDA has not confirmed.
  */
 
 export interface LandingFaq {
@@ -26,8 +27,6 @@ export interface LandingPage {
   lead: string;
   /** Fee shown first for this audience. */
   fee: { label: string; amount: string };
-  /** Class time in the reader's own time zone, when it differs from Pakistan. */
-  localTime?: string;
   whoFor: string[];
   /** Learning areas to emphasise first (all are part of the one programme). */
   focus: { title: string; body: string }[];
@@ -46,9 +45,9 @@ export const CURRICULUM = [
   "Practical AI automation",
 ] as const;
 
-const FEE_PK = { label: "Course fee (Pakistan)", amount: "PKR 15,000" };
-const FEE_SA = { label: "Course fee (Saudi Arabia)", amount: "SAR 200" };
-const FEE_INTL = { label: "Course fee (international)", amount: "USD 55" };
+const FEE_PK = { label: "Complete fee (Pakistan)", amount: "PKR 20,000" };
+const FEE_SA = { label: "Complete fee (Saudi Arabia)", amount: "SAR 300" };
+const FEE_INTL = { label: "Complete fee (international)", amount: "USD 75" };
 
 const common = {
   noCoding: {
@@ -57,28 +56,36 @@ const common = {
   },
   laptop: {
     q: "What do I need to join?",
-    a: "A laptop (a mobile phone alone is not enough), an internet connection and a Claude Pro subscription, which is required for the training workflow. The free version of ChatGPT is enough.",
+    a: "A laptop (a mobile phone alone is not enough) and an internet connection. Claude Pro is never compulsory; if you want a paid subscription, you arrange it yourself.",
   },
   missed: {
     q: "What if I miss a class?",
-    a: "Class recordings are provided for revision and catching up. Students are expected to attend at least 8 of the 10 days.",
+    a: "You can catch up with the website materials and exercises. The Certificate of Completion requires attendance at every live class.",
   },
   certificate: {
     q: "Do I get a certificate?",
-    a: "Yes. You receive an AIDA certificate when you successfully complete the course, and you keep your project files and source code.",
+    a: "Yes. You receive an AIDA Certificate of Completion if you attend every live class and complete the project. You also keep your project files and source code.",
+  },
+  schedule: {
+    q: "When are the classes?",
+    a: "On two fixed weekdays each week for one month. The exact days, class times and next batch date are not published yet, so please ask AIDA Reception to confirm them.",
+  },
+  payment: {
+    q: "How do I pay?",
+    a: "AIDA staff send you the payment details directly once your batch is agreed. Your place is confirmed once AIDA has verified the payment.",
   },
 } satisfies Record<string, LandingFaq>;
 
 export const landingPages: LandingPage[] = [
   {
     slug: "ai-course-pakistan",
-    metaTitle: "Online AI Course in Pakistan for Beginners — 10 Days, Live | AIDA",
+    metaTitle: "AI Course in Pakistan for Beginners — One Month, Live | AIDA",
     metaDescription:
-      "Learn AI in 10 days with live online classes from anywhere in Pakistan. Claude, AI websites, AI agents and WhatsApp AI employees. No coding needed. Fee PKR 15,000.",
+      "Learn AI in one month with live classes from anywhere in Pakistan. Claude, AI websites, AI agents and WhatsApp AI employees. No coding needed. Fee PKR 20,000.",
     eyebrow: "AI course in Pakistan",
-    title: "Learn AI in 10 days,",
+    title: "Learn AI in one month,",
     accent: "from anywhere in Pakistan.",
-    lead: "AIDA's AI Training Programme is a live, instructor-led online course for complete beginners. In 10 evening classes you learn to use Claude and AI tools, build websites with AI, and create AI agents and WhatsApp AI employees.",
+    lead: "AIDA's AI Training Programme is a live, instructor-led course for complete beginners, online on Zoom or in Lahore. In one month you learn to use Claude and AI tools, build websites with AI, and create AI agents and WhatsApp AI employees.",
     fee: FEE_PK,
     whoFor: [
       "Students and graduates who want practical AI skills",
@@ -93,82 +100,80 @@ export const landingPages: LandingPage[] = [
     ],
     faq: [
       common.noCoding,
-      { q: "When are the classes?", a: "Every day of the course from 9:00 PM to 10:00 PM Pakistan time. New batches start every month: 1st–10th, 11th–20th and 21st–30th." },
-      { q: "How do I pay?", a: "In Pakistan, by Easypaisa to 0322 7204898 (account holder Muhammad Ejaz). Your place is confirmed once AIDA has verified the payment." },
+      common.schedule,
+      common.payment,
       common.laptop,
     ],
     whatsappMessage: "Assalam o Alaikum! I'm in Pakistan and want to join the AIDA AI course. Which batch is next?",
   },
   {
     slug: "ai-course-lahore",
-    metaTitle: "AI Course in Lahore — Live Online Classes for Beginners | AIDA",
+    metaTitle: "AI Course in Lahore — Classroom or Online, for Beginners | AIDA",
     metaDescription:
-      "A Lahore-based AI academy teaching live online classes: Claude, AI website development, AI agents and WhatsApp AI employees. 10 days, 9–10 PM, no coding needed.",
+      "A Lahore AI academy with physical and live online classes: Claude, AI websites, AI agents and WhatsApp AI employees. One month, no coding needed.",
     eyebrow: "AI course · Lahore",
-    title: "An AI course from Lahore,",
-    accent: "learned from your own home.",
-    lead: "AIDA is founded and taught by Muhammad Ejaz, based in Lahore. Classes are live and online, so you learn from home in the evening — no travel and no traffic — with a real instructor teaching you step by step.",
+    title: "An AI course in Lahore,",
+    accent: "in the classroom or from home.",
+    lead: "AIDA is founded and taught by Muhammad Ejaz, based in Lahore. You can attend physical classes in Lahore or join live on Zoom from home, with a real instructor teaching you step by step.",
     fee: FEE_PK,
     whoFor: [
       "Students in Lahore who want practical AI skills alongside their studies",
-      "Professionals who can only learn in the evening",
+      "Working professionals who want to use AI in their job",
       "Shop and business owners who want a website or a WhatsApp AI assistant",
-      "Anyone who prefers learning from home over commuting to a class",
+      "Anyone who prefers a classroom, or wants to learn from home",
     ],
     focus: [
       { title: "Taught by the founder", body: "Muhammad Ejaz teaches the classes himself and has completed all 10 Anthropic Claude Academy certifications." },
-      { title: "Evening classes", body: "9:00–10:00 PM Pakistan time, so you can join after work or college." },
+      { title: "Classroom or Zoom", body: "Choose physical classes in Lahore or live online classes, on two fixed weekdays each week." },
       { title: "Real projects", body: "Build websites, AI agents and WhatsApp AI employees — and keep your source code." },
     ],
     faq: [
-      { q: "Is there a physical classroom in Lahore?", a: "No. AIDA's classes are live and online, so you join from home on your laptop." },
+      { q: "Is there a physical classroom in Lahore?", a: "Yes. You can attend physical classes in Lahore or join online on Zoom. AIDA Reception will confirm the classroom address and any separate classroom charges." },
       common.noCoding,
-      { q: "When are the classes?", a: "9:00 PM to 10:00 PM Pakistan time. New batches start every month: 1st–10th, 11th–20th and 21st–30th." },
+      common.schedule,
       common.missed,
     ],
     whatsappMessage: "Assalam o Alaikum! I'm in Lahore and want to know about the AIDA AI course.",
   },
   {
     slug: "ai-course-saudi-arabia",
-    metaTitle: "Online AI Course for Pakistanis in Saudi Arabia — SAR 200 | AIDA",
+    metaTitle: "Online AI Course for Pakistanis in Saudi Arabia — SAR 300 | AIDA",
     metaDescription:
-      "Live online AI classes for Pakistanis in Saudi Arabia, 7–8 PM Saudi time. Learn Claude, AI websites, AI agents and WhatsApp AI employees in 10 days. Fee SAR 200.",
+      "Live online AI classes for Pakistanis in Saudi Arabia. Learn Claude, AI websites, AI agents and WhatsApp AI employees in one month. Fee SAR 300.",
     eyebrow: "AI course · Saudi Arabia",
-    title: "Learn AI after work,",
+    title: "Learn practical AI,",
     accent: "from Saudi Arabia.",
-    lead: "Join AIDA's live online AI Training Programme from Riyadh, Jeddah, Dammam or anywhere in the Kingdom. Classes run in the evening Saudi time, so you can learn after your working day.",
+    lead: "Join AIDA's live online AI Training Programme from Riyadh, Jeddah, Dammam or anywhere in the Kingdom. Classes are on Zoom, on two fixed weekdays each week for one month.",
     fee: FEE_SA,
-    localTime: "7:00–8:00 PM Saudi time (9:00–10:00 PM Pakistan time)",
     whoFor: [
       "Pakistanis working in Saudi Arabia who want new skills for their career",
       "People planning their own business or freelance work",
       "Beginners with no coding background",
-      "Anyone who can only study in the evening",
+      "Anyone who wants live teaching without travelling to a classroom",
     ],
     focus: [
-      { title: "Evening classes in your time zone", body: "7:00–8:00 PM in Saudi Arabia — after most working days end." },
+      { title: "Live on Zoom", body: "Join from anywhere in the Kingdom, on two fixed weekdays each week." },
       { title: "Skills you can sell", body: "Build websites with AI and set up AI agents and WhatsApp AI employees for businesses." },
-      { title: "Recordings for busy weeks", body: "Class recordings help you revise and catch up." },
+      { title: "Lifetime access", body: "Lessons, notes, templates and exercises stay in your Student Portal for revision and catching up." },
     ],
     faq: [
-      { q: "How do I pay from Saudi Arabia?", a: "The fee for Saudi Arabia is SAR 200. Message AIDA Reception on WhatsApp for payment instructions. Your place is confirmed once AIDA has verified the payment." },
-      { q: "What time are the classes in Saudi Arabia?", a: "7:00 PM to 8:00 PM Saudi time, which is 9:00 PM to 10:00 PM in Pakistan." },
+      { q: "How do I pay from Saudi Arabia?", a: "The complete fee is SAR 300. AIDA staff send you the payment details directly once your batch is agreed. Your place is confirmed once AIDA has verified the payment." },
+      common.schedule,
       common.noCoding,
       common.laptop,
     ],
-    whatsappMessage: "Assalam o Alaikum! I'm in Saudi Arabia and want to join the AIDA AI course. How do I pay the SAR 200 fee?",
+    whatsappMessage: "Assalam o Alaikum! I'm in Saudi Arabia and want to join the AIDA AI course. How do I pay the SAR 300 fee?",
   },
   {
     slug: "ai-course-for-overseas-pakistanis",
     metaTitle: "Online AI Course for Overseas Pakistanis — Live Classes | AIDA",
     metaDescription:
-      "Live online AI course for overseas Pakistanis in the UAE, UK, Europe and beyond. 10 days, beginner-friendly, no coding. Learn Claude, AI websites and AI agents. USD 55.",
+      "Live online AI course for overseas Pakistanis in the UAE, UK, Europe and beyond. One month, beginner-friendly, no coding. Learn Claude, AI websites and AI agents. USD 75.",
     eyebrow: "Overseas Pakistanis",
     title: "Wherever you live,",
     accent: "learn AI with AIDA.",
-    lead: "AIDA's AI Training Programme is taught live online, so overseas Pakistanis can join from the UAE, the UK, Europe or anywhere else. Learn practical AI with a Pakistani instructor, at a fee that fits.",
+    lead: "AIDA's AI Training Programme is taught live online, so overseas Pakistanis can join from the UAE, the UK, Europe or anywhere else. Learn practical AI with a Pakistani instructor, in English with explanations in Urdu.",
     fee: FEE_INTL,
-    localTime: "UAE 8:00–9:00 PM · UK 4:00–5:00 PM (winter) · Pakistan 9:00–10:00 PM",
     whoFor: [
       "Overseas Pakistanis who want practical AI skills for work",
       "People building a side business or freelance income online",
@@ -176,13 +181,13 @@ export const landingPages: LandingPage[] = [
       "Anyone who wants to build and publish their own website with AI",
     ],
     focus: [
-      { title: "Live, not just videos", body: "A real instructor teaches every class live, with recordings for revision." },
+      { title: "Live, not just videos", body: "A real instructor teaches every class live, with lifetime access to the learning materials." },
       { title: "Websites & AI agents", body: "Build websites with AI, AI agents and WhatsApp AI employees." },
-      { title: "Keep your work", body: "You keep your project files and source code, and earn an AIDA certificate on completion." },
+      { title: "Keep your work", body: "You keep your project files and source code, and can earn an AIDA Certificate of Completion." },
     ],
     faq: [
-      { q: "How much is the fee outside Pakistan?", a: "USD 55 internationally, and SAR 200 in Saudi Arabia. Message AIDA Reception on WhatsApp for payment instructions from your country." },
-      { q: "What time are the classes for me?", a: "Classes are 9:00–10:00 PM Pakistan time: 8:00–9:00 PM in the UAE and 4:00–5:00 PM in the UK in winter (5:00–6:00 PM in summer)." },
+      { q: "How much is the fee outside Pakistan?", a: "The complete fee is USD 75, or SAR 300 in Saudi Arabia. AIDA staff send you the payment details directly once your batch is agreed." },
+      common.schedule,
       common.missed,
       common.certificate,
     ],
@@ -192,11 +197,11 @@ export const landingPages: LandingPage[] = [
     slug: "whatsapp-ai-employee-course",
     metaTitle: "Learn to Build WhatsApp AI Employees — Beginner Course | AIDA",
     metaDescription:
-      "Learn to build WhatsApp AI assistants and AI employees that answer customers 24/7. 10-day live online course for beginners, no coding needed. From PKR 15,000.",
+      "Learn to build WhatsApp AI assistants and AI employees that answer customers 24/7. One-month live course for beginners, no coding needed. Fee PKR 20,000.",
     eyebrow: "WhatsApp AI employees",
     title: "Build a WhatsApp AI employee",
     accent: "that answers customers 24/7.",
-    lead: "Businesses lose customers when nobody replies at night. In AIDA's 10-day course you learn how AI agents and WhatsApp AI assistants work, and how to build ones that answer common questions and pass difficult requests to a human.",
+    lead: "Businesses lose customers when nobody replies at night. In AIDA's one-month course you learn how AI agents and WhatsApp AI assistants work, and how to build ones that answer common questions and pass difficult requests to a human.",
     fee: FEE_PK,
     whoFor: [
       "Business owners who get many WhatsApp enquiries",
@@ -221,7 +226,7 @@ export const landingPages: LandingPage[] = [
     slug: "ai-website-development-course",
     metaTitle: "Build Websites with AI — No-Coding Course for Beginners | AIDA",
     metaDescription:
-      "Learn to build and publish professional websites using AI tools like Claude — no coding experience needed. 10-day live online course in the evening. From PKR 15,000.",
+      "Learn to build and publish professional websites using AI tools like Claude — no coding experience needed. One-month live course. Fee PKR 20,000.",
     eyebrow: "Website development with AI",
     title: "Build real websites with AI,",
     accent: "without learning to code first.",
@@ -250,7 +255,7 @@ export const landingPages: LandingPage[] = [
     slug: "learn-claude-ai",
     metaTitle: "Learn Claude AI — Live Beginner Course in Pakistan | AIDA",
     metaDescription:
-      "Learn Claude AI for real work: websites, AI agents and automation. Taught live online by an instructor who completed all 10 Anthropic Claude Academy certifications.",
+      "Learn Claude AI for real work: websites, AI agents and automation. Taught live by an instructor who completed all 10 Anthropic Claude Academy certifications.",
     eyebrow: "Learn Claude",
     title: "Learn Claude properly,",
     accent: "and use it for real work.",
@@ -268,8 +273,9 @@ export const landingPages: LandingPage[] = [
       { title: "Automate work", body: "Practical AI automation for everyday tasks." },
     ],
     faq: [
-      { q: "Do I need a paid Claude subscription?", a: "Yes. A Claude Pro subscription is required for the training workflow. The free version of ChatGPT is enough." },
+      { q: "Do I need a paid Claude subscription?", a: "No. Claude Pro is never compulsory. If you choose or need a paid subscription, you arrange and pay for it yourself." },
       common.noCoding,
+      { q: "Is AIDA an official Anthropic partner?", a: "No. AIDA is an independent academy. It helps you prepare for Claude 101, Claude Code 101 and Introduction to Claude Cowork, and students must meet Anthropic's own eligibility requirements themselves." },
       { q: "Who teaches the course?", a: "AIDA's founder, Muhammad Ejaz, teaches the classes himself. He has completed all 10 Anthropic Claude Academy certifications." },
       common.certificate,
     ],

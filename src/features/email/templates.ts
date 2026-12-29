@@ -210,7 +210,7 @@ export function admissionAlert(input: {
     ["Name", name],
     ["City and country", oneLine(input.location)],
     ["Course", oneLine(input.course)],
-    ["Preferred batch", input.batchLabel],
+    ["Class type", input.batchLabel],
   ]
     .map(
       ([k, v]) =>
@@ -232,7 +232,7 @@ export function admissionAlert(input: {
     `Name: ${name}`,
     `City and country: ${oneLine(input.location)}`,
     `Course: ${oneLine(input.course)}`,
-    `Preferred batch: ${input.batchLabel}`,
+    `Class type: ${input.batchLabel}`,
     "",
     `Review application: ${input.adminUrl}`,
   ].join("\n");

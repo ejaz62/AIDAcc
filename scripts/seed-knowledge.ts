@@ -14,6 +14,7 @@ import { config } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { sslFor } from "../src/lib/db-ssl";
+import { PROGRAMME_FACTS } from "../src/content/programme-facts";
 import { parseFaqPairs, parseKnowledgeFile, seedSectionsFromFiles } from "../src/features/knowledge/knowledge";
 
 config({ path: [".env.local", ".env"], quiet: true });
@@ -22,7 +23,7 @@ const OUTDATED_STARTER: Record<string, { old: string; replacement: string }> = {
   "What is AIDA?": {
     old: "AIDA stands for Artificial Intelligence Digital Academy, a digital academy focused on artificial intelligence education. More information about AIDA will be published on the About page (/about) as it is confirmed.",
     replacement:
-      "AIDA (Artificial Intelligence Digital Academy) teaches practical AI skills through beginner-friendly, hands-on learning. It offers one programme, the AIDA AI Training Programme: 10 days of live, instructor-led online classes. See /about and /programme.",
+      "AIDA (Artificial Intelligence Digital Academy) teaches practical AI skills through beginner-friendly, hands-on learning. It offers one comprehensive programme, the AIDA AI Training Programme: one month of live classes, online on Zoom or in Lahore. See /about and /programme.",
   },
   "Is registering interest the same as applying for admission?": {
     old: "No. Registering interest only lets AIDA contact you with news. It is not an application for admission, does not reserve a place and creates no commitment for you or for AIDA. Formal admission applications will be handled through a separate process once admissions open.",
@@ -30,11 +31,11 @@ const OUTDATED_STARTER: Record<string, { old: string; replacement: string }> = {
   },
   "What if I am not satisfied with the course?": {
     old: "If you are not satisfied after the first day's class, your full course fee is refunded without any questions asked.",
-    replacement: "If you are dissatisfied after completing the first day's class, you receive a 100% refund of the course fee, without any questions. If you change your mind before the first class, your fee is also refunded; only actual bank or transfer charges (if any) may be deducted.",
+    replacement: "Please tell AIDA Reception so staff can help. A full refund is available only if you ask before the first class.",
   },
   "Is the course fee refundable?": {
     old: "Yes. If you are not satisfied after the first day's class, you receive a 100% refund of the course fee, with no questions asked.",
-    replacement: "Yes. Before the first class: if you change your mind after paying, your fee is refunded; only actual bank or transfer charges incurred in sending the refund may be deducted, and if there are none you receive 100%. After the first day's class: if you are dissatisfied, you receive a 100% refund without any questions. There is no administrative fee or cancellation penalty.",
+    replacement: "Yes, but only before the first class. If you ask before the first class, you receive a full refund.",
   },
   "Where can I find programme details and fees?": {
     old: 'Published programmes are listed at /programmes, each with its overview, who it is for, duration, study format, entry requirements and fees. Details that have not been confirmed yet are shown as "To be confirmed".',
@@ -87,22 +88,7 @@ async function main() {
 
     if (!(await db.programme.findUnique({ where: { slug: "ai-training-programme" } }))) {
       await db.programme.create({
-        data: {
-          slug: "ai-training-programme",
-          title: "AIDA AI Training Programme",
-          summary:
-            "A 10-day, live, instructor-led online programme for complete beginners: learn Claude and AI tools, AI website development, AI agents and automation, and how to publish websites online.",
-          overview:
-            "AIDA's one confirmed programme teaches practical AI skills through hands-on learning. Learning areas: Claude and AI tools; website development using AI; AI agent development and deployment; AI agents and AI employees; WhatsApp AI assistants and employees; practical AI automation. Students keep their project files and source code, and those who complete the course successfully receive an AIDA certificate.",
-          audience: "Complete beginners. No coding, programming or technical background is required.",
-          duration: "10 days (batches: 1st–10th, 11th–20th, 21st–30th of each month)",
-          studyFormat: "Live, instructor-led online classes, 9:00–10:00 PM Pakistan Standard Time",
-          entryRequirements: "A laptop (mobile-only is not sufficient). Free ChatGPT is sufficient; Claude Pro is required for the training workflow.",
-          fees: "Pakistan: PKR 15,000. Saudi Arabia: SAR 200. International: USD 55. 100% refund if not satisfied after the first day's class.",
-          status: "PUBLISHED",
-          publishedAt: new Date(),
-          sortOrder: 0,
-        },
+        data: { slug: "ai-training-programme", ...PROGRAMME_FACTS, status: "PUBLISHED", publishedAt: new Date(), sortOrder: 0 },
       });
       console.log("Programme added: AIDA AI Training Programme");
     } else {

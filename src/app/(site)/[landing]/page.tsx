@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, CalendarClock, CheckCircle2, Clock, Laptop, MonitorPlay, Wallet } from "lucide-react";
+import { ArrowRight, CalendarClock, CalendarDays, CheckCircle2, Laptop, MonitorPlay, Wallet } from "lucide-react";
 import { Container } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { WhatsAppButton } from "@/components/shared/whatsapp-button";
@@ -29,10 +29,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const STEPS = [
-  { title: "Message us on WhatsApp", body: "Ask anything and choose your batch — or fill in the online admission form." },
-  { title: "Pay the course fee", body: "Reception shares the payment details for your country." },
+  { title: "Message us on WhatsApp", body: "Ask anything and agree your batch — or fill in the online admission form." },
+  { title: "Pay the course fee", body: "Staff send you the payment details directly once your batch is agreed." },
   { title: "Get confirmed", body: "Once AIDA verifies your payment, your place is confirmed and your Student Portal code is emailed to you." },
-  { title: "Start learning", body: "Join the live evening classes on your laptop and build real projects." },
+  { title: "Start learning", body: "Join the live classes online or in Lahore and build real projects." },
 ];
 
 export default async function LandingPageView({ params }: Props) {
@@ -50,16 +50,16 @@ export default async function LandingPageView({ params }: Props) {
         url: new URL(`/${page.slug}`, base).toString(),
         provider: { "@type": "EducationalOrganization", name: "AIDA — Artificial Intelligence Digital Academy", url: base.toString() },
         offers: [
-          { "@type": "Offer", category: "Paid", price: "15000", priceCurrency: "PKR" },
-          { "@type": "Offer", category: "Paid", price: "200", priceCurrency: "SAR" },
-          { "@type": "Offer", category: "Paid", price: "55", priceCurrency: "USD" },
+          { "@type": "Offer", category: "Paid", price: "20000", priceCurrency: "PKR" },
+          { "@type": "Offer", category: "Paid", price: "300", priceCurrency: "SAR" },
+          { "@type": "Offer", category: "Paid", price: "75", priceCurrency: "USD" },
         ],
-        hasCourseInstance: {
+        hasCourseInstance: ["Online", "Onsite"].map((courseMode) => ({
           "@type": "CourseInstance",
-          courseMode: "Online",
-          courseWorkload: "P10D",
+          courseMode,
+          courseSchedule: { "@type": "Schedule", repeatFrequency: "Monthly", repeatCount: 1 },
           instructor: { "@type": "Person", name: "Muhammad Ejaz" },
-        },
+        })),
       },
       {
         "@type": "FAQPage",
@@ -69,9 +69,9 @@ export default async function LandingPageView({ params }: Props) {
   };
 
   const facts = [
-    { icon: CalendarClock, label: "Duration", value: "10 days · 3 batches every month" },
-    { icon: Clock, label: "Class time", value: page.localTime ?? "9:00–10:00 PM Pakistan time" },
-    { icon: MonitorPlay, label: "Format", value: "Live online classes + recordings" },
+    { icon: CalendarClock, label: "Duration", value: "One month" },
+    { icon: CalendarDays, label: "Classes", value: "Two fixed weekdays each week" },
+    { icon: MonitorPlay, label: "Format", value: "Live on Zoom, or in Lahore" },
     { icon: Wallet, label: page.fee.label, value: page.fee.amount },
   ];
 
@@ -142,8 +142,8 @@ export default async function LandingPageView({ params }: Props) {
             <div className="mt-8 flex gap-3 rounded-(--radius-card) border border-border bg-surface p-5">
               <Laptop className="mt-0.5 size-5 shrink-0 text-cyan-300" aria-hidden />
               <p className="text-sm leading-relaxed text-ink-700">
-                <span className="font-semibold text-ink-950">You will need:</span> a laptop (a phone alone is not enough), an internet
-                connection and a Claude Pro subscription for the training. No coding experience is needed.
+                <span className="font-semibold text-ink-950">You will need:</span> a laptop (a phone alone is not enough) and an internet
+                connection. Claude Pro is not compulsory, and no coding experience is needed.
               </p>
             </div>
           </div>
@@ -160,8 +160,8 @@ export default async function LandingPageView({ params }: Props) {
               ))}
             </ol>
             <p className="mt-5 text-sm text-ink-500">
-              Plus publishing websites online. You keep your project files and source code, and receive an AIDA certificate on
-              successful completion.{" "}
+              Plus publishing websites online. You keep your project files and source code, have lifetime access to the
+              learning materials, and prepare for three Claude courses.{" "}
               <Link href="/curriculum" className="font-semibold text-cyan-300 hover:underline">
                 Full curriculum
               </Link>
