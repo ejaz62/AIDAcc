@@ -86,7 +86,7 @@ describe("owner's test questions", () => {
 
   it("9. class hours and duration: the confirmed schedule, and an honest answer on what is not decided", () => {
     const r = ask("Tell me the class hours and duration.");
-    for (const fact of ["one month", "two fixed weekdays", "not published yet", "+92 322 720 4898"]) {
+    for (const fact of ["one month", "Monday to Friday in the first week", "9:00 pm to 10:00 pm", "Group A", "Group B", "not published yet", "+92 322 720 4898"]) {
       expect(r).toContain(fact);
     }
   });
@@ -133,7 +133,7 @@ describe("owner's test questions", () => {
 
   it("15. Roman Urdu class timings", () => {
     const r = ask("Class timings kya hain?");
-    expect(r).toContain("har hafte two fixed weekdays");
+    expect(r).toContain("pehle hafte Monday se Friday");
     expect(r).toContain("abhi publish nahi hui");
   });
 });
@@ -142,7 +142,7 @@ describe("same questions in English, Urdu and Roman Urdu give the same facts", (
   const sets: Array<{ topic: string; en: string; urdu: string; roman: string; facts: string[] }> = [
     { topic: "fees", en: "What is the course fee?", urdu: "کورس کی فیس کتنی ہے؟", roman: "Course ki fee kitni hai?", facts: ["PKR 20,000", "SAR 300", "USD 75"] },
     { topic: "refund", en: "Is the course fee refundable?", urdu: "کیا فیس واپس ہو سکتی ہے؟", roman: "Kya fee wapas milti hai?", facts: ["/fees-admission#refund"] },
-    { topic: "timings", en: "What are the class timings?", urdu: "کلاس کے اوقات کیا ہیں؟", roman: "Class timings kya hain?", facts: ["+92 322 720 4898"] },
+    { topic: "timings", en: "What are the class timings?", urdu: "کلاس کے اوقات کیا ہیں؟", roman: "Class timings kya hain?", facts: ["9:00", "10:00", "A", "B", "+92 322 720 4898"] },
     { topic: "contact", en: "What is the academy contact number?", urdu: "اکیڈمی کا نمبر کیا ہے؟", roman: "Academy ka number kya hai?", facts: ["+92 322 720 4898", "mentorsvalley@gmail.com"] },
     { topic: "instructor", en: "Who is the instructor?", urdu: "استاد کون ہیں؟", roman: "Instructor kaun hai?", facts: ["Muhammad Ejaz", "10"] },
     { topic: "benefits", en: "What are the benefits?", urdu: "فوائد کیا ہیں؟", roman: "Is course ka kya fayda hai?", facts: ["AI"] },

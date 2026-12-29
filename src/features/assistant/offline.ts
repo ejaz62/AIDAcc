@@ -105,8 +105,10 @@ const INTENTS: Intent[] = [
       "timing", "timings", "time", "times", "schedule", "batch", "batches", "kab", "kis waqt", "waqt", "date", "dates", "start",
       "starts", "starting", "shuru", "class time", "class hours", "hours", "hour", "classes kab", "how long", "duration", "days",
       "kitne din", "din", "mudat", "month", "monthly", "recording", "recordings", "recorded", "record", "miss", "missed",
-      "attendance", "haazri", "hazri", "pst", "pkt", "night", "raat",
-      "کب", "وقت", "ٹائم", "بیچ", "دن", "مدت", "دورانیہ", "ریکارڈنگ", "حاضری", "کلاس کب", "اوقات",
+      "attendance", "haazri", "hazri", "pst", "pkt", "night", "raat", "week", "weeks", "weekly", "weekday", "weekdays", "weekend", "hafte", "hafta",
+      "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "peer", "mangal", "budh", "jumerat", "juma", "hafta itwar", "itwar",
+      "evening", "afternoon", "shaam", "dopahar", "practice days", "slot", "slots", "classgroup",
+      "کب", "وقت", "ٹائم", "بیچ", "دن", "مدت", "دورانیہ", "ریکارڈنگ", "حاضری", "کلاس کب", "اوقات", "ہفتے", "پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "اتوار",
     ],
   },
   {
@@ -237,13 +239,18 @@ function hasTerm(text: string, term: string): boolean {
 
 /** Scores each knowledge section for a message; highest first. */
 export function rankIntents(message: string): Array<{ section: string; score: number }> {
-  const text = normalise(message);
+  // "Group A" and "Group B" are Lahore class groups, not the students' WhatsApp groups.
+  const plain = normalise(message).replace(/\bgood (morning|afternoon|evening)\b/g, " ");
+  const text = plain.includes("whatsapp") ? plain : plain.replace(/\bgroups? (a|b)\b/g, "classgroup").replace(/گروپ (اے|بی)/g, "اوقات");
   const scores = new Map<string, number>();
   for (const intent of INTENTS) {
     let score = 0;
     for (const term of intent.terms) if (hasTerm(text, term)) score += term.includes(" ") ? 1.5 : 1;
     if (score > 0) scores.set(intent.section, (scores.get(intent.section) ?? 0) + score * (intent.weight ?? 1));
   }
+  // "Online class timing" or "When are the Lahore classes?" asks for the schedule, not the course description.
+  const asksWhen = /\bwhen\b.*\bclass(es)?\b|\bdin(o|on)\b/.test(text);
+  if (asksWhen || (scores.has("schedule") && /\b(online|zoom|physical|classroom|lahore)\b|آن لائن|لاہور|فزیکل/.test(text))) scores.set("schedule", (scores.get("schedule") ?? 0) + 1.5);
   return [...scores.entries()].map(([section, score]) => ({ section, score })).sort((a, b) => b.score - a.score);
 }
 

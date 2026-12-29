@@ -22,7 +22,7 @@ The programme is designed for **complete beginners**:
 ## How to register
 
 1. Fill in the Student Admission Form, or contact **AIDA Reception** (see Contact).
-2. Staff agree your batch with you and share the payment details.
+2. Staff agree your batch with you and share the payment details. Online and Lahore classes have different days: see the [class schedule](/programme#schedule).
 3. AIDA verifies your payment and then **confirms your registration**. A payment screenshot alone is not proof of confirmed payment.
 
 The **Register Interest** form on this website is for receiving updates only. It does not reserve a place.

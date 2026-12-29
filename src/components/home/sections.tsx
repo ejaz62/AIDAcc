@@ -13,6 +13,7 @@ import {
   Rocket,
   Wallet,
 } from "lucide-react";
+import { ClassSchedule } from "@/components/shared/class-schedule";
 import { ButtonLink } from "@/components/ui/button";
 import { Container, SectionHeading } from "@/components/ui/primitives";
 import { claudeCourses, disciplines, principles, solutions, tracks } from "@/content/home";
@@ -106,7 +107,7 @@ export function Tracks() {
 
 const FACTS = [
   { icon: CalendarDays, label: "Duration", value: "One month" },
-  { icon: Clock, label: "Classes", value: "Two fixed weekdays each week, live on Zoom or in Lahore" },
+  { icon: Clock, label: "Classes", value: "Live on Zoom or in Lahore. The class days differ, as shown below." },
   { icon: Wallet, label: "Course fee", value: "PKR 20,000 · USD 75 · SAR 300, including three Claude preparation courses" },
   { icon: Laptop, label: "You need", value: "A laptop. No coding experience required." },
   { icon: Award, label: "Certificate", value: "Certificate of Completion if you attend every live class and complete the project" },
@@ -145,6 +146,8 @@ export function ProgrammeFacts() {
           ))}
         </ul>
       </div>
+      <h3 className="mt-12 text-xl font-bold text-ink-950">Class schedule</h3>
+      <ClassSchedule className="mt-4" />
     </Band>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, CalendarClock, CalendarDays, CheckCircle2, Laptop, MonitorPlay, Wallet } from "lucide-react";
+import { ClassSchedule } from "@/components/shared/class-schedule";
 import { Container } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { WhatsAppButton } from "@/components/shared/whatsapp-button";
@@ -70,8 +71,8 @@ export default async function LandingPageView({ params }: Props) {
 
   const facts = [
     { icon: CalendarClock, label: "Duration", value: "One month" },
-    { icon: CalendarDays, label: "Classes", value: "Two fixed weekdays each week" },
-    { icon: MonitorPlay, label: "Format", value: "Live on Zoom, or in Lahore" },
+    { icon: CalendarDays, label: "Classes", value: page.onlineOnly ? "Monday to Wednesday, after a Monday to Friday first week" : "Different days online and in Lahore, shown below" },
+    { icon: MonitorPlay, label: "Format", value: page.onlineOnly ? "Live on Zoom" : "Live on Zoom, or in Lahore" },
     { icon: Wallet, label: page.fee.label, value: page.fee.amount },
   ];
 
@@ -109,6 +110,8 @@ export default async function LandingPageView({ params }: Props) {
               </div>
             ))}
           </dl>
+          <h2 className="mt-10 text-xl font-bold text-ink-950">Class schedule</h2>
+          <ClassSchedule onlineOnly={page.onlineOnly} className="mt-4" />
         </Container>
       </section>
 

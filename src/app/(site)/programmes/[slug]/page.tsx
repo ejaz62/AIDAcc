@@ -5,7 +5,9 @@ import { Suspense } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { ContactCta } from "@/components/home/contact-cta";
 import { PageHeader } from "@/components/layout/page-header";
+import { ClassSchedule } from "@/components/shared/class-schedule";
 import { NotAnApplication } from "@/components/shared/not-an-application";
+import { PROGRAMME_SLUG } from "@/content/programme-facts";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/primitives";
 import { PROGRAMME_DETAIL_FIELDS } from "@/features/content/programmes";
@@ -41,6 +43,7 @@ async function ProgrammeDetail({ params }: Props) {
                   <dd className="mt-3 leading-relaxed whitespace-pre-line text-ink-700">
                     {value ?? <span className="text-ink-500 italic">To be confirmed.</span>}
                   </dd>
+                  {f.key === "studyFormat" && p.slug === PROGRAMME_SLUG && <ClassSchedule className="mt-5" />}
                 </div>
               );
             })}

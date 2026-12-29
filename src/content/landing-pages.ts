@@ -3,12 +3,14 @@
  * ("AI course in Lahore", "WhatsApp AI employee course", …).
  *
  * Every fact here comes from AIDA's published knowledge base (knowledge/aida/*.md):
- * one month, two fixed weekdays a week, online on Zoom or in Lahore, complete fee
+ * one month, online on Zoom or in Lahore with the class days in class-schedule.ts, complete fee
  * PKR 20,000 / USD 75 / SAR 300 including the three Claude preparation courses, laptop compulsory,
  * Claude Pro never compulsory, lifetime access to materials. Not decided yet, so never state them:
- * weekdays, class times, batch dates, maximum batch size, classroom address, payment instructions.
+ * Lahore class times, batch dates, maximum batch size, classroom address, payment instructions.
  * Never add claims (numbers of students, job placement, earnings, Anthropic partnership) that AIDA has not confirmed.
  */
+
+import { LAHORE_CLASSES, ONLINE_CLASSES } from "./class-schedule";
 
 export interface LandingFaq {
   q: string;
@@ -24,6 +26,8 @@ export interface LandingPage {
   title: string;
   /** Words of the title shown in the accent colour. */
   accent: string;
+  /** For visitors outside Pakistan, who can only join on Zoom: shows the online schedule alone. */
+  onlineOnly?: boolean;
   lead: string;
   /** Fee shown first for this audience. */
   fee: { label: string; amount: string };
@@ -68,7 +72,11 @@ const common = {
   },
   schedule: {
     q: "When are the classes?",
-    a: "On two fixed weekdays each week for one month. The exact days, class times and next batch date are not published yet, so please ask AIDA Reception to confirm them.",
+    a: `${ONLINE_CLASSES} ${LAHORE_CLASSES} Ask AIDA Reception for the next batch date.`,
+  },
+  onlineSchedule: {
+    q: "When are the online classes?",
+    a: `${ONLINE_CLASSES} Ask AIDA Reception for the next batch date.`,
   },
   payment: {
     q: "How do I pay?",
@@ -124,7 +132,7 @@ export const landingPages: LandingPage[] = [
     ],
     focus: [
       { title: "Taught by the founder", body: "Muhammad Ejaz teaches the classes himself and has completed all 10 Anthropic Claude Academy certifications." },
-      { title: "Classroom or Zoom", body: "Choose physical classes in Lahore or live online classes, on two fixed weekdays each week." },
+      { title: "Classroom or Zoom", body: "Choose physical classes in Lahore, in Group A or Group B, or live online classes in the evening." },
       { title: "Real projects", body: "Build websites, AI agents and WhatsApp AI employees — and keep your source code." },
     ],
     faq: [
@@ -143,7 +151,8 @@ export const landingPages: LandingPage[] = [
     eyebrow: "AI course · Saudi Arabia",
     title: "Learn practical AI,",
     accent: "from Saudi Arabia.",
-    lead: "Join AIDA's live online AI Training Programme from Riyadh, Jeddah, Dammam or anywhere in the Kingdom. Classes are on Zoom, on two fixed weekdays each week for one month.",
+    onlineOnly: true,
+    lead: "Join AIDA's live online AI Training Programme from Riyadh, Jeddah, Dammam or anywhere in the Kingdom. Classes are on Zoom for one month: Monday to Friday in the first week, then Monday to Wednesday.",
     fee: FEE_SA,
     whoFor: [
       "Pakistanis working in Saudi Arabia who want new skills for their career",
@@ -152,13 +161,13 @@ export const landingPages: LandingPage[] = [
       "Anyone who wants live teaching without travelling to a classroom",
     ],
     focus: [
-      { title: "Live on Zoom", body: "Join from anywhere in the Kingdom, on two fixed weekdays each week." },
+      { title: "Live on Zoom", body: "Join from anywhere in the Kingdom, 9:00 pm to 10:00 pm Pakistan time, extended when required." },
       { title: "Skills you can sell", body: "Build websites with AI and set up AI agents and WhatsApp AI employees for businesses." },
       { title: "Lifetime access", body: "Lessons, notes, templates and exercises stay in your Student Portal for revision and catching up." },
     ],
     faq: [
       { q: "How do I pay from Saudi Arabia?", a: "The complete fee is SAR 300. AIDA staff send you the payment details directly once your batch is agreed. Your place is confirmed once AIDA has verified the payment." },
-      common.schedule,
+      common.onlineSchedule,
       common.noCoding,
       common.laptop,
     ],
@@ -172,6 +181,7 @@ export const landingPages: LandingPage[] = [
     eyebrow: "Overseas Pakistanis",
     title: "Wherever you live,",
     accent: "learn AI with AIDA.",
+    onlineOnly: true,
     lead: "AIDA's AI Training Programme is taught live online, so overseas Pakistanis can join from the UAE, the UK, Europe or anywhere else. Learn practical AI with a Pakistani instructor, in English with explanations in Urdu.",
     fee: FEE_INTL,
     whoFor: [
@@ -187,7 +197,7 @@ export const landingPages: LandingPage[] = [
     ],
     faq: [
       { q: "How much is the fee outside Pakistan?", a: "The complete fee is USD 75, or SAR 300 in Saudi Arabia. AIDA staff send you the payment details directly once your batch is agreed." },
-      common.schedule,
+      common.onlineSchedule,
       common.missed,
       common.certificate,
     ],

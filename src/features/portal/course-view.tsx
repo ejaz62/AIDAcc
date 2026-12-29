@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, ChevronRight, Dumbbell, Download, ExternalLink, FileText, FolderCode, Info, LayoutTemplate, Megaphone, NotebookText, PlayCircle, type LucideIcon } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
+import { ClassSchedule } from "@/components/shared/class-schedule";
+import { PROGRAMME_SLUG } from "@/content/programme-facts";
 import { KnowledgeMarkdown } from "@/features/knowledge/knowledge-content";
 import { batchDates, formatBytes, type CourseContent, type LessonContent, type StudentMaterial } from "./content";
 import { CATEGORY_LABELS, type MaterialCategory } from "./content-types";
@@ -86,7 +88,7 @@ function Section({ title, icon: Icon, children }: { title: string; icon: LucideI
 
 const NoShare = () => <p className="text-xs text-ink-500">These materials are for enrolled students only. Please don&apos;t share links or files.</p>;
 
-type CourseDetails = { title: string; summary: string | null; overview: string | null; duration: string | null; studyFormat: string | null };
+type CourseDetails = { slug: string; title: string; summary: string | null; overview: string | null; duration: string | null; studyFormat: string | null };
 
 export function CourseView({ course, content, links }: { course: CourseDetails; content: CourseContent; links: CourseLinks }) {
   const { modules, looseMaterials, announcements, batches } = content;
@@ -176,7 +178,7 @@ export function CourseView({ course, content, links }: { course: CourseDetails; 
 
           <Section title="Schedule" icon={CalendarDays}>
             <dl className="space-y-2 text-sm">
-              {([["Duration", course.duration], ["Format", course.studyFormat]] as const).map(([label, value]) =>
+              {([["Duration", course.duration], ["Format", course.slug === PROGRAMME_SLUG ? null : course.studyFormat]] as const).map(([label, value]) =>
                 value ? (
                   <div key={label}>
                     <dt className="font-semibold text-ink-800">{label}</dt>
@@ -185,6 +187,7 @@ export function CourseView({ course, content, links }: { course: CourseDetails; 
                 ) : null,
               )}
             </dl>
+            {course.slug === PROGRAMME_SLUG && <ClassSchedule compact className="mt-3" />}
             {batches.length > 0 ? (
               <ul className="mt-3 space-y-2 text-sm">
                 {batches.map((b) => {
@@ -200,7 +203,7 @@ export function CourseView({ course, content, links }: { course: CourseDetails; 
                 })}
               </ul>
             ) : (
-              <p className="mt-3 text-sm text-ink-600">AIDA will share your batch dates and class times.</p>
+              <p className="mt-3 text-sm text-ink-600">AIDA staff will confirm your batch start date and, for Lahore classes, your group and class time.</p>
             )}
           </Section>
         </div>

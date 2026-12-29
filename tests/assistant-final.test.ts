@@ -133,7 +133,7 @@ describe("full conversation and edge cases", () => {
     expect(urdu).toMatch(URDU);
     expect(urdu).toContain("PKR 20,000");
     const roman = turn("Class timings kya hain?");
-    expect(roman).toContain("two fixed weekdays");
+    expect(roman).toContain("raat 9:00 se 10:00 baje");
     expect(turn("laptop?")).toContain("Laptop zaroori hai"); // unclear follow-up keeps Roman Urdu
   });
 

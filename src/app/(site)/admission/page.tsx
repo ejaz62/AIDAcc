@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CalendarDays, CheckCircle2, MapPin, MessageCircle, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { ClassSchedule } from "@/components/shared/class-schedule";
 import { Container } from "@/components/ui/primitives";
 import { AdmissionForm } from "@/features/admission/admission-form";
 import { COURSE_DEFAULT } from "@/features/admission/schema";
@@ -57,11 +58,15 @@ export default async function AdmissionPage() {
           <div className="rounded-(--radius-card) border border-border bg-surface p-6">
             <h2 className="font-bold text-ink-950">At a glance</h2>
             <ul className="mt-4 space-y-3 text-sm text-ink-700">
-              <li className="flex gap-3"><CalendarDays className="size-4 shrink-0 text-cyan-400" aria-hidden /> One month · two fixed weekdays each week</li>
+              <li className="flex gap-3"><CalendarDays className="size-4 shrink-0 text-cyan-400" aria-hidden /> One month · online and Lahore classes have different days</li>
               <li className="flex gap-3"><MapPin className="size-4 shrink-0 text-cyan-400" aria-hidden /> Live on Zoom, or in a classroom in Lahore</li>
               <li className="flex gap-3"><Wallet className="size-4 shrink-0 text-cyan-400" aria-hidden /> PKR 20,000 · USD 75 · SAR 300</li>
               <li className="flex gap-3"><CheckCircle2 className="size-4 shrink-0 text-cyan-400" aria-hidden /> Laptop compulsory · no coding needed</li>
             </ul>
+          </div>
+          <div className="space-y-3">
+            <h2 className="font-bold text-ink-950">Class schedule</h2>
+            <ClassSchedule compact />
           </div>
           <a
             href={RECEPTION_WHATSAPP}

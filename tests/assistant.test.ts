@@ -27,7 +27,7 @@ describe("knowledge files", () => {
       "requirements", "support", "certificates", "refund", "faq", "contact", "benefits", "portal", "leadfinder",
     ]);
     const all = files.map((f) => `${f.summary}\n${f.body}`).join("\n");
-    for (const fact of ["PKR 20,000", "SAR 300", "USD 75", "one month", "two fixed weekdays", "every live class", "Muhammad Ejaz", "+92 322 720 4898", "mentorsvalley@gmail.com", "Claude Pro is never compulsory"]) {
+    for (const fact of ["PKR 20,000", "SAR 300", "USD 75", "one month", "Monday to Friday", "9:00 pm to 10:00 pm", "Group A", "Group B", "every live class", "Muhammad Ejaz", "+92 322 720 4898", "mentorsvalley@gmail.com", "Claude Pro is never compulsory"]) {
       expect(all).toContain(fact);
     }
     expect(faq.length).toBeGreaterThanOrEqual(10);
@@ -60,9 +60,9 @@ describe("questions in English, Roman Urdu and Urdu", () => {
     ["fees kitni hai", "USD 75"],
     ["course ki fees kya hai?", "SAR 300"],
     ["فیس کتنی ہے؟", "PKR 20,000"],
-    ["What are the class timings?", "two fixed weekdays"],
-    ["class kab hoti hai", "two fixed weekdays"],
-    ["کلاس کا وقت کیا ہے", "دو مقررہ دنوں"],
+    ["What are the class timings?", "9:00 pm to 10:00 pm Pakistan time"],
+    ["class kab hoti hai", "raat 9:00 se 10:00 baje"],
+    ["کلاس کا وقت کیا ہے", "رات 9:00 سے 10:00"],
     ["How long is the course?", "one month"],
     ["kitne din ka course hai", "one month"],
     ["Do I need a laptop?", "laptop"],
@@ -95,7 +95,7 @@ describe("questions in English, Roman Urdu and Urdu", () => {
     expect(detectLanguage("فیس کتنی ہے؟")).toBe("urdu");
 
     const roman = ask("class kab hoti hai");
-    expect(roman).toContain("har hafte two fixed weekdays");
+    expect(roman).toContain("phir doosre hafte se Monday se Wednesday");
     expect(roman).toContain("Mazeed maloomat: /programme");
     expect(ask("refund policy kya hai")).toContain("sirf pehli class se pehle");
     expect(ask("laptop zaroori hai kya?")).toContain("Laptop zaroori hai");
@@ -116,7 +116,7 @@ describe("questions in English, Roman Urdu and Urdu", () => {
   it("combines two topics when asked about both", () => {
     const r = ask("What is the fee and the class timing?");
     expect(r).toContain("PKR 20,000");
-    expect(r).toContain("two fixed weekdays");
+    expect(r).toContain("Monday to Friday");
   });
 
   it("explains honestly and offers Reception when information is unavailable", () => {

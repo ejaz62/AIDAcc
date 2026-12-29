@@ -1,12 +1,11 @@
 import type { PrismaClient } from "@/generated/prisma/client";
-import { OTHER_FAQ_ANSWERS, type PROGRAMME_FACTS } from "@/content/programme-facts";
+import { OTHER_FAQ_ANSWERS, PROGRAMME_SLUG, type PROGRAMME_FACTS } from "@/content/programme-facts";
 import { parseFaqPairs, saveSection, type KnowledgeFileSection } from "./knowledge";
 
-/** Facts from the 10-day format that must no longer appear on the website. */
+/** Facts from the 10-day format, and the earlier two-weekday schedule, that must no longer appear on the website. */
 export const OUTDATED_FACTS =
-  /\b(10|ten)[\s-]days?\b|15,?000|SAR 200|USD 55|US\$55|1st[\s–-]+10th|11th[\s–-]+20th|21st[\s–-]+30th|9:00[^.\n]{0,12}10:00|8 of the 10|at least 8 days|first day's class|bank or transfer charges|Claude Pro (subscription )?is required/i;
+  /\b(10|ten)[\s-]days?\b|15,?000|SAR 200|USD 55|US\$55|1st[\s–-]+10th|11th[\s–-]+20th|21st[\s–-]+30th|8 of the 10|at least 8 days|first day's class|bank or transfer charges|Claude Pro (subscription )?is required|two (fixed )?(week)?days\b|two classes (a|per|each|every) week|دو مقررہ دن/i;
 
-const PROGRAMME_SLUG = "ai-training-programme";
 const actor = { id: "knowledge-files", name: "Knowledge files", email: "knowledge files", role: "admin" };
 type Facts = typeof PROGRAMME_FACTS;
 

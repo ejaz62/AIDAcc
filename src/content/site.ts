@@ -127,7 +127,7 @@ export const approach = {
   placeholder: false,
   steps: [
     { title: "Contact Reception", body: "Call or message AIDA Reception on +92 322 720 4898 with any questions." },
-    { title: "Agree your batch", body: "Staff confirm the class days, times and start date with you." },
+    { title: "Agree your batch", body: "Choose online or Lahore classes. Staff confirm the start date and, for Lahore, your group and class time." },
     { title: "Pay the fee", body: "AIDA staff send you the payment details directly once your batch is agreed." },
     { title: "Get confirmed", body: "AIDA verifies your payment and then confirms your registration." },
   ],

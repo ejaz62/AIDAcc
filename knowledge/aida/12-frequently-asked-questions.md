@@ -14,10 +14,16 @@ Q: How much is the course fee?
 A: PKR 20,000, USD 75 or SAR 300. This covers the complete one-month programme and all three Claude preparation courses.
 
 Q: How long is the course?
-A: One month, with live classes on two fixed weekdays each week.
+A: One month. Online and physical classes follow different weekly schedules.
 
 Q: What are the class timings?
-A: Classes are on two fixed weekdays each week. The exact days, class times and next batch date have not been published yet. Please contact AIDA Reception to have them confirmed.
+A: Online classes on Zoom are 9:00 pm to 10:00 pm Pakistan time (PKT), extended when required: Monday to Friday in the first week, then Monday to Wednesday. Physical classes in Lahore are for Group A on Monday, Tuesday and Wednesday, or Group B on Thursday, Friday and Saturday, for about one hour or slightly longer. Their class time is arranged to suit students. AIDA Reception will confirm the next batch date.
+
+Q: What do online students do from Thursday to Sunday?
+A: After the first week, these are preparation and practice days. You review lessons, practise, and complete exercises and assignments.
+
+Q: What time are the physical classes?
+A: Physical class times are arranged to suit students. Possible afternoon, evening and late-evening slots include 2:00–3:00 pm and 3:30–4:30 pm. These are examples, not confirmed times.
 
 Q: Are classes online or in person?
 A: Both. You can join online on Zoom, or attend physical classes in Lahore. AIDA Reception will confirm the classroom address. One-to-one training is available on request.
