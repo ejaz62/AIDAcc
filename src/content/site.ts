@@ -68,7 +68,7 @@ export const footerNavigation = [
   { label: "Privacy notice", href: "/privacy" },
 ] as const;
 
-/** Staff sign-in, shown in the footer as a button in the style of the top menu. */
+/** Staff sign-in, shown in the footer in the top menu's style, without its border or bold text. */
 export const adminLink = { label: "Admin", href: "/admin/sign-in" } as const;
 
 export const registerCta = { label: "Register interest", href: "/register-interest" } as const;

@@ -24,7 +24,7 @@ export function SiteFooter() {
               </Link>
             ))}
             <span className="btn-press-wrap self-center justify-self-start">
-              <Link href={adminLink.href} rel="nofollow" className="btn-press">
+              <Link href={adminLink.href} rel="nofollow" className="btn-press btn-press--plain">
                 {adminLink.label}
               </Link>
             </span>

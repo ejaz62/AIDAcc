@@ -269,6 +269,7 @@
  *   .btn-press-wrap        wrapper (kept for layout; no decoration)
  *   .btn-press             outline button; [aria-current="page"] = current page
  *   .btn-press--portal     solid orange Student Portal button (navy icon)
+ *   .btn-press--plain      no border, normal weight (footer Admin button)
  *   .btn-press-wrap--block full-width version for the phone/tablet menu
  * ------------------------------------------------------------------------- */
 .btn-press-wrap {
@@ -321,6 +322,16 @@
 .btn-press:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 3px;
+}
+
+/* Footer Admin button: the menu button's colour, font and size without its border or bold text. */
+.btn-press--plain {
+  margin: -7px -13px; /* cancels the padding, so the text lines up with the footer links */
+  font-weight: 400;
+}
+.btn-press--plain,
+.btn-press--plain:hover {
+  box-shadow: none;
 }
 
 /* Student Portal: solid AIDA orange with a small 3D press; dark text for readability. */
