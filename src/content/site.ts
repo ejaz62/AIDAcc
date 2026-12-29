@@ -66,8 +66,10 @@ export const footerNavigation = [
   { label: "FAQs", href: "/faq" },
   { label: "Contact", href: "/contact" },
   { label: "Privacy notice", href: "/privacy" },
-  { label: "Staff login", href: "/admin/sign-in" },
 ] as const;
+
+/** Staff sign-in, shown in the footer as a button in the style of the top menu. */
+export const adminLink = { label: "Admin", href: "/admin/sign-in" } as const;
 
 export const registerCta = { label: "Register interest", href: "/register-interest" } as const;
 export const applyCta = { label: "Apply now", href: "/admission" } as const;

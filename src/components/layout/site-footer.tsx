@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { footerNavigation, site } from "@/content/site";
+import { adminLink, footerNavigation, site } from "@/content/site";
 import { Container } from "@/components/ui/primitives";
 import { Logo } from "@/components/ui/logo";
 import { landingPages } from "@/content/landing-pages";
@@ -18,12 +18,16 @@ export function SiteFooter() {
               <Link
                 key={item.href}
                 href={item.href}
-                rel={item.href.startsWith("/admin") ? "nofollow" : undefined}
                 className="transition-colors hover:text-white"
               >
                 {item.label}
               </Link>
             ))}
+            <span className="btn-press-wrap self-center justify-self-start">
+              <Link href={adminLink.href} rel="nofollow" className="btn-press">
+                {adminLink.label}
+              </Link>
+            </span>
           </nav>
         </div>
         <nav aria-label="Popular courses" className="mt-10 border-t border-white/10 pt-6">
