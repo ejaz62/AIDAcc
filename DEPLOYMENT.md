@@ -155,6 +155,10 @@ Activation codes are hashed with `BETTER_AUTH_SECRET`: changing that secret make
 
 - **Backups:** Supabase takes daily backups on paid plans; on the free plan, export regularly
   (*Database → Backups*) or upgrade before launch.
+- **Full backup:** `npm run supabase -- npm run db:backup` only reads the live database. It saves a private file in
+  `AIDA-Backups` next to the project and checks it by restoring it into a temporary database.
+- **Undo a policy update:** `npm run supabase -- npm run policies:publish -- --restore <policies-before-... file>` puts the
+  earlier text back and turns added FAQ questions into drafts. Then redeploy so the pages refresh.
 - **Daily job:** queues the staff daily summary, delivers queued emails and retries failed ones, then
   removes rate-limit records older than 30 days, sign-in attempt records older than 90 days, email
   records older than 30 days, and expired sessions. Run it manually with `npm run db:cleanup`.

@@ -11,3 +11,12 @@ export const PROGRAMME_FACTS = {
   entryRequirements: "A laptop is compulsory. Claude Pro is never compulsory. Students under 18 need the consent of a parent or guardian.",
   fees: "PKR 20,000, USD 75 or SAR 300 for the complete programme, including all three Claude preparation courses. Full refund only before the first class.",
 } as const;
+
+/** Answers to published questions that are not part of the FAQ knowledge file. */
+export const OTHER_FAQ_ANSWERS = [
+  {
+    question: "What is AIDA?",
+    answer:
+      "AIDA (Artificial Intelligence Digital Academy) teaches practical AI skills through beginner-friendly, hands-on learning. It offers one comprehensive programme, the AIDA AI Training Programme: one month of live classes, online on Zoom or in Lahore. See /about and /programme.",
+  },
+] as const;

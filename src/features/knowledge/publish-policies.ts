@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@/generated/prisma/client";
-import type { PROGRAMME_FACTS } from "@/content/programme-facts";
+import { OTHER_FAQ_ANSWERS, type PROGRAMME_FACTS } from "@/content/programme-facts";
 import { parseFaqPairs, saveSection, type KnowledgeFileSection } from "./knowledge";
 
 /** Facts from the 10-day format that must no longer appear on the website. */
@@ -25,7 +25,7 @@ export async function planPolicies(db: PrismaClient, files: KnowledgeFileSection
 
   const approved = parseFaqPairs(files.find((f) => f.key === "faq")?.body ?? "");
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-  const faqUpdates = approved.flatMap((p) => faqs.filter((f) => same(f.question, p.question) && f.answer !== p.answer).map((f) => ({ id: f.id, question: f.question, answer: p.answer })));
+  const faqUpdates = [...approved, ...OTHER_FAQ_ANSWERS].flatMap((p) => faqs.filter((f) => same(f.question, p.question) && f.answer !== p.answer).map((f) => ({ id: f.id, question: f.question, answer: p.answer })));
   const faqNew = approved.filter((p) => !faqs.some((f) => same(f.question, p.question)));
   const programmeChanged = !!programme && (Object.keys(facts) as (keyof Facts)[]).some((k) => programme[k] !== facts[k]);
 
@@ -39,10 +39,31 @@ export async function planPolicies(db: PrismaClient, files: KnowledgeFileSection
   return {
     sections, faqUpdates, faqNew, leftovers,
     programme: programmeChanged ? facts : null,
-    before: { sections: stored.filter((s) => changedKeys.has(s.key)), faqs: faqs.filter((f) => updated.has(f.id)), programme: programmeChanged ? programme : null },
+    before: { sections: stored.filter((s) => changedKeys.has(s.key)), faqs: faqs.filter((f) => updated.has(f.id)), programme: programmeChanged ? programme : null, newQuestions: faqNew.map((p) => p.question) },
   };
 }
 export type PolicyPlan = Awaited<ReturnType<typeof planPolicies>>;
+
+/** The text saved before publishing, as read back from the backup file. */
+export type PolicyBackup = {
+  sections: { key: string; title: string; summary: string; summaryRoman: string | null; summaryUrdu: string | null; body: string }[];
+  faqs: { id: string; answer: string }[];
+  programme: Record<keyof Facts, string | null> | null;
+  newQuestions: string[];
+};
+
+/** Puts the earlier text back. Nothing is deleted: questions added by the update become drafts. */
+export async function restorePolicies(db: PrismaClient, backup: PolicyBackup) {
+  for (const s of backup.sections) {
+    await saveSection(db, actor, s.key, { title: s.title, summary: s.summary, summaryRoman: s.summaryRoman ?? undefined, summaryUrdu: s.summaryUrdu ?? undefined, body: s.body, note: "Restored from policy backup" });
+  }
+  for (const f of backup.faqs) await db.faqEntry.updateMany({ where: { id: f.id }, data: { answer: f.answer } });
+  await db.faqEntry.updateMany({ where: { question: { in: backup.newQuestions } }, data: { status: "DRAFT" } });
+  if (backup.programme) {
+    const { title, summary, overview, audience, duration, studyFormat, entryRequirements, fees } = backup.programme;
+    await db.programme.update({ where: { slug: PROGRAMME_SLUG }, data: { title: title ?? undefined, summary, overview, audience, duration, studyFormat, entryRequirements, fees } });
+  }
+}
 
 /** Applies a plan. Safe to run again: a second plan is empty. */
 export async function applyPolicyPlan(db: PrismaClient, plan: PolicyPlan) {
