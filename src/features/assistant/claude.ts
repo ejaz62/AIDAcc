@@ -25,7 +25,7 @@ export interface AiReply {
 }
 
 export interface AiUsage {
-  model: AssistantModel;
+  model: string;
   ms: number;
   inputTokens: number;
   outputTokens: number;
@@ -39,21 +39,6 @@ export class AssistantUnavailableError extends Error {
     super(message);
     this.name = "AssistantUnavailableError";
   }
-}
-
-/** True when an Anthropic API key is configured (ANTHROPIC_API_KEY). */
-export function isAiConfigured(env: Env = process.env): boolean {
-  return Boolean(env.ANTHROPIC_API_KEY);
-}
-
-export type AiMode = "off" | "staff" | "on";
-/**
- * Who gets AI answers (ASSISTANT_AI). Off unless switched on deliberately, so adding a key alone
- * changes nothing. "staff": only people signed in to the admin panel, to try it on the live site.
- */
-export function aiMode(env: Env = process.env): AiMode {
-  if (!isAiConfigured(env)) return "off";
-  return env.ASSISTANT_AI === "on" || env.ASSISTANT_AI === "staff" ? env.ASSISTANT_AI : "off";
 }
 
 export function assistantModel(env: Env = process.env): AssistantModel {
@@ -72,7 +57,7 @@ const getClient = () => (client ??= new Anthropic({ timeout: 15_000, maxRetries:
 /** The visitor waits at most this long, retry included, before the approved answers take over. */
 const TOTAL_WAIT_MS = 20_000;
 
-const REPLY_SCHEMA = {
+export const REPLY_SCHEMA = {
   type: "object",
   properties: {
     reply: { type: "string", description: "The message shown to the visitor." },
@@ -84,6 +69,19 @@ const REPLY_SCHEMA = {
   required: ["reply", "handover"],
   additionalProperties: false,
 };
+
+/** Reads the model's answer, whichever service produced it. */
+export function parseReply(raw: string): AiReply {
+  let parsed: { reply?: unknown; handover?: unknown } | null;
+  try {
+    parsed = JSON.parse(raw) as typeof parsed;
+  } catch {
+    throw new AssistantUnavailableError("Unreadable response");
+  }
+  const text = typeof parsed?.reply === "string" ? parsed.reply.trim() : "";
+  if (!text) throw new AssistantUnavailableError("Empty response");
+  return { text, handover: ENQUIRY_CATEGORIES.find((c) => c.value === parsed?.handover)?.value ?? null };
+}
 
 export interface AiOptions {
   anthropic?: Anthropic;
@@ -133,15 +131,7 @@ export async function generateAiReply(knowledge: string, history: ChatTurn[], op
     // Only a finished answer is safe to parse: refusals and cut-off answers may not match the schema.
     if (response.stop_reason !== "end_turn") throw new AssistantUnavailableError(`Stopped: ${response.stop_reason}`);
     const raw = response.content.filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text").at(-1)?.text ?? "";
-    let parsed: { reply?: unknown; handover?: unknown };
-    try {
-      parsed = JSON.parse(raw) as typeof parsed;
-    } catch {
-      throw new AssistantUnavailableError("Unreadable response");
-    }
-    const text = typeof parsed?.reply === "string" ? parsed.reply.trim() : "";
-    if (!text) throw new AssistantUnavailableError("Empty response");
-    return { text, handover: ENQUIRY_CATEGORIES.find((c) => c.value === parsed.handover)?.value ?? null };
+    return parseReply(raw);
   } catch (err) {
     if (err instanceof AssistantUnavailableError) throw err;
     if (err instanceof Anthropic.AuthenticationError) throw new AssistantUnavailableError("Invalid API key");

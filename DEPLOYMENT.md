@@ -170,11 +170,14 @@ Activation codes are hashed with `BETTER_AUTH_SECRET`: changing that secret make
 
 The website uses the approved answers until every step here is done. Nothing changes for visitors before step 5.
 
-1. Create a key at https://platform.claude.com for this website only, and set a monthly spend limit there. Put it in
-   `.env.local` as `ANTHROPIC_API_KEY`. Never paste it into a chat, email or Git.
-2. Run `npm run assistant:eval -- --out <folder> --max-usd 2`. All checks must pass, and a person must read the replies.
-3. In Vercel → Settings → Environment Variables (Production), add `ANTHROPIC_API_KEY` as a sensitive value and
-   `ASSISTANT_AI` = `staff`, then redeploy.
+1. Create a free key at https://openrouter.ai/settings/keys and, as a second, at https://console.groq.com/keys. Neither
+   needs a card. Put them in `.env.local` as `OPENROUTER_API_KEY` and `GROQ_API_KEY`. Never paste a key into a chat,
+   email or Git. In Groq → Settings → Data Controls, switch on Zero Data Retention.
+2. Run `npm run assistant:eval -- --out <folder> --provider openrouter` (and `groq`). All checks must pass, and a person
+   must read the replies.
+3. In Vercel → Settings → Environment Variables (Production), add the keys as sensitive values,
+   `ASSISTANT_PROVIDER` = `openrouter,groq` and `ASSISTANT_AI` = `staff`, then redeploy. The privacy notice then names
+   the services used.
 4. Signed in to Admin, try Ask AIDA on the live site. **Admin → Assistant** shows which replies came from the AI, were
    withheld or failed.
 5. Set `ASSISTANT_AI` = `on` and redeploy.

@@ -1,9 +1,10 @@
 import { connection } from "next/server";
 import { getDb } from "@/lib/db";
 import { getClientIpHash } from "@/lib/request";
-import { buildKnowledge } from "@/features/assistant/knowledge";
+import { buildKnowledge, buildShortKnowledge } from "@/features/assistant/knowledge";
 import { getAdminUser } from "@/features/admin/session";
-import { aiMode, dailyAiLimit, generateAiReply } from "@/features/assistant/claude";
+import { aiMode, generateReply } from "@/features/assistant/ai";
+import { dailyAiLimit } from "@/features/assistant/claude";
 import { handleAssistantMessage } from "@/features/assistant/service";
 import { getKnowledgeSections, getPublishedFaq, getPublishedProgrammes, getSiteDetails } from "@/features/content/queries";
 
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
             knowledge,
             dailyLimit: dailyAiLimit(),
             generate: (history) =>
-              generateAiReply(knowledge, history, { onUsage: (u) => console.info("[assistant] AI usage", JSON.stringify(u)) }),
+              generateReply({ full: knowledge, short: buildShortKnowledge(sections) }, history, { onUsage: (u) => console.info("[assistant] AI usage", JSON.stringify(u)) }),
           }
         : null,
     });

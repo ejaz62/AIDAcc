@@ -1,3 +1,4 @@
+import { aiCompanies } from "@/features/assistant/ai";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
 import { Container, DemoBadge } from "@/components/ui/primitives";
@@ -62,7 +63,7 @@ const sections: Array<{ heading: string; body: React.ReactNode }> = [
         <p>
           If you use the Ask AIDA assistant, the questions you type and the answers given are stored for 30 days so staff can
           improve the information on this website, together with a salted hash of your IP address for abuse prevention. When AI
-          answers are enabled, your questions are sent to our AI provider, Anthropic, to generate a reply. Please do not enter
+          answers are enabled, your questions are sent to an outside AI service{aiCompanies() && ` (${aiCompanies()})`} to generate a reply, with email addresses and long numbers removed. Please do not enter
           personal information in the chat.
         </p>
         <p>

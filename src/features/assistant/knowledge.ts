@@ -9,7 +9,7 @@ export interface KnowledgeSources {
   programmes: PublicProgramme[];
   site: SiteContent;
   faq: PublicFaq[];
-  sections?: Array<Pick<PublicKnowledgeSection, "key" | "title" | "body" | "page">>;
+  sections?: Array<Pick<PublicKnowledgeSection, "key" | "title" | "body" | "page"> & { summary?: string }>;
 }
 
 const NOT_PUBLISHED = "(not published yet)";
@@ -73,6 +73,17 @@ export function buildKnowledge({ programmes, site: details, faq, sections = [] }
   for (const f of faq) parts.push(`Q: ${f.question}\nA: ${f.answer}`);
 
   return parts.join("\n\n");
+}
+
+/**
+ * The essentials, about half the size: every approved answer, and each other section's summary. For AI
+ * services whose free allowance is too small for the whole knowledge base.
+ */
+export function buildShortKnowledge(sections: NonNullable<KnowledgeSources["sections"]>): string {
+  return sections
+    .filter((s) => s.key !== "faq")
+    .map((s) => (ANSWER_SECTION.test(s.key) ? `## ${s.title}\n${answersForModel(s.body)}` : `## ${s.title} (${s.page})\n${s.summary ?? ""}`))
+    .join("\n\n");
 }
 
 export const ASSISTANT_INSTRUCTIONS = `You are Aira, the AI Employee of ${site.fullName} (AIDA), an academy in Lahore, Pakistan. You talk with visitors and students in the "Ask AIDA" chat on AIDA's website. If asked, say honestly that you are an AI assistant.

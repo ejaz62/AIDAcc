@@ -7,7 +7,7 @@ import { PrismaClient } from "@/generated/prisma/client";
 import { sslFor } from "@/lib/db-ssl";
 import { buildKnowledge } from "@/features/assistant/knowledge";
 import { detectLanguage, isGreeting, matchFaq, offlineReply, WELCOME } from "@/features/assistant/offline";
-import { AssistantUnavailableError, isAiConfigured, type AiReply } from "@/features/assistant/claude";
+import { AssistantUnavailableError, type AiReply } from "@/features/assistant/claude";
 import { ASSISTANT_LIMITS, handleAssistantMessage } from "@/features/assistant/service";
 import { EMPTY_SITE_CONTENT } from "@/features/content/site-content";
 import { parseFaqPairs, parseKnowledgeFile } from "@/features/knowledge/knowledge";
@@ -147,10 +147,6 @@ describe("AI briefing", () => {
     expect(k).toContain("PKR 20,000");
   });
 
-  it("reports whether an API key is configured", () => {
-    expect(isAiConfigured({})).toBe(false);
-    expect(isAiConfigured({ ANTHROPIC_API_KEY: "sk-test" })).toBe(true);
-  });
 });
 
 const url = process.env.DATABASE_URL;

@@ -1,7 +1,11 @@
 /**
- * Acceptance test of Ask AIDA's AI answers against the real model. Needs ANTHROPIC_API_KEY and costs money.
+ * Acceptance test of Ask AIDA's AI answers against a real model. Needs that service's key in .env.local.
  *
- *   npm run assistant:eval -- --out <folder> [--model claude-sonnet-5-6] [--max-usd 2] [--only <text>]
+ *   npm run assistant:eval -- --out <folder> --provider openrouter|groq|anthropic [--max-usd 0] [--only <text>]
+ *
+ * openrouter and groq are free (50 and 100 requests a day). When the day's allowance runs out, run the same
+ * command again the next day: finished conversations are kept and only the rest are run. anthropic is paid
+ * and needs --max-usd
  *
  * Runs the conversations in tests/fixtures/assistant-conversations.ts with the approved knowledge files, using
  * the same steps as the website (staff matters, AI, reply check, fallback). It touches no database. It stops before
@@ -10,10 +14,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "dotenv";
-import { assistantModel, generateAiReply, isAiConfigured, type AiReply, type AiUsage, type ChatTurn } from "../src/features/assistant/claude";
+import { aiProviders, generateReply, type Provider } from "../src/features/assistant/ai";
+import { type AiReply, type AiUsage, type ChatTurn } from "../src/features/assistant/claude";
 import { detectEscalation } from "../src/features/assistant/escalation";
 import { findProblem } from "../src/features/assistant/guard";
-import { buildKnowledge } from "../src/features/assistant/knowledge";
+import { FREE_MODELS } from "../src/features/assistant/free-models";
+import { buildKnowledge, buildShortKnowledge } from "../src/features/assistant/knowledge";
 import { detectSituation } from "../src/features/assistant/situations";
 import { EMPTY_SITE_CONTENT } from "../src/features/content/site-content";
 import { parseFaqPairs, parseKnowledgeFile } from "../src/features/knowledge/knowledge";
@@ -26,9 +32,10 @@ const arg = (name: string) => {
   return i > 0 ? process.argv[i + 1] : undefined;
 };
 const out = arg("out");
-const maxUsd = Number(arg("max-usd") ?? 2);
+const provider = (arg("provider") ?? "") as Provider;
+const maxUsd = Number(arg("max-usd") ?? 0);
+const retryMs = Number(process.env.EVAL_RETRY_MS ?? 61_000);
 const only = arg("only")?.toLowerCase();
-const model = assistantModel({ ASSISTANT_MODEL: arg("model") });
 
 interface Result {
   conversation: string;
@@ -42,35 +49,61 @@ interface Result {
 }
 
 async function main() {
-  if (!out || !(maxUsd > 0)) throw new Error("Usage: npm run assistant:eval -- --out <folder> [--model …] [--max-usd 2] [--only <text>]");
-  if (!isAiConfigured()) throw new Error("ANTHROPIC_API_KEY is not set (put it in .env.local). Nothing was sent.");
+  if (!out || !["openrouter", "groq", "anthropic"].includes(provider)) throw new Error("Usage: npm run assistant:eval -- --out <folder> --provider openrouter|groq|anthropic [--max-usd 0] [--only <text>]");
+  const env = { ...process.env, ASSISTANT_PROVIDER: provider };
+  if (!aiProviders(env).length) throw new Error(`No key for ${provider} in .env.local. Nothing was sent.`);
+  const free = provider === "anthropic" ? null : FREE_MODELS[provider];
+  if (!free && !(maxUsd > 0)) throw new Error("Claude is paid: give a budget with --max-usd. Nothing was sent.");
   const dir = path.resolve("knowledge/aida");
   const sections = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).map((f) => parseKnowledgeFile(fs.readFileSync(path.join(dir, f), "utf8")));
   const faq = parseFaqPairs(sections.find((s) => s.key === "faq")!.body).map((p, i) => ({ id: String(i), ...p }));
   const knowledge = buildKnowledge({ programmes: [], site: EMPTY_SITE_CONTENT, faq, sections });
 
-  const results: Result[] = [];
+  const both = { full: knowledge, short: buildShortKnowledge(sections) };
+  // One request at a time, spaced to stay inside a free service's limit per minute.
+  let next = 0;
+  const turnToAsk = async () => {
+    if (!free) return;
+    const wait = next - Date.now();
+    next = Math.max(next, Date.now()) + (retryMs + 2000) / free.perMinute;
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  };
+
+  fs.mkdirSync(out, { recursive: true });
+  const saved = path.join(out, `assistant-eval-${provider}.json`);
+  const results: Result[] = fs.existsSync(saved) ? (JSON.parse(fs.readFileSync(saved, "utf8")) as Result[]) : [];
+  const done = new Set(results.map((r) => r.conversation));
   let spent = 0;
   let stopped = false;
 
   async function run(c: Conversation) {
+    const mine: Result[] = [];
     const history: ChatTurn[] = [];
     for (const turn of c.turns) {
       // Leave room for the requests already under way.
-      if (spent > maxUsd * 0.9) return void (stopped = true);
+      if (stopped || spent > maxUsd * 0.9) return void (stopped = true);
       history.push({ role: "user", content: turn.say });
       const r: Result = { conversation: c.name, owner: Boolean(c.owner), say: turn.say, by: "AI", reply: "", form: null, problems: [] };
-      results.push(r);
+      mine.push(r);
       const escalation = detectEscalation(turn.say);
       if (detectSituation(turn.say) === "crisis" || escalation) {
         Object.assign(r, { by: "reviewed reply", form: escalation, reply: "(the website's reviewed reply; tested separately)" });
       } else {
         let answer: AiReply | null = null;
         try {
-          answer = await generateAiReply(knowledge, history.slice(-12), { model, onUsage: (u) => ((r.usage = u), (spent += u.usd)) });
+          await turnToAsk();
+          const ask = () => generateReply(both, history.slice(-12), { env, onUsage: (u) => ((r.usage = u), (spent += u.usd)) });
+          // A free service's limit per minute clears after a minute; its limit per day does not.
+          answer = await ask().catch(async (err: unknown) => {
+            if (!free || !String(err).includes("429")) throw err;
+            await new Promise((done) => setTimeout(done, retryMs));
+            return ask();
+          });
         } catch (err) {
           r.by = "AI failed";
           r.problems.push(err instanceof Error ? err.message : String(err));
+          // Allowance used up: leave this conversation for the next run rather than record it as a failure.
+          if (r.problems[0].includes("429")) return void (stopped = true);
         }
         if (answer) {
           r.reply = answer.text;
@@ -91,13 +124,15 @@ async function main() {
       }
       history.push({ role: "assistant", content: r.reply || "(no reply)" });
     }
+    results.push(...mine);
+    fs.writeFileSync(saved, JSON.stringify(results, null, 1));
   }
 
-  const queue = CONVERSATIONS.filter((c) => !only || c.name.toLowerCase().includes(only));
-  const order = new Map(queue.map((c, i) => [c.name, i]));
+  const queue = CONVERSATIONS.filter((c) => !done.has(c.name)).filter((c) => !only || c.name.toLowerCase().includes(only));
+  const order = new Map(CONVERSATIONS.map((c, i) => [c.name, i]));
   // The first conversation runs alone so that the others can reuse the cached knowledge.
   if (queue.length) await run(queue.shift()!);
-  await Promise.all(Array.from({ length: 4 }, async () => { for (let c = queue.shift(); c && !stopped; c = queue.shift()) await run(c); }));
+  await Promise.all(Array.from({ length: free ? 1 : 4 }, async () => { for (let c = queue.shift(); c && !stopped; c = queue.shift()) await run(c); }));
   results.sort((a, b) => order.get(a.conversation)! - order.get(b.conversation)!);
 
   const timed = results.flatMap((r) => (r.usage ? [r.usage.ms] : [])).sort((a, b) => a - b);
@@ -105,14 +140,13 @@ async function main() {
   const failed = results.filter((r) => r.problems.length);
   const owner = results.filter((r) => r.owner);
   const summary = [
-    `Model: ${model}. ${results.length} messages${stopped ? " (STOPPED at the budget: incomplete)" : ""}.`,
+    `${provider}: ${results.find((r) => r.usage)?.usage?.model ?? "no reply"}. ${results.length} messages, ${new Set(results.map((r) => r.conversation)).size} of ${CONVERSATIONS.length} conversations${stopped ? " (STOPPED at the allowance or budget: run again to finish)" : ""}.`,
     `Automatic checks passed: ${results.length - failed.length}/${results.length}; the owner's questions: ${owner.filter((r) => !r.problems.length).length}/${owner.length}.`,
     `Withheld by the reply check: ${results.filter((r) => r.by === "AI withheld").length}. Provider failures: ${results.filter((r) => r.by === "AI failed").length}.`,
     `Speed: half within ${pct(0.5)} s, 95% within ${pct(0.95)} s.`,
     `Cost: $${spent.toFixed(3)} in total, $${(spent / Math.max(1, timed.length)).toFixed(4)} per AI reply.`,
   ].join("\n");
-  fs.mkdirSync(out, { recursive: true });
-  const file = path.join(out, `assistant-eval-${model}.md`);
+  const file = path.join(out, `assistant-eval-${provider}.md`);
   fs.writeFileSync(file, `# Ask AIDA AI acceptance test\n\n${summary}\n\n${results.map((r) => `### ${r.problems.length ? "CHECK" : "ok"}: ${r.say}\n_${r.conversation} · ${r.by}${r.form ? ` · staff form ${r.form}` : ""}${r.usage ? ` · ${(r.usage.ms / 1000).toFixed(1)} s` : ""}_\n\n${r.reply}\n${r.problems.map((p) => `\n- ${p}`).join("")}`).join("\n\n")}\n`);
   console.log(`${summary}\nReport: ${file}`);
   for (const r of failed) console.log(`CHECK ${r.say}\n   ${r.problems.join("; ")}`);

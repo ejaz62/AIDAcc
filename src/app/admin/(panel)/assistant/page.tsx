@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { AlertTriangle, CheckCircle2, MessageCircle } from "lucide-react";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { aiMode, assistantModel, dailyAiLimit, isAiConfigured } from "@/features/assistant/claude";
+import { aiMode, aiProviders, describeAi } from "@/features/assistant/ai";
+import { dailyAiLimit } from "@/features/assistant/claude";
 import { getAssistantStats } from "@/features/assistant/stats";
 import { requireAdmin } from "@/features/admin/session";
 import { AdminPageHeader, formatDateTime, LoadingPanel, Pagination, Panel } from "@/features/admin/ui";
@@ -53,8 +54,7 @@ async function Conversations({ searchParams }: { searchParams: SearchParams }) {
           <p className="flex gap-2 text-sm text-emerald-800">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
-              AI answers are on for {mode === "on" ? <strong>all visitors</strong> : <strong>signed-in staff only</strong>} (Claude,{" "}
-              <code>{assistantModel()}</code>). Every AI reply is checked before it is shown. {aiToday} of {dailyAiLimit()} AI replies used in the
+              AI answers are on for {mode === "on" ? <strong>all visitors</strong> : <strong>signed-in staff only</strong>} (<code>{describeAi()}</code>). Every AI reply is checked before it is shown. {aiToday} of {dailyAiLimit()} AI replies used in the
               last 24 hours; after that, approved answers are used.
             </span>
           </p>
@@ -63,7 +63,7 @@ async function Conversations({ searchParams }: { searchParams: SearchParams }) {
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
             <p>
               <strong>Approved answers only.</strong> The assistant answers from the knowledge base and published FAQ.{" "}
-              {isAiConfigured() ? "An AI key is set, but AI answers are switched off" : "No AI key is configured"} (see DEPLOYMENT.md).
+              {aiProviders().length ? "An AI key is set, but AI answers are switched off" : "No AI key is configured"} (see DEPLOYMENT.md).
             </p>
           </div>
         )}

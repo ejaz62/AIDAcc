@@ -3,9 +3,10 @@ import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
 import { approvedAnswers } from "@/features/assistant/answers";
-import { aiMode, assistantModel, AssistantUnavailableError, dailyAiLimit, DEFAULT_MODEL, generateAiReply, type AiUsage } from "@/features/assistant/claude";
+import { aiCompanies, aiMode, aiProviders, generateReply } from "@/features/assistant/ai";
+import { assistantModel, AssistantUnavailableError, dailyAiLimit, DEFAULT_MODEL, generateAiReply, type AiUsage } from "@/features/assistant/claude";
 import { findProblem } from "@/features/assistant/guard";
-import { buildKnowledge } from "@/features/assistant/knowledge";
+import { ASSISTANT_INSTRUCTIONS, buildKnowledge, buildShortKnowledge } from "@/features/assistant/knowledge";
 import { withoutPersonalDetails } from "@/features/assistant/privacy";
 import { EMPTY_SITE_CONTENT } from "@/features/content/site-content";
 import { parseFaqPairs, parseKnowledgeFile } from "@/features/knowledge/knowledge";
@@ -113,13 +114,21 @@ describe("personal details", () => {
 
 describe("switches", () => {
   it("AI answers stay off until deliberately switched on, even with a key", () => {
-    const key = { ANTHROPIC_API_KEY: "test" };
+    const key = { OPENROUTER_API_KEY: "test", ASSISTANT_PROVIDER: "openrouter" };
     expect(aiMode({})).toBe("off");
     expect(aiMode({ ASSISTANT_AI: "on" })).toBe("off");
     expect(aiMode(key)).toBe("off");
     expect(aiMode({ ...key, ASSISTANT_AI: "yes" })).toBe("off");
     expect(aiMode({ ...key, ASSISTANT_AI: "staff" })).toBe("staff");
     expect(aiMode({ ...key, ASSISTANT_AI: "on" })).toBe("on");
+  });
+  it("uses only the services named, in order, and never the paid one just because a key exists", () => {
+    const keys = { OPENROUTER_API_KEY: "a", GROQ_API_KEY: "b", ANTHROPIC_API_KEY: "c" };
+    expect(aiProviders({ ...keys, ASSISTANT_AI: "on" })).toEqual([]);
+    expect(aiMode({ ...keys, ASSISTANT_AI: "on" })).toBe("off");
+    expect(aiProviders({ ...keys, ASSISTANT_PROVIDER: "Groq, openrouter, groq, constructor" })).toEqual(["groq", "openrouter"]);
+    expect(aiProviders({ GROQ_API_KEY: "b", ASSISTANT_PROVIDER: "openrouter,groq" })).toEqual(["groq"]);
+    expect(aiCompanies({ ...keys, ASSISTANT_PROVIDER: "openrouter,groq" })).toBe("OpenRouter (model host Decart) or Groq");
   });
   it("unknown settings fall back to safe ones", () => {
     expect(assistantModel({ ASSISTANT_MODEL: "constructor" })).toBe(DEFAULT_MODEL);
@@ -174,5 +183,55 @@ describe("talking to the provider", () => {
     const error = await generateAiReply(knowledge, history, { anthropic: client(respond).anthropic }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(AssistantUnavailableError);
     expect((error as Error).message).not.toContain("secret");
+  });
+});
+
+describe("free AI services", () => {
+  const env = { OPENROUTER_API_KEY: "or-key", GROQ_API_KEY: "gq-key", ASSISTANT_PROVIDER: "openrouter,groq" };
+  const both = { full: knowledge, short: buildShortKnowledge(sections) };
+  const history = [{ role: "user" as const, content: "I'm at a@b.com. Fee?" }];
+  const good = (reply = "Hello") => new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ reply, handover: "OTHER" }) } }], usage: { prompt_tokens: 9000, completion_tokens: 50, prompt_tokens_details: { cached_tokens: 8000 } } }));
+  const calls = (...answers: Array<() => Response | Promise<Response>>) => {
+    const f = vi.fn(async (_url: unknown, _init?: RequestInit) => (answers.shift() ?? good)());
+    return { f, fetch: f as unknown as typeof globalThis.fetch, body: (i: number) => JSON.parse(String(f.mock.calls[i][1]?.body)) as Record<string, unknown> & { messages: Array<{ content: string }> } };
+  };
+
+  it("OpenRouter: asks only for a free model that keeps nothing, and hides personal details", async () => {
+    const c = calls(() => good());
+    const seen: AiUsage[] = [];
+    expect(await generateReply(both, history, { env, fetch: c.fetch, onUsage: (u) => seen.push(u) })).toEqual({ text: "Hello", handover: "OTHER" });
+    expect(String(c.f.mock.calls[0][0])).toBe("https://openrouter.ai/api/v1/chat/completions");
+    const body = c.body(0);
+    expect(body.model).toMatch(/:free$/);
+    expect(body.provider).toMatchObject({ zdr: true, data_collection: "deny", max_price: { prompt: 0, completion: 0 } });
+    expect(body.messages.at(-1)!.content).toBe("I'm at [email]. Fee?");
+    expect(seen[0]).toMatchObject({ usd: 0, inputTokens: 1000, cacheReadTokens: 8000 });
+  });
+
+  it.each([
+    ["its allowance is used up", () => new Response("I'm at a@b.com", { status: 429 })],
+    ["it is down", () => new Response("", { status: 503 })],
+    ["it cannot be reached", () => Promise.reject(new TypeError("fetch failed"))],
+    ["its answer is cut off", () => new Response(JSON.stringify({ choices: [{ finish_reason: "length", message: { content: '{"reply":"The' } }] }))],
+    ["its answer is empty", () => new Response("{}")],
+    ["its answer is not JSON", () => new Response("<html>")],
+  ])("Groq takes over from OpenRouter when %s, with the shorter knowledge", async (_name, fail) => {
+    const c = calls(fail, () => good("From Groq"));
+    expect((await generateReply(both, history, { env, fetch: c.fetch })).text).toBe("From Groq");
+    expect(String(c.f.mock.calls[1][0])).toContain("api.groq.com");
+    expect(c.body(1).messages[0].content).toContain(both.short);
+  });
+
+  it("when both fail, the approved answers take over and nothing private is reported", async () => {
+    const down = () => new Response("a@b.com or-key", { status: 429 });
+    const error = await generateReply(both, history, { env, fetch: calls(down, down).fetch }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AssistantUnavailableError);
+    expect((error as Error).message).toBe("openrouter: Free allowance used up (429); groq: Free allowance used up (429)");
+  });
+
+  it("the shorter knowledge has every approved answer and fits Groq's allowance per minute", () => {
+    for (const [name, a] of approvedAnswers(sections)) expect(both.short, name).toContain(a.text.en);
+    // About 4 characters a token; 8,000 tokens a minute must also hold the chat and the reply.
+    expect((ASSISTANT_INSTRUCTIONS.length + both.short.length) / 4).toBeLessThan(6500);
   });
 });
