@@ -9,7 +9,7 @@ import {
   announcementSchema,
   batchSchema,
   checkUpload,
-  createStarterStructure,
+  createApprovedModules,
   lessonSchema,
   materialSchema,
   moduleSchema,
@@ -100,6 +100,6 @@ export async function removeItemAction(programmeId: string, type: RemovableType,
   return run([programmeId, id], (actor) => removeItem(getDb(), actor, programmeId, type, id));
 }
 
-export async function createStarterStructureAction(programmeId: string): Promise<SaveState> {
-  return run([programmeId], (actor) => createStarterStructure(getDb(), actor, programmeId));
+export async function createApprovedModulesAction(programmeId: string): Promise<SaveState> {
+  return run([programmeId], (actor) => createApprovedModules(getDb(), actor, programmeId));
 }

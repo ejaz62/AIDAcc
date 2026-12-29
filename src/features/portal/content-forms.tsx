@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { describedBy, Field, inputClasses } from "@/components/ui/form";
 import { cn } from "@/lib/cn";
 import {
-  createStarterStructureAction,
+  createApprovedModulesAction,
   moveItemAction,
   removeItemAction,
   saveAnnouncementAction,
@@ -209,13 +209,13 @@ export function ContentItem({
   );
 }
 
-export function StarterStructureButton({ programmeId }: { programmeId: string }) {
+export function ApprovedModulesButton({ programmeId }: { programmeId: string }) {
   const { pending, state, run } = useServerAction();
   return (
     <div>
-      <Button type="button" disabled={pending} onClick={() => run(() => createStarterStructureAction(programmeId))} className="h-auto min-h-11 py-2 whitespace-normal">
+      <Button type="button" disabled={pending} onClick={() => run(() => createApprovedModulesAction(programmeId))} className="h-auto min-h-11 py-2 whitespace-normal">
         {pending ? <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden /> : <Plus className="size-4 shrink-0" aria-hidden />}
-        Create the 10 course modules with placeholders
+        Add the 10 approved modules
       </Button>
       {state.error && <p role="alert" className="mt-2 text-sm font-medium text-red-600">{state.error}</p>}
     </div>

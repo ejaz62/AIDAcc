@@ -4,13 +4,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, ExternalLink, Eye } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
-import { isPlaceholder } from "@/content/course-structure";
 import { getDb } from "@/lib/db";
 import { requireAdmin } from "@/features/admin/session";
 import { formatDate, formatDateTime, LoadingPanel, Panel } from "@/features/admin/ui";
 import { idSchema } from "@/features/portal/admin";
 import { ALLOWED_EXTENSIONS, batchDates, formatBytes, getEditableContent, materialReady, type EditableContent } from "@/features/portal/content";
-import { AddPanel, AnnouncementForm, BatchForm, ContentItem, LessonForm, MaterialForm, ModuleForm, StarterStructureButton } from "@/features/portal/content-forms";
+import { AddPanel, AnnouncementForm, BatchForm, ContentItem, LessonForm, MaterialForm, ModuleForm, ApprovedModulesButton } from "@/features/portal/content-forms";
 import { CATEGORY_LABELS } from "@/features/portal/content-types";
 
 export const metadata: Metadata = { title: "Course content" };
@@ -108,9 +107,9 @@ async function Learning({ params }: { params: Promise<{ id: string }> }) {
             {modules.length === 0 && (
               <div className="mb-5 rounded-(--radius-control) border border-dashed border-ink-300 p-5">
                 <p className="mb-4 text-sm text-ink-700">
-                  Start with the confirmed curriculum: 7 modules and 3 Claude course preparation modules, each with one empty lesson and places for notes, a download, project files, a template and an exercise. All of it starts hidden.
+                  Start with the approved course structure: 7 modules and 3 Claude course preparation modules. Then add your own lessons and materials to each.
                 </p>
-                <StarterStructureButton programmeId={id} />
+                <ApprovedModulesButton programmeId={id} />
               </div>
             )}
             <div className="space-y-4">
@@ -141,7 +140,7 @@ async function Learning({ params }: { params: Promise<{ id: string }> }) {
                         first={j === 0}
                         last={j === mod.lessons.length - 1}
                         className="rounded-(--radius-control) border border-border bg-surface p-3 sm:p-4"
-                        meta={`${isPlaceholder(l.title) ? "Placeholder. " : ""}${l.body ? "Lesson text added" : "No lesson text yet"}, ${l.materials.length} ${l.materials.length === 1 ? "item" : "items"}`}
+                        meta={`${l.body ? "Lesson text added" : "No lesson text yet"}, ${l.materials.length} ${l.materials.length === 1 ? "item" : "items"}`}
                         form={<LessonForm programmeId={id} modules={moduleOptions} moduleId={mod.id} item={{ id: l.id, title: l.title, summary: l.summary, body: l.body }} />}
                       >
                         <MaterialItems programmeId={id} items={l.materials} places={places} hiddenBy={!mod.published ? "module" : !l.published ? "lesson" : undefined} />

@@ -9,7 +9,7 @@ import {
   batchDates,
   batchSchema,
   checkUpload,
-  createStarterStructure,
+  createApprovedModules,
   findVisibleMaterial,
   getCourseContent,
   getEditableContent,
@@ -34,7 +34,7 @@ describe("course content validation (no database)", () => {
   it("accepts only https links without sign-in details in them", () => {
     const url = (v: string) => materialSchema.safeParse({ title: "x", category: "LINK", source: "LINK", url: v }).success;
     expect(url("https://youtu.be/abc")).toBe(true);
-    expect(url("")).toBe(true); // a placeholder
+    expect(url("")).toBe(true); // to be completed later
     for (const bad of ["http://example.com", "javascript:alert(1)", "data:text/html,x", "https://user:pw@example.com", "example.com"]) expect(url(bad)).toBe(false);
   });
 
@@ -109,27 +109,19 @@ describe.skipIf(!url)("course content (PostgreSQL)", () => {
     await db.$disconnect();
   });
 
-  it("creates the confirmed modules with empty placeholders, all hidden, only once", async () => {
-    await ok(createStarterStructure(db, staff, course));
-    const content = await edit();
+  it("adds only the approved modules, visible to students, with no invented lessons or items, once", async () => {
+    await ok(createApprovedModules(db, staff, course));
+    const content = await getCourseContent(db, course);
     expect(content.modules.map((m) => m.title)).toEqual([...COURSE_MODULES]);
-    expect(content.totals).toEqual({ items: 50, ready: 0 });
-    for (const m of content.modules) {
-      expect(m.published).toBe(false);
-      expect(m.lessons).toHaveLength(1);
-      expect(m.lessons[0].title).toMatch(/^\[Placeholder\]/);
-      expect(m.lessons[0].materials.map((x) => x.category)).toEqual(["NOTES", "DOWNLOAD", "PROJECT_FILE", "TEMPLATE", "EXERCISE"]);
-    }
-    expect((await getCourseContent(db, course)).modules).toEqual([]); // students see none of it
-    expect(await createStarterStructure(db, staff, course)).toMatchObject({ ok: false });
+    expect(content.modules.every((m) => m.published && m.lessons.length === 0 && m.materials.length === 0)).toBe(true);
+    expect(content.looseMaterials).toEqual([]);
+    expect(await createApprovedModules(db, staff, course)).toMatchObject({ ok: false });
+    expect(await db.courseModule.count({ where: { programmeId: course } })).toBe(COURSE_MODULES.length);
   });
 
-  it("refuses to show placeholders or empty items to students", async () => {
-    await ok(createStarterStructure(db, staff, course));
-    const lesson = (await edit()).modules[0].lessons[0];
-    expect(await setPublished(db, staff, course, "lesson", lesson.id, true)).toMatchObject({ ok: false });
-    const item = lesson.materials[0];
-    await ok(saveMaterial(db, staff, course, item.id, material({ title: "Real notes", source: "FILE", place: `lesson:${lesson.id}` }), null));
+  it("refuses to show empty items to students", async () => {
+    await ok(saveMaterial(db, staff, course, null, material({ source: "FILE" }), null));
+    const item = (await edit()).looseMaterials[0];
     expect(await setPublished(db, staff, course, "material", item.id, true)).toMatchObject({ ok: false, error: expect.stringContaining("Add the content first") });
   });
 

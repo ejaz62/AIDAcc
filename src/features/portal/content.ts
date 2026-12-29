@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
-import { COURSE_MODULES, isPlaceholder, PLACEHOLDER_ITEMS, PLACEHOLDER_LESSON } from "@/content/course-structure";
+import { COURSE_MODULES } from "@/content/course-structure";
 import { AUDIT_ACTIONS, writeAudit } from "@/features/admin/audit";
 import type { AdminUser } from "@/features/admin/authorize";
 import { MATERIAL_CATEGORIES, MATERIAL_SOURCES, MAX_FILE_BYTES, type ContentType, type RemovableType } from "./content-types";
@@ -36,7 +36,7 @@ const materialSelect = {
 
 type MaterialRow = Prisma.CourseMaterialGetPayload<{ select: typeof materialSelect }>;
 
-/** Whether an item has real content, as opposed to being an empty placeholder. */
+/** Whether an item has real content, as opposed to being saved without content. */
 export const materialReady = (m: Pick<MaterialRow, "kind" | "url" | "body" | "fileName">) =>
   Boolean(m.kind === "FILE" ? m.fileName : m.kind === "TEXT" ? m.body?.trim() : m.url);
 
@@ -303,7 +303,7 @@ export function saveLesson(db: PrismaClient, actor: Actor, programmeId: string, 
   });
 }
 
-/** Adds or edits an item. Without content it is saved as a hidden placeholder; an existing file is kept unless replaced. */
+/** Adds or edits an item. Without content it is saved hidden, to be completed later; an existing file is kept unless replaced. */
 export function saveMaterial(db: PrismaClient, actor: Actor, programmeId: string, id: string | null, input: z.output<typeof materialSchema>, upload: Upload | null) {
   return change(db, actor, programmeId, id ? "material_updated" : "material_added", async (tx) => {
     const place = await findPlace(tx, programmeId, input.place);
@@ -322,7 +322,6 @@ export function saveMaterial(db: PrismaClient, actor: Actor, programmeId: string
     if (current?.published && !materialReady({ ...content, fileName: keepFile ? current.fileName : (content.fileName ?? null) })) {
       return fail("Students can see this item, so it can't be left empty. Add its content, or hide it first.");
     }
-    if (current?.published && isPlaceholder(title)) return fail("Students can see this item, so its title can't be a placeholder.", "title");
 
     const data = { title, category, description, ...place, ...content };
     const moved = !current || !samePlace(current, place) ? { sortOrder: await nextMaterial(tx, programmeId, place) } : {};
@@ -337,7 +336,7 @@ export function saveMaterial(db: PrismaClient, actor: Actor, programmeId: string
   });
 }
 
-/** Shows an item to students, or hides it. Placeholders and empty items can't be shown. */
+/** Shows an item to students, or hides it. Empty items can't be shown. */
 export function setPublished(db: PrismaClient, actor: Actor, programmeId: string, type: ContentType, id: string, published: boolean) {
   return change(db, actor, programmeId, `${type}_${published ? "shown" : "hidden"}`, async (tx) => {
     const where = { id, programmeId };
@@ -349,7 +348,6 @@ export function setPublished(db: PrismaClient, actor: Actor, programmeId: string
           ? await tx.courseLesson.findFirst({ where, select: { title: true } })
           : material;
     if (!row) return GONE;
-    if (published && isPlaceholder(row.title)) return fail("This is still a placeholder. Give it a real title first.");
     if (published && material && !materialReady(material)) return fail("Add the content first. An empty item can't be shown to students.");
     const data = { published };
     if (type === "module") await tx.courseModule.update({ where: { id }, data });
@@ -431,15 +429,11 @@ export function saveBatch(db: PrismaClient, actor: Actor, programmeId: string, i
   });
 }
 
-/** Creates the confirmed modules with empty, labelled placeholders. Everything starts hidden. Only for an empty course. */
-export function createStarterStructure(db: PrismaClient, actor: Actor, programmeId: string) {
-  return change(db, actor, programmeId, "starter_structure_added", async (tx) => {
+/** Adds the approved modules to a course that has none. They are shown to enrolled students; lessons are added by staff. */
+export function createApprovedModules(db: PrismaClient, actor: Actor, programmeId: string) {
+  return change(db, actor, programmeId, "approved_modules_added", async (tx) => {
     if (await tx.courseModule.count({ where: { programmeId } })) return fail("This course already has modules.");
-    const modules = await tx.courseModule.createManyAndReturn({ data: COURSE_MODULES.map((title, sortOrder) => ({ programmeId, title, sortOrder })), select: { id: true } });
-    const lessons = await tx.courseLesson.createManyAndReturn({ data: modules.map((m) => ({ programmeId, moduleId: m.id, title: PLACEHOLDER_LESSON })), select: { id: true } });
-    await tx.courseMaterial.createMany({
-      data: lessons.flatMap((l) => PLACEHOLDER_ITEMS.map((item, sortOrder) => ({ programmeId, lessonId: l.id, kind: "FILE" as const, ...item, sortOrder }))),
-    });
+    await tx.courseModule.createMany({ data: COURSE_MODULES.map((title, sortOrder) => ({ programmeId, title, sortOrder, published: true })) });
     return { ok: true };
   });
 }
