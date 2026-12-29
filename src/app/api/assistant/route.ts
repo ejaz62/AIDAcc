@@ -2,9 +2,13 @@ import { connection } from "next/server";
 import { getDb } from "@/lib/db";
 import { getClientIpHash } from "@/lib/request";
 import { buildKnowledge } from "@/features/assistant/knowledge";
-import { generateAiReply, isAiConfigured } from "@/features/assistant/claude";
+import { getAdminUser } from "@/features/admin/session";
+import { aiMode, dailyAiLimit, generateAiReply } from "@/features/assistant/claude";
 import { handleAssistantMessage } from "@/features/assistant/service";
 import { getKnowledgeSections, getPublishedFaq, getPublishedProgrammes, getSiteDetails } from "@/features/content/queries";
+
+/** Long enough for an AI answer plus the fallback. */
+export const maxDuration = 60;
 
 /** Rejects cross-site requests: the assistant is only for this website's own pages. */
 function sameOrigin(request: Request): boolean {
@@ -37,13 +41,22 @@ export async function POST(request: Request) {
   }
 
   try {
+    const mode = aiMode();
+    const useAi = mode === "on" || (mode === "staff" && (await getAdminUser()) !== null);
     const knowledge = buildKnowledge({ programmes, site, faq, sections });
     const result = await handleAssistantMessage(body, {
       db: getDb(),
       ipHash: await getClientIpHash(),
       now: new Date(),
       sources: { faq, sections },
-      ai: isAiConfigured() ? (history) => generateAiReply(knowledge, history) : null,
+      ai: useAi
+        ? {
+            knowledge,
+            dailyLimit: dailyAiLimit(),
+            generate: (history) =>
+              generateAiReply(knowledge, history, { onUsage: (u) => console.info("[assistant] AI usage", JSON.stringify(u)) }),
+          }
+        : null,
     });
     if (!result.ok) return Response.json({ error: result.error }, { status: result.status });
     return Response.json(result);

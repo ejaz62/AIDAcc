@@ -33,7 +33,7 @@ describe.skipIf(!url)("human escalation (PostgreSQL)", () => {
   });
 
   it("the assistant hands a refund request to staff, and the form creates a real enquiry with the chat", async () => {
-    const deps = { db, ipHash, now: new Date(), sources: { faq, sections: files }, ai: async () => "AI must not answer this" };
+    const deps = { db, ipHash, now: new Date(), sources: { faq, sections: files }, ai: { generate: async () => ({ text: "AI must not answer this", handover: null }), knowledge: "", dailyLimit: 1_000_000 } };
     const reply = await handleAssistantMessage({ message: "I want a refund of my fee please" }, deps);
     expect(reply.ok && reply.handover).toEqual({ category: "REFUND" });
     expect(reply.ok && reply.source).toBe("faq"); // not the AI, even when AI is configured

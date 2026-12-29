@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { AlertTriangle, CheckCircle2, MessageCircle } from "lucide-react";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { ASSISTANT_MODEL, isAiConfigured } from "@/features/assistant/claude";
+import { aiMode, assistantModel, dailyAiLimit, isAiConfigured } from "@/features/assistant/claude";
 import { getAssistantStats } from "@/features/assistant/stats";
 import { requireAdmin } from "@/features/admin/session";
 import { AdminPageHeader, formatDateTime, LoadingPanel, Pagination, Panel } from "@/features/admin/ui";
@@ -14,6 +14,11 @@ export const metadata: Metadata = { title: "Assistant" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const PAGE_SIZE = 20;
+const SOURCE_LABELS: Record<string, string> = {
+  ai: "AI answer",
+  ai_held: "Approved answer (AI reply withheld)",
+  ai_failed: "Approved answer (AI unavailable)",
+};
 
 async function Conversations({ searchParams }: { searchParams: SearchParams }) {
   await requireAdmin();
@@ -21,7 +26,7 @@ async function Conversations({ searchParams }: { searchParams: SearchParams }) {
   const page = z.coerce.number().int().min(1).catch(1).parse(Array.isArray(sp.page) ? sp.page[0] : sp.page);
   const selected = typeof sp.c === "string" && /^[a-z0-9]{20,40}$/i.test(sp.c) ? sp.c : null;
   const db = getDb();
-  const [{ total, questions30: last30, aiAnswers30: aiAnswers }, conversations, open] = await Promise.all([
+  const [{ total, questions30: last30, aiAnswers30: aiAnswers, aiHeld30, aiFailed30, aiToday }, conversations, open] = await Promise.all([
     getAssistantStats(db),
     db.assistantConversation.findMany({
       orderBy: { updatedAt: "desc" },
@@ -39,24 +44,26 @@ async function Conversations({ searchParams }: { searchParams: SearchParams }) {
         })
       : null,
   ]);
-  const ai = isAiConfigured();
+  const mode = aiMode();
 
   return (
     <div className="space-y-6">
       <Panel title="Status">
-        {ai ? (
+        {mode !== "off" ? (
           <p className="flex gap-2 text-sm text-emerald-800">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>
-              AI answers are on (Claude, <code>{ASSISTANT_MODEL}</code>). Answers use only published programmes, site details and FAQ.
+              AI answers are on for {mode === "on" ? <strong>all visitors</strong> : <strong>signed-in staff only</strong>} (Claude,{" "}
+              <code>{assistantModel()}</code>). Every AI reply is checked before it is shown. {aiToday} of {dailyAiLimit()} AI replies used in the
+              last 24 hours; after that, approved answers are used.
             </span>
           </p>
         ) : (
           <div className="flex gap-2 rounded-(--radius-control) border border-warning-200 bg-warning-50 p-3.5 text-sm text-warning-900">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
             <p>
-              <strong>FAQ mode.</strong> No AI key is configured, so the assistant answers from published FAQ entries and gives
-              guidance otherwise. Add <code>ANTHROPIC_API_KEY</code> to enable full AI answers (see DEPLOYMENT.md).
+              <strong>Approved answers only.</strong> The assistant answers from the knowledge base and published FAQ.{" "}
+              {isAiConfigured() ? "An AI key is set, but AI answers are switched off" : "No AI key is configured"} (see DEPLOYMENT.md).
             </p>
           </div>
         )}
@@ -65,6 +72,8 @@ async function Conversations({ searchParams }: { searchParams: SearchParams }) {
             ["Conversations (all time)", total],
             ["Questions, last 30 days", last30],
             ["AI answers, last 30 days", aiAnswers],
+            ["AI replies withheld by checks", aiHeld30],
+            ["AI provider failures", aiFailed30],
           ].map(([label, value]) => (
             <div key={String(label)} className="rounded-(--radius-control) bg-ink-50 p-4">
               <dt className="text-sm text-ink-500">{label}</dt>
@@ -124,7 +133,7 @@ async function Conversations({ searchParams }: { searchParams: SearchParams }) {
                     {m.content}
                     <p className={cn("mt-1 text-[0.7rem]", m.role === "user" ? "text-brand-100" : "text-ink-500")}>
                       {formatDateTime(m.createdAt)}
-                      {m.role === "assistant" && ` · ${m.source === "ai" ? "AI answer" : "FAQ answer"}`}
+                      {m.role === "assistant" && ` · ${SOURCE_LABELS[m.source] ?? "Approved answer"}`}
                     </p>
                   </div>
                 </li>

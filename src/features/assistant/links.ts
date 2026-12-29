@@ -1,5 +1,5 @@
 /** The name shown for a website address in an Ask AIDA reply, so visitors see "Class schedule" rather than "/programme#schedule". */
-const PAGE_NAMES: Record<string, string> = {
+export const PAGE_NAMES: Record<string, string> = {
   "/about": "About AIDA",
   "/admission": "Student Admission Form",
   "/contact": "Contact",

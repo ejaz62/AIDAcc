@@ -165,3 +165,19 @@ Activation codes are hashed with `BETTER_AUTH_SECRET`: changing that secret make
 - **New staff:** **Admin → Staff → Add staff member**. Share the temporary password securely.
 - **Schema changes:** create migrations locally with `npm run db:migrate`, commit them, and deploy;
   Vercel applies them automatically.
+
+## Ask AIDA: switching on AI answers
+
+The website uses the approved answers until every step here is done. Nothing changes for visitors before step 5.
+
+1. Create a key at https://platform.claude.com for this website only, and set a monthly spend limit there. Put it in
+   `.env.local` as `ANTHROPIC_API_KEY`. Never paste it into a chat, email or Git.
+2. Run `npm run assistant:eval -- --out <folder> --max-usd 2`. All checks must pass, and a person must read the replies.
+3. In Vercel → Settings → Environment Variables (Production), add `ANTHROPIC_API_KEY` as a sensitive value and
+   `ASSISTANT_AI` = `staff`, then redeploy.
+4. Signed in to Admin, try Ask AIDA on the live site. **Admin → Assistant** shows which replies came from the AI, were
+   withheld or failed.
+5. Set `ASSISTANT_AI` = `on` and redeploy.
+
+**To switch it off:** set `ASSISTANT_AI` = `off` and redeploy; the approved answers take over. `ASSISTANT_DAILY_AI_LIMIT`
+(default 150) caps the AI replies in any 24 hours.

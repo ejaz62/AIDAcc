@@ -25,6 +25,7 @@
     "db:seed-faq": "tsx scripts/seed-faq.ts",
     "kb:seed": "tsx scripts/seed-knowledge.ts",
     "kb:update": "tsx scripts/update-knowledge-section.ts",
+    "assistant:eval": "tsx scripts/assistant-eval.ts",
     "policies:publish": "tsx scripts/publish-policies.ts",
     "course:modules": "tsx scripts/add-course-modules.ts",
     "site:preview-notice": "tsx scripts/preview-notice.ts"

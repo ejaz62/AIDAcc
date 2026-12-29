@@ -318,7 +318,7 @@ model AssistantMessage {
   /// "user" or "assistant"
   role           String                @db.VarChar(10)
   content        String                @db.Text
-  /// "ai" (Claude), "faq" (offline matching) or "visitor"
+  /// "visitor", "faq" (approved answers), "ai", "ai_held" (AI reply failed a check) or "ai_failed"; the last two were answered from approved answers
   source         String                @db.VarChar(10)
   createdAt      DateTime              @default(now())
 

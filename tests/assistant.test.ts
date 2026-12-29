@@ -7,7 +7,7 @@ import { PrismaClient } from "@/generated/prisma/client";
 import { sslFor } from "@/lib/db-ssl";
 import { buildKnowledge } from "@/features/assistant/knowledge";
 import { detectLanguage, isGreeting, matchFaq, offlineReply, WELCOME } from "@/features/assistant/offline";
-import { AssistantUnavailableError, isAiConfigured } from "@/features/assistant/claude";
+import { AssistantUnavailableError, isAiConfigured, type AiReply } from "@/features/assistant/claude";
 import { ASSISTANT_LIMITS, handleAssistantMessage } from "@/features/assistant/service";
 import { EMPTY_SITE_CONTENT } from "@/features/content/site-content";
 import { parseFaqPairs, parseKnowledgeFile } from "@/features/knowledge/knowledge";
@@ -169,7 +169,9 @@ describe.skipIf(!url)("assistant conversations (PostgreSQL)", () => {
     await db.$disconnect();
   });
 
-  const deps = (ai: null | ((h: unknown) => Promise<string>)) => ({ db, ipHash, now: new Date(), sources, ai });
+  const knowledge = buildKnowledge({ programmes: [], site: EMPTY_SITE_CONTENT, faq, sections: files });
+  const deps = (generate: null | ((h: unknown) => Promise<AiReply>), dailyLimit = 1_000_000) => ({ db, ipHash, now: new Date(), sources, ai: generate && { generate, knowledge, dailyLimit } });
+  const says = (text: string, handover: AiReply["handover"] = null) => vi.fn(async (history: unknown) => ({ text: history ? text : "", handover }));
 
   it("answers a greeting and logs the conversation", async () => {
     const r = await handleAssistantMessage({ message: "Aslamoalikum" }, deps(null));
@@ -194,16 +196,16 @@ describe.skipIf(!url)("assistant conversations (PostgreSQL)", () => {
     const ill = await handleAssistantMessage({ message: "I am in hospital, please refund my fee" }, deps(null));
     expect(ill).toMatchObject({ ok: true, handover: { category: "REFUND" } });
     expect(ill.ok && ill.reply).toMatch(/^I'm sorry to hear you're not well/);
-    const danger = await handleAssistantMessage({ message: "I want to end my life, I want my refund" }, deps(async () => "AI reply"));
+    const danger = await handleAssistantMessage({ message: "I want to end my life, I want my refund" }, deps(says("AI reply")));
     expect(danger.ok && danger.reply).toMatch(/emergency service/);
     expect(danger.ok && danger.handover).toBeUndefined();
   });
 
   it("continues a conversation and passes history to the AI", async () => {
-    const ai = vi.fn(async (history: unknown) => (history ? "AI reply" : ""));
-    const first = await handleAssistantMessage({ message: "Hello" }, deps(ai));
+    const ai = says("AI reply");
+    const first = await handleAssistantMessage({ message: "What is the fee?" }, deps(ai));
     if (!first.ok) throw new Error("expected ok");
-    const second = await handleAssistantMessage({ conversationId: first.conversationId, message: "And fees?" }, deps(ai));
+    const second = await handleAssistantMessage({ conversationId: first.conversationId, message: "And in dollars?" }, deps(ai));
     expect(second.ok && second.source).toBe("ai");
     const history = ai.mock.calls[1][0] as unknown as Array<{ role: string; content: string }>;
     expect(history.map((h) => h.role)).toEqual(["user", "assistant", "user"]);
@@ -220,6 +222,35 @@ describe.skipIf(!url)("assistant conversations (PostgreSQL)", () => {
     spy.mockRestore();
     expect(r.ok && r.source).toBe("faq");
     expect(r.ok && r.reply).toContain("PKR 20,000");
+  });
+
+  it("never shows an AI reply that invents a fee or confirms a seat, and records that it was withheld", async () => {
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fee = await handleAssistantMessage({ message: "What is the fee?" }, deps(says("The fee is PKR 15,000.")));
+    const seat = await handleAssistantMessage({ message: "Is my place safe?" }, deps(says("Don't worry, your seat is confirmed!")));
+    spy.mockRestore();
+    expect(fee.ok && fee.reply).toContain("PKR 20,000");
+    expect(seat).toMatchObject({ ok: true, source: "faq" });
+    expect(seat.ok && seat.reply).not.toContain("is confirmed!");
+    if (!fee.ok) return;
+    expect(await db.assistantMessage.findFirst({ where: { conversationId: fee.conversationId, role: "assistant" } })).toMatchObject({ source: "ai_held" });
+  });
+
+  it("offers the staff form when the model asks for it, but never lets the model answer staff matters", async () => {
+    const model = await handleAssistantMessage({ message: "Could someone ring me about something?" }, deps(says("Of course. The short form below reaches AIDA staff.", "OTHER")));
+    expect(model).toMatchObject({ source: "ai", handover: { category: "OTHER" } });
+    const ai = says("AI reply");
+    const paid = await handleAssistantMessage({ message: "I have paid the fee" }, deps(ai));
+    expect(paid).toMatchObject({ source: "faq", handover: { category: "PAYMENT" } });
+    expect(paid.ok && paid.reply).toContain("must verify your payment");
+    expect(ai).not.toHaveBeenCalled();
+  });
+
+  it("stops using the AI at the daily limit, and never uses it for a plain greeting", async () => {
+    const ai = says("AI reply");
+    expect(await handleAssistantMessage({ message: "What is the fee?" }, deps(ai, 0))).toMatchObject({ ok: true, source: "faq" });
+    expect(await handleAssistantMessage({ message: "Hello" }, deps(ai))).toMatchObject({ ok: true, reply: WELCOME });
+    expect(ai).not.toHaveBeenCalled();
   });
 
   it("does not let a visitor continue someone else's conversation", async () => {

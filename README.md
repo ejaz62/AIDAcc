@@ -165,9 +165,15 @@ previous version stays in the history.
   the "Ask AIDA answers" sections (`knowledge/aida/17–19`, editable in Admin → Knowledge base). A closely matching
   published FAQ is next; otherwise it says so and gives AIDA Reception's details. It is rule-based, not an AI model.
   When adding a question, add its wording to `tests/fixtures/assistant-questions.ts` too.
-- **AI mode** (`ANTHROPIC_API_KEY` set): Claude (`claude-opus-5-5`, low effort, prompt-cached knowledge,
-  server-side refusal fallback). **FAQ mode** (no key, or if the AI provider is unavailable): answers from matching
-  FAQ entries, otherwise honest guidance. Either way the assistant always works.
+- **AI mode**: Claude (`claude-opus-5-6`) with the whole approved knowledge base, off unless both
+  `ANTHROPIC_API_KEY` is set and `ASSISTANT_AI` is `staff` (people signed in to Admin, to try it on the live site)
+  or `on` (everyone). FAQ mode takes over whenever the AI fails, is too slow or reaches its daily limit.
+  - `guard.ts` checks each AI reply before it is shown: amounts, percentages, dates, times, contact details and links
+    must be approved ones, and promises (discount, instalments, seat, payment, jobs, recordings, partnership) are
+    withheld. The visitor then gets the approved answer. It catches known kinds of mistake, not every possible one.
+  - Refund requests, payment checks, codes, access problems, complaints and messages suggesting self-harm never go to
+    the AI. `privacy.ts` masks emails and long numbers before anything is sent.
+  - `npm run assistant:eval -- --out <folder>` runs the acceptance conversations on the real model (costs money).
 - `POST /api/assistant` accepts same-origin requests only; 20 questions per 10 minutes per visitor (hashed IP);
   conversations are stored for 30 days (pruned by the daily job) and readable in **Admin → Assistant**.
 - **Admin → FAQ**: create, edit, publish/unpublish and delete questions; published ones appear at `/faq`, on the
