@@ -1,5 +1,4 @@
-import { AssistantUnavailableError, generateAiReply as askClaude, assistantModel, type AiReply, type AiUsage, type ChatTurn } from "./claude";
-import type { Channel } from "./channel";
+import { askClaude, AssistantUnavailableError, assistantModel, type AiUsage, type ModelRequest } from "./claude";
 import { askFreeModel, FREE_MODELS, type FreeProvider } from "./free-models";
 
 /*
@@ -36,43 +35,33 @@ export const describeAi = (env: Env = process.env) => aiProviders(env).map((p) =
 /** For the privacy notice: who receives the questions. */
 export const aiCompanies = (env: Env = process.env) => aiProviders(env).map((p) => LABELS[p]).join(" or ");
 
-export interface Knowledge {
-  full: string;
-  /** For services whose free allowance is too small for the whole knowledge base. */
-  short: string;
-}
-
-/** The visitor waits at most this long in total before the approved answers take over. */
-const TOTAL_WAIT_MS = 20_000;
 /** One slow service must leave time for the next. */
 const FIRST_WAIT_MS = 12_000;
 
 export interface AiOptions {
   providers?: Provider[];
   env?: Env;
-  /** Longest total wait. Only the acceptance test changes it. */
-  waitMs?: number;
   fetch?: typeof globalThis.fetch;
-  channel?: Channel;
   onUsage?: (usage: AiUsage) => void;
 }
 
-export async function generateReply(knowledge: Knowledge, history: ChatTurn[], options: AiOptions = {}): Promise<AiReply> {
-  const { env = process.env, onUsage, fetch, channel } = options;
+/** Sends one request to the first chosen service that answers in time. */
+export async function complete(request: ModelRequest, options: AiOptions = {}): Promise<unknown> {
+  const { env = process.env, onUsage, fetch } = options;
   const providers = options.providers ?? aiProviders(env);
-  const deadline = Date.now() + (options.waitMs ?? TOTAL_WAIT_MS);
+  const deadline = Date.now() + request.waitMs;
   const errors: string[] = [];
   for (const [i, p] of providers.entries()) {
     const left = deadline - Date.now();
     if (left < 1000) break;
+    const timed = { ...request, waitMs: i < providers.length - 1 ? Math.min(left, FIRST_WAIT_MS) : left };
     try {
-      if (p === "anthropic") return await askClaude(knowledge.full, history, { model: assistantModel(env), onUsage, channel });
-      const waitMs = i < providers.length - 1 ? Math.min(left, FIRST_WAIT_MS) : left;
-      return await askFreeModel(p, FREE_MODELS[p].shortKnowledge ? knowledge.short : knowledge.full, history, { key: env[KEY_NAMES[p]] ?? "", waitMs, onUsage, fetch, channel });
+      if (p === "anthropic") return await askClaude(timed, { model: assistantModel(env), onUsage });
+      return await askFreeModel(p, timed, { key: env[KEY_NAMES[p]] ?? "", onUsage, fetch });
     } catch (err) {
       if (!(err instanceof AssistantUnavailableError)) throw err;
       errors.push(`${p}: ${err.message}`);
     }
   }
-  throw new AssistantUnavailableError(errors.join("; ") || "No AI service configured");
+  throw new AssistantUnavailableError(errors.join("; ") || "No AI service answered in time");
 }

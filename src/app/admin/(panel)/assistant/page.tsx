@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { aiMode, aiProviders, describeAi } from "@/features/assistant/ai";
 import { dailyAiLimit } from "@/features/assistant/claude";
+import { currentRegister } from "@/features/assistant/deps";
 import { getAssistantStats } from "@/features/assistant/stats";
 import { requireAdmin } from "@/features/admin/session";
 import { AdminPageHeader, formatDateTime, LoadingPanel, Pagination, Panel } from "@/features/admin/ui";
@@ -46,6 +47,8 @@ async function Conversations({ searchParams }: { searchParams: SearchParams }) {
       : null,
   ]);
   const mode = aiMode();
+  const register = await currentRegister();
+  const unsettled = register.records.filter((r) => r.status !== "approved");
 
   return (
     <div className="space-y-6">
@@ -86,6 +89,25 @@ async function Conversations({ searchParams }: { searchParams: SearchParams }) {
           Improve its answers by publishing questions under <Link href="/admin/faq" className="text-brand-700 underline underline-offset-2">FAQ</Link>.
           Conversations are deleted automatically after 30 days.
         </p>
+      </Panel>
+
+      <Panel title="Aira's knowledge">
+        <p className="text-sm text-ink-700">
+          Aira uses {register.records.length} approved facts and policies on the website and WhatsApp. Edit them in{" "}
+          <Link href="/admin/knowledge/facts" className="text-brand-700 underline underline-offset-2">Approved facts</Link>; they overrule everything else.
+        </p>
+        {register.issues.length > 0 && (
+          <div className="mt-4 rounded-(--radius-control) border border-warning-200 bg-warning-50 p-3.5 text-sm text-warning-900">
+            <p className="font-semibold">Needs attention</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">{register.issues.map((i) => <li key={i}>{i}</li>)}</ul>
+          </div>
+        )}
+        {unsettled.length > 0 && (
+          <div className="mt-4 text-sm text-ink-700">
+            <p className="font-semibold text-ink-950">Waiting for AIDA: Aira says these are not confirmed</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">{unsettled.map((r) => <li key={r.id}>{r.title}</li>)}</ul>
+          </div>
+        )}
       </Panel>
 
       <div className="grid gap-6 xl:grid-cols-5">

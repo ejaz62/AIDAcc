@@ -1,8 +1,4 @@
-import { AssistantUnavailableError, parseReply, REPLY_SCHEMA, type AiReply, type AiUsage, type ChatTurn } from "./claude";
-import { channelNote, type Channel } from "./channel";
-import { ASSISTANT_INSTRUCTIONS } from "./knowledge";
-import { languageNote } from "./language";
-import { withoutPersonalDetails } from "./privacy";
+import { AssistantUnavailableError, parseJson, type AiUsage, type ModelRequest } from "./claude";
 
 /*
  * AI services with a free allowance and no payment card. Checked on 30 December 2026:
@@ -19,11 +15,10 @@ import { withoutPersonalDetails } from "./privacy";
  */
 export type FreeProvider = "openrouter" | "groq" | "google-test";
 
-export const FREE_MODELS: Record<FreeProvider, { url: string; model: string; shortKnowledge: boolean; perMinute: number; extra: object }> = {
+export const FREE_MODELS: Record<FreeProvider, { url: string; model: string; perMinute: number; extra: object }> = {
   openrouter: {
     url: "https://openrouter.ai/api/v1/chat/completions",
     model: "z-ai/glm-5.3:free",
-    shortKnowledge: false,
     perMinute: 20,
     extra: {
       reasoning: { effort: "low", exclude: true },
@@ -33,14 +28,12 @@ export const FREE_MODELS: Record<FreeProvider, { url: string; model: string; sho
   groq: {
     url: "https://api.groq.com/openai/v1/chat/completions",
     model: "openai/gpt-oss-120b",
-    shortKnowledge: true,
     perMinute: 10,
     extra: { reasoning_effort: "low", include_reasoning: false },
   },
   "google-test": {
     url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     model: "gemini-3.5-flash-lite",
-    shortKnowledge: false,
     perMinute: 10,
     extra: { reasoning_effort: "low" },
   },
@@ -53,14 +46,12 @@ interface Completion {
 
 interface Options {
   key: string;
-  waitMs: number;
   onUsage?: (usage: AiUsage) => void;
   fetch?: typeof globalThis.fetch;
-  channel?: Channel;
 }
 
-/** Same contract as the Claude version: a checked-format reply, or AssistantUnavailableError. */
-export async function askFreeModel(provider: FreeProvider, knowledge: string, history: ChatTurn[], options: Options): Promise<AiReply> {
+/** Same contract as askClaude: the parsed answer, or AssistantUnavailableError. */
+export async function askFreeModel(provider: FreeProvider, request: ModelRequest, options: Options): Promise<unknown> {
   const { url, model, extra } = FREE_MODELS[provider];
   const started = Date.now();
   let data: Completion;
@@ -68,17 +59,14 @@ export async function askFreeModel(provider: FreeProvider, knowledge: string, hi
     const response = await (options.fetch ?? fetch)(url, {
       method: "POST",
       headers: { authorization: `Bearer ${options.key}`, "content-type": "application/json" },
-      signal: AbortSignal.timeout(options.waitMs),
+      signal: AbortSignal.timeout(request.waitMs),
       cache: "no-store",
       body: JSON.stringify({
         model,
         ...extra,
         max_tokens: 1500,
-        response_format: { type: "json_schema", json_schema: { name: "reply", strict: true, schema: REPLY_SCHEMA } },
-        messages: [
-          { role: "system", content: `${ASSISTANT_INSTRUCTIONS}\n\n<reference_material>\n${knowledge}\n</reference_material>\n\n${channelNote(options.channel)}${languageNote(history.filter((t) => t.role === "user").map((t) => t.content))}` },
-          ...history.map((t) => ({ role: t.role, content: t.role === "user" ? withoutPersonalDetails(t.content) : t.content })),
-        ],
+        response_format: { type: "json_schema", json_schema: { name: request.name, strict: true, schema: request.schema } },
+        messages: [{ role: "system", content: [request.instructions, request.context].filter(Boolean).join("\n\n") }, ...request.messages],
       }),
     });
     // The body may repeat the question, so only the status is reported.
@@ -100,5 +88,5 @@ export async function askFreeModel(provider: FreeProvider, knowledge: string, hi
   });
   const choice = data?.choices?.[0];
   if (choice?.finish_reason !== "stop") throw new AssistantUnavailableError(`Stopped: ${choice?.finish_reason ?? "no answer"}`);
-  return parseReply(choice.message?.content ?? "");
+  return parseJson(choice.message?.content ?? "");
 }

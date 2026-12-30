@@ -5,11 +5,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { sslFor } from "@/lib/db-ssl";
-import { buildKnowledge } from "@/features/assistant/knowledge";
+import { buildRegister } from "@/features/assistant/register";
 import { detectLanguage, isGreeting, matchFaq, offlineReply, WELCOME } from "@/features/assistant/offline";
-import { AssistantUnavailableError, type AiReply } from "@/features/assistant/claude";
+import { AssistantUnavailableError, type Complete } from "@/features/assistant/claude";
 import { ASSISTANT_LIMITS, handleAssistantMessage } from "@/features/assistant/service";
-import { EMPTY_SITE_CONTENT } from "@/features/content/site-content";
 import { parseFaqPairs, parseKnowledgeFile } from "@/features/knowledge/knowledge";
 
 // The real knowledge base files, exactly as the seed imports them.
@@ -23,7 +22,7 @@ const ask = (q: string) => offlineReply(q, sources);
 describe("knowledge files", () => {
   it("contain all sections with the verified facts", () => {
     expect(files.map((f) => f.key)).toEqual([
-      "about", "founder", "programme", "schedule", "curriculum", "fees", "admission",
+      "facts", "about", "founder", "programme", "schedule", "curriculum", "fees", "admission",
       "requirements", "support", "certificates", "refund", "faq", "contact", "benefits", "portal", "leadfinder",
       "answers-programme", "answers-classes", "answers-admission",
     ]);
@@ -140,15 +139,6 @@ describe("questions in English, Roman Urdu and Urdu", () => {
   });
 });
 
-describe("AI briefing", () => {
-  it("puts the knowledge base first", () => {
-    const k = buildKnowledge({ programmes: [], site: EMPTY_SITE_CONTENT, faq, sections: files });
-    expect(k.indexOf("Course Fees and Payment")).toBeLessThan(k.indexOf("# AIDA"));
-    expect(k).toContain("PKR 20,000");
-  });
-
-});
-
 const url = process.env.DATABASE_URL;
 const ipHash = `assistant-${randomUUID()}`.padEnd(64, "0").slice(0, 64);
 
@@ -165,9 +155,10 @@ describe.skipIf(!url)("assistant conversations (PostgreSQL)", () => {
     await db.$disconnect();
   });
 
-  const knowledge = buildKnowledge({ programmes: [], site: EMPTY_SITE_CONTENT, faq, sections: files });
-  const deps = (generate: null | ((h: unknown) => Promise<AiReply>), dailyLimit = 1_000_000) => ({ db, ipHash, now: new Date(), sources, ai: generate && { generate, knowledge, dailyLimit } });
-  const says = (text: string, handover: AiReply["handover"] = null) => vi.fn(async (history: unknown) => ({ text: history ? text : "", handover }));
+  const register = buildRegister({ faq, sections: files });
+  const deps = (complete: null | Complete, dailyLimit = 1_000_000) => ({ db, ipHash, now: new Date(), register, ai: complete && { complete, dailyLimit } });
+  /** A model that always writes this reply, and a checker that finds nothing wrong with it. */
+  const says = (reply: string, handover: string | null = null) => vi.fn<Complete>(async (r) => (r.name === "check" ? { problems: [] } : { basis: "conversation", evidence: [], reply, handover }));
 
   it("answers a greeting and logs the conversation", async () => {
     const r = await handleAssistantMessage({ message: "Aslamoalikum" }, deps(null));
@@ -203,7 +194,7 @@ describe.skipIf(!url)("assistant conversations (PostgreSQL)", () => {
     if (!first.ok) throw new Error("expected ok");
     const second = await handleAssistantMessage({ conversationId: first.conversationId, message: "And in dollars?" }, deps(ai));
     expect(second.ok && second.source).toBe("ai");
-    const history = ai.mock.calls[1][0] as unknown as Array<{ role: string; content: string }>;
+    const history = ai.mock.calls.filter(([r]) => r.name === "reply")[1][0].messages;
     expect(history.map((h) => h.role)).toEqual(["user", "assistant", "user"]);
   });
 

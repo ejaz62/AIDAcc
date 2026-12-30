@@ -1,9 +1,4 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { ENQUIRY_CATEGORIES, type EnquiryCategory } from "@/features/enquiries/categories";
-import { channelNote, type Channel } from "./channel";
-import { ASSISTANT_INSTRUCTIONS } from "./knowledge";
-import { languageNote } from "./language";
-import { withoutPersonalDetails } from "./privacy";
 
 /** Models the assistant may use, with prices in USD per million tokens (for cost reports). */
 export const ASSISTANT_MODELS = {
@@ -20,11 +15,22 @@ export interface ChatTurn {
   content: string;
 }
 
-export interface AiReply {
-  text: string;
-  /** The kind of staff help the model judged this message to need. */
-  handover: EnquiryCategory | null;
+/** One request to an AI service, the same for every service. The service adds nothing of its own. */
+export interface ModelRequest {
+  /** What it is for: "reply" or "check". */
+  name: string;
+  /** The same for every visitor, so it can be cached. */
+  instructions: string;
+  /** What belongs to this message: evidence and notes. */
+  context: string;
+  /** Personal details must already be masked (privacy.ts). */
+  messages: ChatTurn[];
+  /** JSON schema of the answer. */
+  schema: object;
+  waitMs: number;
 }
+/** Sends a request and returns the parsed answer, or throws AssistantUnavailableError. */
+export type Complete = (request: ModelRequest) => Promise<unknown>;
 
 export interface AiUsage {
   model: string;
@@ -56,49 +62,25 @@ export function dailyAiLimit(env: Env = process.env): number {
 
 let client: Anthropic | undefined;
 const getClient = () => (client ??= new Anthropic({ timeout: 15_000, maxRetries: 1 }));
-/** The visitor waits at most this long, retry included, before the approved answers take over. */
-const TOTAL_WAIT_MS = 20_000;
-
-export const REPLY_SCHEMA = {
-  type: "object",
-  properties: {
-    reply: { type: "string", description: "The message shown to the visitor." },
-    handover: {
-      description: "The kind of staff help needed, or null when none is.",
-      anyOf: [{ type: "string", enum: ENQUIRY_CATEGORIES.map((c) => c.value) }, { type: "null" }],
-    },
-  },
-  required: ["reply", "handover"],
-  additionalProperties: false,
-};
 
 /** Reads the model's answer, whichever service produced it. */
-export function parseReply(raw: string): AiReply {
-  let parsed: { reply?: unknown; handover?: unknown } | null;
+export function parseJson(raw: string): unknown {
   try {
-    parsed = JSON.parse(raw) as typeof parsed;
+    return JSON.parse(raw) as unknown;
   } catch {
     throw new AssistantUnavailableError("Unreadable response");
   }
-  const text = typeof parsed?.reply === "string" ? parsed.reply.trim() : "";
-  if (!text) throw new AssistantUnavailableError("Empty response");
-  return { text, handover: ENQUIRY_CATEGORIES.find((c) => c.value === parsed?.handover)?.value ?? null };
 }
 
 export interface AiOptions {
   anthropic?: Anthropic;
   model?: AssistantModel;
   onUsage?: (usage: AiUsage) => void;
-  channel?: Channel;
 }
 
-/**
- * Asks Claude for the next reply. The instructions and knowledge base are cached (prompt caching)
- * since they change rarely. Contact details visitors type are masked before anything is sent.
- * Throws AssistantUnavailableError on any failure so callers can fall back.
- */
-export async function generateAiReply(knowledge: string, history: ChatTurn[], options: AiOptions = {}): Promise<AiReply> {
-  const { anthropic = getClient(), model = assistantModel(), onUsage, channel } = options;
+/** Asks Claude. Throws AssistantUnavailableError on any failure so callers can fall back. */
+export async function askClaude(request: ModelRequest, options: AiOptions = {}): Promise<unknown> {
+  const { anthropic = getClient(), model = assistantModel(), onUsage } = options;
   const started = Date.now();
   try {
     const response = await anthropic.beta.messages.create(
@@ -107,15 +89,14 @@ export async function generateAiReply(knowledge: string, history: ChatTurn[], op
         max_tokens: 4000,
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
-        output_config: { effort: "low", format: { type: "json_schema", schema: REPLY_SCHEMA } },
+        output_config: { effort: "low", format: { type: "json_schema", schema: request.schema as Record<string, unknown> } },
         system: [
-          { type: "text", text: ASSISTANT_INSTRUCTIONS },
-          { type: "text", text: `<reference_material>\n${knowledge}\n</reference_material>`, cache_control: { type: "ephemeral" } },
-          { type: "text", text: channelNote(channel) + languageNote(history.filter((t) => t.role === "user").map((t) => t.content)) },
+          { type: "text", text: request.instructions, cache_control: { type: "ephemeral" } },
+          ...(request.context ? [{ type: "text" as const, text: request.context }] : []),
         ],
-        messages: history.map((t) => ({ role: t.role, content: t.role === "user" ? withoutPersonalDetails(t.content) : t.content })),
+        messages: request.messages,
       },
-      { signal: AbortSignal.timeout(TOTAL_WAIT_MS) },
+      { signal: AbortSignal.timeout(request.waitMs) },
     );
 
     const price = ASSISTANT_MODELS[model];
@@ -135,7 +116,7 @@ export async function generateAiReply(knowledge: string, history: ChatTurn[], op
     // Only a finished answer is safe to parse: refusals and cut-off answers may not match the schema.
     if (response.stop_reason !== "end_turn") throw new AssistantUnavailableError(`Stopped: ${response.stop_reason}`);
     const raw = response.content.filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text").at(-1)?.text ?? "";
-    return parseReply(raw);
+    return parseJson(raw);
   } catch (err) {
     if (err instanceof AssistantUnavailableError) throw err;
     if (err instanceof Anthropic.AuthenticationError) throw new AssistantUnavailableError("Invalid API key");

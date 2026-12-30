@@ -45,7 +45,7 @@ describe("context-aware, empathetic replies", () => {
     const r = ask("I am unable to attend the coming class because I am going for eye treatment.");
     expect(r).toMatch(/^I'm sorry to hear you're not well\. I wish you a smooth recovery/);
     expect(r).toContain("website materials and exercises");
-    expect(r).toContain("Missing classes alone does not cost you the certificate");
+    expect(r).toMatch(/missing classes alone does not cost you the certificate/i);
     expect(r).not.toMatch(/you should take|diagnos|tablet|dose/i); // no medical advice
     noForbiddenPromises(r);
   });
@@ -58,7 +58,7 @@ describe("context-aware, empathetic replies", () => {
     const r = ask(q);
     expect(r).toContain(opener);
     expect(r).toContain("website materials");
-    expect(r).toContain("Missing classes alone does not cost you the certificate");
+    expect(r).toMatch(/missing classes alone does not cost you the certificate/i);
     noForbiddenPromises(r);
   });
 
@@ -92,7 +92,7 @@ describe("context-aware, empathetic replies", () => {
 
     const urdu = ask("میں سفر پر ہوں، کل کی کلاس میں شامل نہیں ہو سکوں گا۔");
     expect(urdu).toMatch(/^بتانے کا شکریہ/);
-    expect(urdu).toContain("ویب سائٹ کے مواد");
+    expect(urdu).toContain("پورٹل کے مواد");
   });
 
   it("recognises situations and absences without false alarms on ordinary questions", () => {

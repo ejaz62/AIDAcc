@@ -1,0 +1,174 @@
+import { ENQUIRY_CATEGORIES, type EnquiryCategory } from "@/features/enquiries/categories";
+import { channelNote, type Channel } from "./channel";
+import type { ChatTurn, Complete } from "./claude";
+import { AssistantUnavailableError } from "./claude";
+import { findProblem } from "./guard";
+import { ANSWER_INSTRUCTIONS, CHECK_INSTRUCTIONS, evidenceBlock, MASTER_INSTRUCTIONS } from "./instructions";
+import { inVisitorsLanguage, languageNote, type ReplyLanguage } from "./language";
+import { withoutPersonalDetails } from "./privacy";
+import type { KnowledgeRecord, KnowledgeRegister } from "./register";
+import { evidenceText, retrieve, wholeRegister, type Evidence } from "./retrieval";
+
+/*
+ * How one AI answer is made:
+ *   find approved facts → write a reply that names the facts it uses → check it in code → check it against
+ *   the evidence with a second, separate request → show it only if everything passes.
+ * A reply that fails is written once more with the whole register and the reason; if that fails too, the
+ * caller gives the ready-made approved answer. A check that cannot run counts as failed.
+ */
+
+const BASES = ["evidence", "unavailable", "conversation", "general"] as const;
+type Basis = (typeof BASES)[number];
+
+export const REPLY_SCHEMA = {
+  type: "object",
+  properties: {
+    basis: { type: "string", enum: [...BASES] },
+    evidence: { type: "array", items: { type: "string" }, description: "Names of the items the reply relies on." },
+    reply: { type: "string", description: "The message shown to the visitor." },
+    handover: { description: "The kind of staff help needed, or null when none is.", anyOf: [{ type: "string", enum: ENQUIRY_CATEGORIES.map((c) => c.value) }, { type: "null" }] },
+  },
+  required: ["basis", "evidence", "reply", "handover"],
+  additionalProperties: false,
+};
+const CHECK_SCHEMA = {
+  type: "object",
+  properties: { problems: { type: "array", items: { type: "string" } } },
+  required: ["problems"],
+  additionalProperties: false,
+};
+
+export interface Draft {
+  basis: Basis;
+  evidence: string[];
+  reply: string;
+  handover: EnquiryCategory | null;
+}
+
+export function parseDraft(raw: unknown): Draft {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const reply = typeof r.reply === "string" ? r.reply.trim() : "";
+  if (!reply) throw new AssistantUnavailableError("Empty response");
+  const basis = BASES.find((b) => b === r.basis);
+  if (!basis || !Array.isArray(r.evidence)) throw new AssistantUnavailableError("Incomplete response");
+  const evidence = r.evidence.filter((x): x is string => typeof x === "string").map((x) => x.replace(/[[\]\s]/g, ""));
+  return { basis, evidence: [...new Set(evidence)], reply, handover: ENQUIRY_CATEGORIES.find((c) => c.value === r.handover)?.value ?? null };
+}
+
+/** Where the visitor can go next, or that the matter is open, in the three languages. */
+const NEXT_STEP = /reception|staff|720 ?4898|\/contact|ریسپشن|ریسیپشن|اسٹاف|عملہ|عملے/i;
+const NOT_SETTLED = /\b(?:not|no|n't|nahi|nahin|abhi|cannot|depends?)\b|n't\b|نہیں|ابھی/i;
+
+/** Rules on a draft that do not depend on the model. The reason it may not be shown, or null. */
+export function checkDraft(draft: Draft, evidence: Evidence, register: KnowledgeRegister, visitor: string[]): string | null {
+  const supplied = new Map(evidence.records.map((r) => [r.id, r]));
+  const unknown = draft.evidence.find((id) => !supplied.has(id));
+  if (unknown) return `it relies on "${unknown}", which is not in the evidence`;
+  const cited = draft.evidence.map((id) => supplied.get(id)!);
+  if (draft.basis === "evidence" && !cited.length) return "it states facts without naming the evidence";
+  if (draft.basis === "unavailable" && !NEXT_STEP.test(draft.reply)) return "it does not point to AIDA Reception";
+  const open = cited.find((r) => r.status !== "approved");
+  if (open && !NEXT_STEP.test(draft.reply) && !NOT_SETTLED.test(draft.reply)) return `it presents "${open.title}" as settled`;
+  // Figures, dates, times, contact details and pages must stand in the cited evidence itself.
+  const contact = register.records.filter((r) => r.id === "contact");
+  const retired = register.records.flatMap((r) => r.retired);
+  return findProblem(draft.reply, { knowledge: evidenceText([...cited, ...contact]), visitor, retired });
+}
+
+/** The staff form is for matters staff must handle, not for every explanation of a rule. */
+function formFor(draft: Draft, cited: KnowledgeRecord[]): EnquiryCategory | null {
+  if (!draft.handover) return null;
+  return draft.basis !== "evidence" || cited.some((r) => r.staffDecide) || !["OTHER", "SPECIAL"].includes(draft.handover) ? draft.handover : null;
+}
+
+export interface Trace {
+  basis?: Basis;
+  /** Names of the facts the shown reply relies on. */
+  evidence: string[];
+  /** The whole register was needed. */
+  wide: boolean;
+  /** 1, or 2 when the first draft was rejected or the evidence was too narrow. */
+  drafts: number;
+  /** Why earlier drafts were not used. */
+  rejected: string[];
+}
+
+export type Grounded = { ok: true; reply: string; handover: EnquiryCategory | null; trace: Trace } | { ok: false; reason: string; draft: string; trace: Trace };
+
+/** The longest a visitor waits, and the least time worth starting a second draft with. */
+const TOTAL_MS = 30_000;
+const SECOND_DRAFT_MS = 9_000;
+
+/** Drops the visitor's own question when the model repeats it before answering. */
+const withoutEcho = (reply: string, message: string) => (reply.startsWith(message) && reply.length > message.length ? reply.slice(message.length).trim() : reply);
+
+export async function groundedReply({ message, previousUserMessages, history, register, complete, channel, lang, totalMs = TOTAL_MS }: {
+  message: string;
+  previousUserMessages: string[];
+  /** The recent conversation, ending with this message. */
+  history: ChatTurn[];
+  register: KnowledgeRegister;
+  complete: Complete;
+  channel?: Channel;
+  lang: ReplyLanguage;
+  totalMs?: number;
+}): Promise<Grounded> {
+  const deadline = Date.now() + totalMs;
+  const visitor = [...previousUserMessages, message];
+  const messages = history.map((t) => ({ role: t.role, content: t.role === "user" ? withoutPersonalDetails(t.content) : t.content }));
+  const trace: Trace = { evidence: [], wide: false, drafts: 0, rejected: [] };
+  let evidence = retrieve(message, previousUserMessages, register);
+  let rejected = "";
+
+  for (;;) {
+    trace.drafts++;
+    trace.wide = evidence.wide;
+    const draft = parseDraft(
+      await complete({
+        name: "reply",
+        schema: REPLY_SCHEMA,
+        instructions: `${MASTER_INSTRUCTIONS}\n\n${ANSWER_INSTRUCTIONS}`,
+        context: `${evidenceBlock(evidence, register, lang)}${rejected ? `Your previous draft was not sent, because: ${rejected}. Write a new reply without that problem.\n\n` : ""}${channelNote(channel)}${languageNote(visitor)}`,
+        messages,
+        waitMs: deadline - Date.now(),
+      }),
+    );
+    const { reply, ok } = inVisitorsLanguage(withoutEcho(draft.reply, message), lang);
+    draft.reply = reply;
+    const mayRetry = trace.drafts === 1 && deadline - Date.now() > SECOND_DRAFT_MS;
+
+    let problem = ok ? checkDraft(draft, evidence, register, visitor) : "not in the visitor's language";
+    // "Not available" is only true once the whole register has been searched.
+    if (!problem && draft.basis === "unavailable" && !evidence.wide && mayRetry) {
+      trace.rejected.push("evidence too narrow");
+      evidence = wholeRegister(message, register, evidence.answers);
+      continue;
+    }
+    if (!problem) problem = await unsupported(draft, evidence, messages, complete, deadline - Date.now());
+    if (!problem) {
+      const cited = evidence.records.filter((r) => draft.evidence.includes(r.id));
+      return { ok: true, reply, handover: formFor(draft, cited), trace: { ...trace, basis: draft.basis, evidence: draft.evidence } };
+    }
+    trace.rejected.push(problem);
+    if (!mayRetry) return { ok: false, reason: problem, draft: draft.reply, trace };
+    rejected = problem;
+    evidence = wholeRegister(message, register, evidence.answers);
+  }
+}
+
+/** A second reader compares the reply with the evidence: this catches invented statements that contain no figure. */
+async function unsupported(draft: Draft, evidence: Evidence, messages: ChatTurn[], complete: Complete, waitMs: number): Promise<string | null> {
+  const recent = messages.slice(-5).map((t) => `${t.role === "user" ? "Visitor" : "Assistant"}: ${t.content}`).join("\n");
+  const raw = await complete({
+    name: "check",
+    schema: CHECK_SCHEMA,
+    instructions: CHECK_INSTRUCTIONS,
+    context: "",
+    messages: [{ role: "user", content: `<evidence>\n${evidenceText(evidence.records)}\n</evidence>\n\n<conversation>\n${recent}\n</conversation>\n\n<reply>\n${draft.reply}\n</reply>${draft.handover ? "\n\nA form to AIDA's staff is shown below the reply." : ""}` }],
+    waitMs,
+  });
+  const problems = (raw as { problems?: unknown } | null)?.problems;
+  if (!Array.isArray(problems)) throw new AssistantUnavailableError("The check gave no result");
+  const found = problems.filter((p): p is string => typeof p === "string" && p.trim() !== "");
+  return found.length ? `not supported: ${found.join("; ").slice(0, 300)}` : null;
+}

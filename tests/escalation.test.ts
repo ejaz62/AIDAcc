@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { detectEscalation, escalationReply } from "@/features/assistant/escalation";
 import { offlineReply, WELCOME } from "@/features/assistant/offline";
-import { ASSISTANT_INSTRUCTIONS } from "@/features/assistant/knowledge";
+import { MASTER_INSTRUCTIONS } from "@/features/assistant/instructions";
 import { enquiryInputSchema, newReference } from "@/features/enquiries/enquiries";
 import { parseFaqPairs, parseKnowledgeFile } from "@/features/knowledge/knowledge";
 
@@ -84,8 +84,8 @@ describe("Student Portal answers", () => {
   });
 
   it("the AI briefing forbids approving payments, issuing codes or granting access", () => {
-    expect(ASSISTANT_INSTRUCTIONS).toMatch(/never approve payments/i);
-    expect(ASSISTANT_INSTRUCTIONS).toMatch(/activation codes/i);
+    expect(MASTER_INSTRUCTIONS).toMatch(/never approve payments/i);
+    expect(MASTER_INSTRUCTIONS).toMatch(/activation codes/i);
   });
 });
 

@@ -177,6 +177,13 @@ Only after the owner approves. The website text changes with the code; Ask AIDA'
    `npm run kb:seed -- --update-starter` for the published FAQ answer. Staff edits to that answer are left alone.
 4. Redeploy so cached pages refresh. Check /faq, /programme and Ask AIDA: "Do I need 100% attendance?"
 
+## Publishing the approved facts register (31 December 2026)
+
+Only after the owner approves, and together with or after the certificate policy above. After a verified backup and the
+deployment, run `npm run kb:seed` against production: it adds the `facts` section and changes nothing else. Then open
+**Admin → Assistant**: "Needs attention" must be empty. Until it is loaded, Ask AIDA keeps using the ready-made answers. Later
+changes: edit in Admin, or `npm run kb:update -- facts`.
+
 ## WhatsApp: the same AI Employee
 
 Set `ASSISTANT_CHANNEL_KEY` (32 or more random characters, sensitive) here and the same value as `AIRA_SHARED_KEY` in the

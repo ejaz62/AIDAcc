@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { sslFor } from "@/lib/db-ssl";
+import { buildRegister } from "@/features/assistant/register";
 import { handleAssistantMessage } from "@/features/assistant/service";
 import { addEnquiryNote, createEnquiry, ENQUIRY_LIMITS, openEnquiry, updateEnquiry } from "@/features/enquiries/enquiries";
 import { parseFaqPairs, parseKnowledgeFile } from "@/features/knowledge/knowledge";
@@ -12,6 +13,7 @@ import { parseFaqPairs, parseKnowledgeFile } from "@/features/knowledge/knowledg
 const dir = path.resolve("knowledge/aida");
 const files = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).map((f) => parseKnowledgeFile(fs.readFileSync(path.join(dir, f), "utf8")));
 const faq = parseFaqPairs(files.find((f) => f.key === "faq")!.body).map((p, i) => ({ id: `faq${i}`, ...p }));
+const register = buildRegister({ sections: files, faq });
 const url = process.env.DATABASE_URL;
 
 describe.skipIf(!url)("human escalation (PostgreSQL)", () => {
@@ -33,7 +35,7 @@ describe.skipIf(!url)("human escalation (PostgreSQL)", () => {
   });
 
   it("the assistant hands a refund request to staff, and the form creates a real enquiry with the chat", async () => {
-    const deps = { db, ipHash, now: new Date(), sources: { faq, sections: files }, ai: { generate: async () => ({ text: "AI must not answer this", handover: null }), knowledge: "", dailyLimit: 1_000_000 } };
+    const deps = { db, ipHash, now: new Date(), register, ai: { complete: async () => ({ basis: "conversation", evidence: [], reply: "AI must not answer this", handover: null }), dailyLimit: 1_000_000 } };
     const reply = await handleAssistantMessage({ message: "I want a refund of my fee please" }, deps);
     expect(reply.ok && reply.handover).toEqual({ category: "REFUND" });
     expect(reply.ok && reply.source).toBe("faq"); // not the AI, even when AI is configured
@@ -71,7 +73,7 @@ describe.skipIf(!url)("human escalation (PostgreSQL)", () => {
   });
 
   it("another visitor can't attach someone else's conversation", async () => {
-    const reply = await handleAssistantMessage({ message: "I lost my activation code" }, { db, ipHash, now: new Date(), sources: { faq, sections: files }, ai: null });
+    const reply = await handleAssistantMessage({ message: "I lost my activation code" }, { db, ipHash, now: new Date(), register, ai: null });
     if (!reply.ok) throw new Error("expected ok");
     const otherIp = "e".repeat(64);
     const created = await createEnquiry(

@@ -1,34 +1,19 @@
-import fs from "node:fs";
-import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
 import { approvedAnswers } from "@/features/assistant/answers";
 import { inVisitorsLanguage, languageNote } from "@/features/assistant/language";
-import { aiCompanies, aiMode, aiProviders, generateReply } from "@/features/assistant/ai";
-import { assistantModel, AssistantUnavailableError, dailyAiLimit, DEFAULT_MODEL, generateAiReply, type AiUsage } from "@/features/assistant/claude";
+import { aiCompanies, aiMode, aiProviders, complete } from "@/features/assistant/ai";
+import { askClaude, assistantModel, AssistantUnavailableError, dailyAiLimit, DEFAULT_MODEL, type AiUsage, type ModelRequest } from "@/features/assistant/claude";
 import { findProblem } from "@/features/assistant/guard";
-import { ASSISTANT_INSTRUCTIONS, buildKnowledge, buildShortKnowledge } from "@/features/assistant/knowledge";
+import { ANSWER_INSTRUCTIONS, MASTER_INSTRUCTIONS } from "@/features/assistant/instructions";
 import { withoutPersonalDetails } from "@/features/assistant/privacy";
-import { EMPTY_SITE_CONTENT } from "@/features/content/site-content";
-import { parseFaqPairs, parseKnowledgeFile } from "@/features/knowledge/knowledge";
+import { evidenceText } from "@/features/assistant/retrieval";
+import { register, sections } from "./fixtures/knowledge";
 
-const dir = path.resolve("knowledge/aida");
-const sections = fs.readdirSync(dir).filter((f) => f.endsWith(".md")).map((f) => parseKnowledgeFile(fs.readFileSync(path.join(dir, f), "utf8")));
-const faq = parseFaqPairs(sections.find((s) => s.key === "faq")!.body).map((p, i) => ({ id: String(i), ...p }));
-const knowledge = buildKnowledge({ programmes: [], site: EMPTY_SITE_CONTENT, faq, sections });
+const knowledge = evidenceText(register.records);
 const problem = (reply: string, ...visitor: string[]) => findProblem(reply, { knowledge, visitor });
-
-describe("what the model is told", () => {
-  it("includes every knowledge section and every approved answer once, in English", () => {
-    for (const s of sections.filter((x) => x.key !== "faq")) expect(knowledge).toContain(`## ${s.title}`);
-    for (const [name, a] of approvedAnswers(sections)) {
-      expect(knowledge.split(`- ${name}: `), name).toHaveLength(2);
-      expect(knowledge).toContain(a.text.en);
-    }
-    for (const f of faq) expect(knowledge.split(`Q: ${f.question}\n`), f.question).toHaveLength(2);
-    expect(knowledge).not.toMatch(/^roman:|^urdu:/m);
-  });
-});
+/** What the pipeline sends to any AI service. */
+const request: ModelRequest = { name: "reply", instructions: "INSTRUCTIONS", context: "EVIDENCE", messages: [{ role: "user", content: "Fee?" }], schema: { type: "object" }, waitMs: 20_000 };
 
 describe("the check on every AI reply", () => {
   it("lets every approved answer through, in all three languages", () => {
@@ -144,30 +129,22 @@ describe("switches", () => {
 /** The real Anthropic client, talking to a stand-in for the provider. */
 describe("talking to the provider", () => {
   const usage = { input_tokens: 100, output_tokens: 200, cache_creation_input_tokens: 0, cache_read_input_tokens: 10_000 };
-  const message = (over: object = {}) => ({ id: "msg_1", type: "message", role: "assistant", model: "claude-opus-5-6", stop_reason: "end_turn", stop_sequence: null, usage, content: [{ type: "text", text: JSON.stringify({ reply: " Hello ", handover: null }) }], ...over });
+  const message = (over: object = {}) => ({ id: "msg_1", type: "message", role: "assistant", model: "claude-opus-5-6", stop_reason: "end_turn", stop_sequence: null, usage, content: [{ type: "text", text: JSON.stringify({ reply: "Hello" }) }], ...over });
   const client = (respond: () => Response | Promise<Response>) => {
     const fetch = vi.fn(async (_url: unknown, _init?: RequestInit) => respond());
     return { fetch, anthropic: new Anthropic({ apiKey: "test", maxRetries: 0, fetch: fetch as unknown as typeof globalThis.fetch }) };
   };
   const json = (body: unknown, status = 200) => () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-  const history = [{ role: "user" as const, content: "My number is 0300 1234567. Fee?" }];
 
-  it("sends the knowledge, masks personal details, and reports tokens and cost", async () => {
+  it("sends the instructions (cached) and evidence, and reports tokens and cost", async () => {
     const { fetch, anthropic } = client(json(message()));
     const seen: AiUsage[] = [];
-    expect(await generateAiReply(knowledge, history, { anthropic, model: "claude-opus-5-6", onUsage: (u) => seen.push(u) })).toEqual({ text: "Hello", handover: null });
-    const body = JSON.parse(String(fetch.mock.calls[0][1]?.body)) as { model: string; system: Array<{ text: string; cache_control?: unknown }>; messages: Array<{ content: string }>; thinking?: unknown };
+    expect(await askClaude(request, { anthropic, model: "claude-opus-5-6", onUsage: (u) => seen.push(u) })).toEqual({ reply: "Hello" });
+    const body = JSON.parse(String(fetch.mock.calls[0][1]?.body)) as { model: string; system: unknown[]; messages: unknown[] };
     expect(body.model).toBe("claude-opus-5-6");
-    expect(body.system[1].text).toContain("PKR 20,000");
-    expect(body.system[1].cache_control).toEqual({ type: "ephemeral" });
-    expect(body.messages).toEqual([{ role: "user", content: "My number is [number]. Fee?" }]);
+    expect(body.system).toEqual([{ type: "text", text: "INSTRUCTIONS", cache_control: { type: "ephemeral" } }, { type: "text", text: "EVIDENCE" }]);
+    expect(body.messages).toEqual(request.messages);
     expect(seen[0].usd).toBeCloseTo((100 * 4 + 200 * 20 + 10_000 * 0.2) / 1e6, 8);
-  });
-
-  it("accepts only known kinds of staff help", async () => {
-    const reply = (handover: string) => client(json(message({ content: [{ type: "thinking", thinking: "", signature: "x" }, { type: "text", text: JSON.stringify({ reply: "Hi", handover }) }] }))).anthropic;
-    expect((await generateAiReply(knowledge, history, { anthropic: reply("REFUND") })).handover).toBe("REFUND");
-    expect((await generateAiReply(knowledge, history, { anthropic: reply("ADMIN") })).handover).toBeNull();
   });
 
   it.each([
@@ -180,10 +157,8 @@ describe("talking to the provider", () => {
     ["a cut-off answer", json(message({ stop_reason: "max_tokens", content: [{ type: "text", text: '{"reply":"The fee is' }] }))],
     ["an answer in the wrong form", json(message({ stop_reason: "schema_enforcement_failed", content: [] }))],
     ["unreadable text", json(message({ content: [{ type: "text", text: "not json" }] }))],
-    ["an empty reply", json(message({ content: [{ type: "text", text: '{"reply":"  ","handover":null}' }] }))],
-    ["a null answer", json(message({ content: [{ type: "text", text: "null" }] }))],
   ])("hands over to the approved answers after %s, without exposing details", async (_name, respond) => {
-    const error = await generateAiReply(knowledge, history, { anthropic: client(respond).anthropic }).catch((e: unknown) => e);
+    const error = await askClaude(request, { anthropic: client(respond).anthropic }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(AssistantUnavailableError);
     expect((error as Error).message).not.toContain("secret");
   });
@@ -191,23 +166,21 @@ describe("talking to the provider", () => {
 
 describe("free AI services", () => {
   const env = { OPENROUTER_API_KEY: "or-key", GROQ_API_KEY: "gq-key", ASSISTANT_PROVIDER: "openrouter,groq" };
-  const both = { full: knowledge, short: buildShortKnowledge(sections) };
-  const history = [{ role: "user" as const, content: "I'm at a@b.com. Fee?" }];
-  const good = (reply = "Hello") => new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ reply, handover: "OTHER" }) } }], usage: { prompt_tokens: 9000, completion_tokens: 50, prompt_tokens_details: { cached_tokens: 8000 } } }));
+  const good = (reply = "Hello") => new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ reply }) } }], usage: { prompt_tokens: 9000, completion_tokens: 50, prompt_tokens_details: { cached_tokens: 8000 } } }));
   const calls = (...answers: Array<() => Response | Promise<Response>>) => {
     const f = vi.fn(async (_url: unknown, _init?: RequestInit) => (answers.shift() ?? good)());
     return { f, fetch: f as unknown as typeof globalThis.fetch, body: (i: number) => JSON.parse(String(f.mock.calls[i][1]?.body)) as Record<string, unknown> & { messages: Array<{ content: string }> } };
   };
 
-  it("OpenRouter: asks only for a free model that keeps nothing, and hides personal details", async () => {
+  it("OpenRouter: asks only for a free model that keeps nothing", async () => {
     const c = calls(() => good());
     const seen: AiUsage[] = [];
-    expect(await generateReply(both, history, { env, fetch: c.fetch, onUsage: (u) => seen.push(u) })).toEqual({ text: "Hello", handover: "OTHER" });
+    expect(await complete(request, { env, fetch: c.fetch, onUsage: (u) => seen.push(u) })).toEqual({ reply: "Hello" });
     expect(String(c.f.mock.calls[0][0])).toBe("https://openrouter.ai/api/v1/chat/completions");
     const body = c.body(0);
     expect(body.model).toMatch(/:free$/);
     expect(body.provider).toMatchObject({ zdr: true, data_collection: "deny", max_price: { prompt: 0, completion: 0 } });
-    expect(body.messages.at(-1)!.content).toBe("I'm at [email]. Fee?");
+    expect(body.messages).toEqual([{ role: "system", content: "INSTRUCTIONS\n\nEVIDENCE" }, ...request.messages]);
     expect(seen[0]).toMatchObject({ usd: 0, inputTokens: 1000, cacheReadTokens: 8000 });
   });
 
@@ -218,24 +191,23 @@ describe("free AI services", () => {
     ["its answer is cut off", () => new Response(JSON.stringify({ choices: [{ finish_reason: "length", message: { content: '{"reply":"The' } }] }))],
     ["its answer is empty", () => new Response("{}")],
     ["its answer is not JSON", () => new Response("<html>")],
-  ])("Groq takes over from OpenRouter when %s, with the shorter knowledge", async (_name, fail) => {
+  ])("Groq takes over from OpenRouter when %s, with the same request", async (_name, fail) => {
     const c = calls(fail, () => good("From Groq"));
-    expect((await generateReply(both, history, { env, fetch: c.fetch })).text).toBe("From Groq");
+    expect(await complete(request, { env, fetch: c.fetch })).toEqual({ reply: "From Groq" });
     expect(String(c.f.mock.calls[1][0])).toContain("api.groq.com");
-    expect(c.body(1).messages[0].content).toContain(both.short);
+    expect(c.body(1).messages).toEqual(c.body(0).messages);
   });
 
   it("when both fail, the approved answers take over and nothing private is reported", async () => {
     const down = () => new Response("a@b.com or-key", { status: 429 });
-    const error = await generateReply(both, history, { env, fetch: calls(down, down).fetch }).catch((e: unknown) => e);
+    const error = await complete(request, { env, fetch: calls(down, down).fetch }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(AssistantUnavailableError);
     expect((error as Error).message).toBe("openrouter: Free allowance used up (429); groq: Free allowance used up (429)");
   });
 
-  it("the shorter knowledge has every approved answer and fits Groq's allowance per minute", () => {
-    for (const [name, a] of approvedAnswers(sections)) expect(both.short, name).toContain(a.text.en);
+  it("even with the whole register, a request fits Groq's allowance per minute", () => {
     // About 4 characters a token; 8,000 tokens a minute must also hold the chat and the reply.
-    expect((ASSISTANT_INSTRUCTIONS.length + both.short.length) / 4).toBeLessThan(6500);
+    expect((MASTER_INSTRUCTIONS.length + ANSWER_INSTRUCTIONS.length + knowledge.length) / 4).toBeLessThan(6500);
   });
 });
 

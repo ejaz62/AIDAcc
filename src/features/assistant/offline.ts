@@ -1,6 +1,6 @@
 import type { EnquiryCategory } from "@/features/enquiries/categories";
 import type { PublicFaq } from "@/features/faq/faq";
-import { approvedAnswers, ANSWER_SECTION } from "./answers";
+import { approvedAnswers, ANSWER_SECTION, type ApprovedAnswer } from "./answers";
 import { detectGoal, goalReply } from "./goals";
 import { conversationLanguage, detectLanguage, isGreeting, normalise, requestedLanguage, WELCOME, type ReplyLanguage } from "./language";
 import { detectSituation, situationalParts } from "./situations";
@@ -35,7 +35,11 @@ export interface KnowledgeSnippet {
 export interface AnswerSources {
   faq: PublicFaq[];
   sections: KnowledgeSnippet[];
+  /** The ready-made answers after checking against the register (register.ts); read from the sections when absent. */
+  answers?: ReadonlyMap<string, ApprovedAnswer>;
 }
+
+export const answersIn = ({ answers, sections }: AnswerSources): ReadonlyMap<string, ApprovedAnswer> => answers ?? approvedAnswers(sections);
 
 export interface ReplyContext {
   /** Earlier messages from the same visitor (oldest first). */
@@ -154,7 +158,7 @@ function summaryIn(s: KnowledgeSnippet, lang: ReplyLanguage): string {
 /** Link to a section: its page, plus an anchor when that page shows several sections. */
 function linkFor(s: KnowledgeSnippet, sections: KnowledgeSnippet[]): string {
   if (!s.page) return "";
-  const shared = sections.filter((x) => x.page === s.page && !ANSWER_SECTION.test(x.key)).length > 1;
+  const shared = sections.filter((x) => x.page === s.page && !ANSWER_SECTION.test(x.key) && x.key !== "facts").length > 1;
   return shared ? `${s.page}#${s.key}` : s.page;
 }
 
@@ -220,7 +224,8 @@ export function offlineAnswer(message: string, sources: AnswerSources, context: 
     const background = ["travel", "work", "absence"].includes(situation.kind);
     if (!(answer && background && !situation.absenceFacts)) {
       const parts = [situation.opener];
-      if (situation.absenceFacts) parts.push(situation.absenceFacts);
+      const missed = situation.absenceFacts && answersIn(sources).get("miss-class");
+      if (missed) parts.push(missed.text[lang] ?? missed.text.en);
       if (answer) parts.push(answer.reply);
       else if (situation.kind === "worry") parts.push(answerQuestions(["beginner"], message, sources, lang, previous)?.reply ?? situation.fallback);
       else if (situation.kind === "frustration") parts.push(situation.fallback);
@@ -248,8 +253,9 @@ export function offlineAnswer(message: string, sources: AnswerSources, context: 
 }
 
 /** The approved answers to the recognised questions, or null when none is available. */
-function answerQuestions(questions: string[], message: string, { sections }: AnswerSources, lang: ReplyLanguage, previous: string[]): OfflineAnswer | null {
-  const approved = approvedAnswers(sections);
+function answerQuestions(questions: string[], message: string, sources: AnswerSources, lang: ReplyLanguage, previous: string[]): OfflineAnswer | null {
+  const { sections } = sources;
+  const approved = answersIn(sources);
   const texts: string[] = [];
   const links: string[] = [];
   const from: string[] = [];

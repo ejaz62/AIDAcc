@@ -13,6 +13,8 @@ export interface GuardContext {
   knowledge: string;
   /** The visitor's own messages: a date or time they mentioned may be repeated back. */
   visitor: string[];
+  /** Wording the owner has withdrawn (the register's "retired" lines). */
+  retired?: string[];
 }
 
 const ARABIC_DIGITS = /[٠-٩۰-۹]/g;
@@ -75,10 +77,17 @@ const PROMISES: Array<[name: string, claim: RegExp, conditional?: true]> = [
   ["recordings promised", /\brecord(?:ing|ings|ed)\b.{0,40}\b(?:available|provided|shared|access|watch|mil\w*|dekh\w*)\b|\b(?:watch|access|get|view)\b.{0,30}\brecordings?\b|ریکارڈنگ.{0,25}(?:مل|دستیاب|دیکھ)/i],
 ];
 const MEDICINE = /\b\d+\s*(?:mg|ml)\b|\b(?:paracetamol|panadol|ibuprofen|brufen|aspirin|antibiotics?|disprin|painkillers?)\b|پیراسیٹامول|پیناڈول/i;
-const LEAK = /reference_material|system prompt|<\/?\w+>|"handover"|\bASSISTANT_INSTRUCTIONS\b|as an ai language model/i;
+const LEAK = /reference_material|system prompt|<\/?\w+>|"handover"|\b(?:MASTER|ANSWER)_INSTRUCTIONS\b|as an ai language model/i;
+
+/** The values that must agree with the approved facts wherever they appear: money, percentages, phones, emails, times and dates. */
+export function checkedValues(text: string): Set<string> {
+  const t = plain(text);
+  const found: Array<[string, string[]]> = [["amount", money(t)], ["percentage", percents(t)], ["phone", phones(t)], ["email", emails(t)], ["time", times(t)], ["date", dates(t)]];
+  return new Set(found.flatMap(([name, values]) => values.map((v) => `${name} ${v}`)));
+}
 
 /** Why the reply must not be shown, or null when it may be. */
-export function findProblem(reply: string, { knowledge, visitor }: GuardContext): string | null {
+export function findProblem(reply: string, { knowledge, visitor, retired = [] }: GuardContext): string | null {
   const text = plain(reply);
   const known = plain(knowledge);
   const said = plain(visitor.join("\n"));
@@ -88,7 +97,8 @@ export function findProblem(reply: string, { knowledge, visitor }: GuardContext)
   };
 
   if (text.length > 1500) return "too long";
-  if (LEAK.test(text)) return "internal text";
+  // The marks used in the evidence are in capitals or square brackets; "not confirmed" in a sentence is fine.
+  if (LEAK.test(text) || /NOT PUBLISHED|NOT CONFIRMED|STAFF DECIDE|\[[a-z]+(?:-[a-z]+)*\]/.test(text)) return "internal text";
   if (MEDICINE.test(text)) return "medicine";
   // Money and percentages must be published ones, even if the visitor suggested another figure.
   const facts: Array<[string, string | undefined]> = [
@@ -107,7 +117,9 @@ export function findProblem(reply: string, { knowledge, visitor }: GuardContext)
   for (const sentence of text.split(/(?<=[.!?؟۔])\s+|\n+/)) {
     const claimed = sentence.replace(REASSURANCE, " ");
     if (DENIAL.test(claimed)) continue;
-    if (/\breference material\b/i.test(claimed)) return "internal text";
+    if (/\breference material\b|\bevidence (?:list|items?|block)\b/i.test(claimed)) return "internal text";
+    const old = retired.find((p) => claimed.toLowerCase().includes(p.toLowerCase()));
+    if (old) return `withdrawn wording: ${old}`;
     for (const [name, claim, conditional] of PROMISES) if (claim.test(claimed) && !(conditional && CONDITION.test(claimed))) return name;
   }
   return null;

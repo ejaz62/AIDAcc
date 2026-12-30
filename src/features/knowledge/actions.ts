@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { requireAdmin } from "@/features/admin/session";
 import { CONTENT_TAGS } from "@/features/content/tags";
+import { FACTS_SECTION, parseRecords } from "@/features/assistant/register";
 import { restoreRevision, saveSection, sectionInputSchema } from "./knowledge";
 
 export type KnowledgeFormState = { ok?: boolean; message?: string; error?: string; values?: Record<string, string> };
@@ -24,6 +25,12 @@ export async function saveKnowledge(key: string, _prev: KnowledgeFormState, form
   };
   const parsed = sectionInputSchema.safeParse(values);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the form.", values };
+  // The register is the authority for Aira: a slip in its format must not silently remove a fact.
+  if (key === FACTS_SECTION) {
+    const { records, issues } = parseRecords(parsed.data.body);
+    const wrong = issues.filter((i) => !i.includes(" ended on "));
+    if (wrong.length || !records.some((r) => r.id === "contact")) return { error: `Not saved. ${wrong[0] ?? 'The "contact" entry is missing.'}`, values };
+  }
   if (!(await saveSection(getDb(), actor, key, parsed.data))) return { error: "This section no longer exists." };
   updateTag(CONTENT_TAGS.knowledge);
   refresh();

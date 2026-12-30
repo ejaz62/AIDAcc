@@ -100,14 +100,14 @@ export function conversationLanguage(message: string, previousUserMessages: stri
   return "en";
 }
 
-/** Tells the model which language to write in. Kept beside the visitor's message because the reference material is in English. */
+/** Tells the model which language to write in. Kept beside the visitor's message because the evidence is in English. */
 export function languageNote(userMessages: string[]): string {
   const lang = conversationLanguage(userMessages.at(-1) ?? "", userMessages.slice(0, -1));
   if (lang === "roman") {
-    return `The visitor is writing in Roman Urdu. Write every sentence, from the first word, in the natural everyday Roman Urdu a polite receptionist in Lahore would use. Never open with an English sentence such as "Thank you for..." or "I'm sorry to hear that": say it in Roman Urdu ("Batane ka shukriya", "Yeh sun kar afsos hua"). Put the approved answers into Roman Urdu; do not copy their English. Names, page paths and everyday words such as class, fee, course, laptop and certificate stay as they are. Do not mention or label the language.`;
+    return `The visitor is writing in Roman Urdu. Write every sentence, from the first word, in the natural everyday Roman Urdu a polite receptionist in Lahore would use. Never open with an English sentence such as "Thank you for..." or "I'm sorry to hear that": say it in Roman Urdu ("Batane ka shukriya", "Yeh sun kar afsos hua"). Use Urdu sentence structure ("aap ko certificate tab milta hai jab..."), not English words joined with hai. Put the facts into Roman Urdu; do not copy their English. Names, page paths and everyday words such as class, fee, course, laptop and certificate stay as they are. Do not mention or label the language.`;
   }
   if (lang === "urdu") {
-    return "The visitor is writing in Urdu script. Write every sentence in natural, polite, everyday Urdu script, from the first word. Put the approved answers into Urdu; do not copy their English. Only names, page paths, Zoom and Certificate of Completion may stay in English letters. Do not mention or label the language.";
+    return "The visitor is writing in Urdu script. Write every sentence in natural, polite, everyday Urdu script, from the first word. Put the facts into Urdu; do not copy their English. Only names, page paths, Zoom and Certificate of Completion may stay in English letters. Do not mention or label the language.";
   }
   return "The visitor is writing in English. Reply in English.";
 }
@@ -126,6 +126,8 @@ const COURTESY = /^\W*(?:thank|thanks|sure|yes|hello|hi|great|of course|welcome)
 export function inVisitorsLanguage(reply: string, lang: ReplyLanguage): { reply: string; ok: boolean } {
   // A language label echoed from the note above, such as a closing "(Roman Urdu)".
   reply = reply.replace(/\s*[([](?:in )?(?:roman urdu|urdu(?: script)?|english)[)\]]\s*$/i, "");
+  // "Page: /programme" copied from the evidence.
+  reply = reply.replace(/\s*\(?\bPage: ?\/[\w/#-]*\)?\.?/gi, "").trim();
   // A page path left hanging after the last sentence.
   reply = reply.replace(/([.!?؟۔])\s+\/[a-z][\w/#-]*\s*$/, "$1");
   const parts = sentences(reply);

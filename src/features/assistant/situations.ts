@@ -163,12 +163,6 @@ const WHEN_READY: Partial<Record<Situation, Lines>> = {
 const ABSENCE_OPENER: Lines = { en: "Thanks for letting me know.", roman: "Batane ka shukriya.", urdu: "بتانے کا شکریہ۔" };
 
 /** The published facts about missing a class — nothing more is promised. */
-const ABSENCE_FACTS: Lines = {
-  en: "You can catch up with the website materials and exercises in your Student Portal. Missing classes alone does not cost you the certificate, which depends on your learning activities, final practical project and practical skills. If you need extra support, AIDA Reception (+92 322 720 4898) can help.",
-  roman: "Reh jane wala sabaq aap Student Portal ke website materials aur exercises se cover kar sakte hain. Sirf class miss hone se certificate nahi rukta; woh aap ki learning activities, final practical project aur practical skills par hai. Mazeed madad chahiye ho to AIDA Reception (+92 322 720 4898) se baat kar lein.",
-  urdu: "رہ جانے والا سبق آپ اسٹوڈنٹ پورٹل میں ویب سائٹ کے مواد اور مشقوں سے پورا کر سکتے ہیں۔ صرف کلاس چھوٹنے سے سرٹیفکیٹ نہیں رکتا؛ وہ آپ کی تعلیمی سرگرمیوں، فائنل عملی پراجیکٹ اور عملی مہارتوں پر ہے۔ مزید مدد چاہیے ہو تو AIDA ریسپشن (+92 322 720 4898) سے بات کر لیں۔",
-};
-
 const HOW_CAN_I_HELP: Lines = {
   en: "Could you tell me what happened? You can also reach AIDA Reception directly on +92 322 720 4898.",
   roman: "Bata dein ke kya masla hua? Aap AIDA Reception se seedha +92 322 720 4898 par bhi baat kar sakte hain.",
@@ -180,7 +174,7 @@ export interface SituationalParts {
   kind: Situation | "absence";
   opener: string;
   /** Facts to add for a missed class, if the visitor mentioned one. */
-  absenceFacts?: string;
+  absenceFacts: boolean;
   whenReady?: string;
   /** Used when a frustrated visitor hasn't said what is wrong. */
   fallback: string;
@@ -195,7 +189,7 @@ export function situationalParts(message: string, lang: ReplyLanguage): Situatio
   return {
     kind: situation ?? "absence",
     opener: opener[lang],
-    absenceFacts: absent ? ABSENCE_FACTS[lang] : undefined,
+    absenceFacts: absent,
     whenReady: situation ? WHEN_READY[situation]?.[lang] : undefined,
     fallback: HOW_CAN_I_HELP[lang],
   };

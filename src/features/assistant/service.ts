@@ -1,11 +1,11 @@
 import { z } from "zod";
 import type { PrismaClient } from "@/generated/prisma/client";
 
-import { AssistantUnavailableError, type AiReply, type ChatTurn } from "./claude";
-import { findProblem } from "./guard";
-import { conversationLanguage, inVisitorsLanguage, isGreeting, type ReplyLanguage } from "./language";
-import { approvedAnswers } from "./answers";
-import { offlineAnswer, type AnswerSources } from "./offline";
+import { AssistantUnavailableError, type ChatTurn, type Complete } from "./claude";
+import { conversationLanguage, isGreeting, type ReplyLanguage } from "./language";
+import { offlineAnswer } from "./offline";
+import { groundedReply, type Trace } from "./pipeline";
+import type { KnowledgeRegister } from "./register";
 import { detectEscalation, escalationReply } from "./escalation";
 import { situationalParts } from "./situations";
 import type { Channel } from "./channel";
@@ -41,14 +41,12 @@ export interface AssistantDeps {
   now: Date;
   /** Where the conversation takes place. Default: the website. */
   channel?: Channel;
-  /** Knowledge-base sections and published FAQ used for FAQ-mode answers. */
-  sources: AnswerSources;
+  /** The approved facts, policies and answers. The same for every channel, with or without AI. */
+  register: KnowledgeRegister;
   /** Null when AI answers are off for this visitor: approved answers are used. */
   ai: null | {
-    generate: (history: ChatTurn[], channel?: Channel) => Promise<AiReply>;
-    /** What the model was told, to check its reply against. */
-    knowledge: string;
-    /** Requests to the provider allowed per day, across all visitors. */
+    complete: Complete;
+    /** Messages answered with AI per day, across all visitors. One message takes two requests, at most four. */
     dailyLimit: number;
   };
 }
@@ -70,24 +68,25 @@ export interface Answer {
   handover: EnquiryCategory | null;
   /** An AI reply that was not shown, and why. */
   held?: { draft: string; reason: string };
+  /** Which approved facts an AI answer relied on, and how it was reached. */
+  trace?: Trace;
 }
-
-/** Drops the visitor's own question when the model repeats it before answering. */
-const withoutEcho = (reply: string, message: string) => (reply.startsWith(message) && reply.length > message.length ? reply.slice(message.length).trim() : reply);
 
 /**
  * AIDA's AI Employee: decides the answer to one message. The website, WhatsApp and the acceptance test all
  * come through here, so instructions, knowledge, policies and checks exist once. It stores nothing.
  */
-export async function answerMessage({ message, previousUserMessages, history, sources, ai, channel }: {
+export async function answerMessage({ message, previousUserMessages, history, register, ai, channel, totalMs }: {
   message: string;
   /** Earlier visitor messages, so approved answers keep to the conversation's language and subject. */
   previousUserMessages: string[];
   /** The recent conversation, ending with this message. */
   history: ChatTurn[];
-  sources: AnswerSources;
-  ai: Pick<NonNullable<AssistantDeps["ai"]>, "generate" | "knowledge"> | null;
+  register: KnowledgeRegister;
+  ai: Pick<NonNullable<AssistantDeps["ai"]>, "complete"> | null;
   channel?: Channel;
+  /** Longest total wait. Only the acceptance test changes it. */
+  totalMs?: number;
 }): Promise<Answer> {
   const lang = conversationLanguage(message, previousUserMessages);
   const situation = situationalParts(message, lang);
@@ -97,11 +96,11 @@ export async function answerMessage({ message, previousUserMessages, history, so
   const escalation = situation?.kind === "crisis" ? null : detectEscalation(message);
   const byRules = (): Pick<Answer, "reply" | "handover"> => {
     if (!escalation) {
-      const answer = offlineAnswer(message, sources, { previousUserMessages });
+      const answer = offlineAnswer(message, register, { previousUserMessages });
       return { reply: answer.reply, handover: answer.handover ?? null };
     }
     // "I have paid": the approved answer explains who verifies it; other matters use the general wording.
-    const approved = escalation === "PAYMENT" ? approvedAnswers(sources.sections).get("payment-check") : undefined;
+    const approved = escalation === "PAYMENT" ? register.answers.get("payment-check") : undefined;
     const text = approved ? (approved.text[lang] ?? approved.text.en) : escalationReply(escalation, lang);
     const caring = situation && ["bereavement", "medical", "family"].includes(situation.kind);
     return { reply: caring ? `${situation.opener}\n\n${text}` : text, handover: escalation };
@@ -110,12 +109,10 @@ export async function answerMessage({ message, previousUserMessages, history, so
   // Staff matters and someone in danger always get the same reviewed reply; a plain hello needs no model.
   if (!ai || escalation || situation?.kind === "crisis" || (isGreeting(message) && previousUserMessages.length === 0)) return { ...byRules(), source: "faq", language: lang };
   try {
-    const answer = await ai.generate(history, channel);
-    const { reply, ok } = inVisitorsLanguage(withoutEcho(answer.text, message), lang);
-    const reason = ok ? findProblem(reply, { knowledge: ai.knowledge, visitor: [...previousUserMessages, message] }) : "not in the visitor's language";
-    if (!reason) return { reply, source: "ai", language: lang, handover: answer.handover };
-    console.warn("[assistant] AI reply withheld:", reason);
-    return { ...byRules(), source: "ai_held", language: lang, held: { draft: answer.text, reason } };
+    const answer = await groundedReply({ message, previousUserMessages, history, register, complete: ai.complete, channel, lang, totalMs });
+    if (answer.ok) return { reply: answer.reply, source: "ai", language: lang, handover: answer.handover, trace: answer.trace };
+    console.warn("[assistant] AI reply withheld:", answer.reason);
+    return { ...byRules(), source: "ai_held", language: lang, held: { draft: answer.draft, reason: answer.reason }, trace: answer.trace };
   } catch (err) {
     if (!(err instanceof AssistantUnavailableError)) throw err;
     console.error("[assistant] AI unavailable, using approved answers:", err.message);
@@ -168,7 +165,9 @@ export async function handleAssistantMessage(raw: unknown, deps: AssistantDeps):
 
   const previousUserMessages = conversation.messages.filter((m) => m.role === "user").map((m) => m.content);
   const ai = deps.ai && (await aiRequestsToday(db, now)) < deps.ai.dailyLimit ? deps.ai : null;
-  const { reply, source, handover, language } = await answerMessage({ message, previousUserMessages, history, sources: deps.sources, ai, channel: deps.channel });
+  const { reply, source, handover, language, trace } = await answerMessage({ message, previousUserMessages, history, register: deps.register, ai, channel: deps.channel });
+  // For finding out why an answer was given: names of facts only, never what was said.
+  if (trace) console.info("[assistant] answer", JSON.stringify({ source, basis: trace.basis, evidence: trace.evidence, drafts: trace.drafts, wide: trace.wide }));
 
   await db.assistantMessage.create({ data: { conversationId: conversation.id, role: "assistant", content: reply, source } });
   await db.assistantConversation.update({ where: { id: conversation.id }, data: { updatedAt: now } });

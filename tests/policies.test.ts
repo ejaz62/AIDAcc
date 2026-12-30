@@ -11,7 +11,7 @@ describe("approved policies (December 2026)", () => {
   it("no page, knowledge file or message states a fact from the earlier 10-day format", () => {
     const files = [...walk("src"), ...walk("knowledge")].filter((f) => /\.(tsx?|md)$/.test(f) && !f.endsWith("publish-policies.ts"));
     expect(files.length).toBeGreaterThan(100);
-    const bad = files.flatMap((f) => fs.readFileSync(f, "utf8").split("\n").flatMap((line, i) => (OUTDATED_FACTS.test(line) && !line.includes("Earlier format:") ? [`${f}:${i + 1} ${line.trim().slice(0, 100)}`] : [])));
+    const bad = files.flatMap((f) => fs.readFileSync(f, "utf8").split("\n").flatMap((line, i) => (OUTDATED_FACTS.test(line) && !line.includes("Earlier format:") && !line.startsWith("retired:") ? [`${f}:${i + 1} ${line.trim().slice(0, 100)}`] : [])));
     expect(bad).toEqual([]);
   });
 

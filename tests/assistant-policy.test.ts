@@ -1,27 +1,26 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
-import { generateReply } from "@/features/assistant/ai";
+import { describe, expect, it } from "vitest";
 import { channelAllowed, forWhatsApp } from "@/features/assistant/channel";
 import { findProblem } from "@/features/assistant/guard";
-import { ASSISTANT_INSTRUCTIONS, buildKnowledge } from "@/features/assistant/knowledge";
+import type { ModelRequest } from "@/features/assistant/claude";
+import { ANSWER_INSTRUCTIONS, CHECK_INSTRUCTIONS, MASTER_INSTRUCTIONS } from "@/features/assistant/instructions";
 import { offlineReply } from "@/features/assistant/offline";
+import { evidenceText } from "@/features/assistant/retrieval";
 import { answerMessage } from "@/features/assistant/service";
-import { EMPTY_SITE_CONTENT } from "@/features/content/site-content";
-import { parseFaqPairs, parseKnowledgeFile } from "@/features/knowledge/knowledge";
+import { faq, register, sections } from "./fixtures/knowledge";
 
 const read = (d: string) => fs.readdirSync(d).filter((f) => /\.(md|tsx?)$/.test(f)).map((f) => fs.readFileSync(path.join(d, f), "utf8"));
-const sections = read(path.resolve("knowledge/aida")).map((t) => parseKnowledgeFile(t));
-const faq = parseFaqPairs(sections.find((s) => s.key === "faq")!.body).map((p, i) => ({ id: String(i), ...p }));
 const sources = { faq, sections };
-const knowledge = buildKnowledge({ programmes: [], site: EMPTY_SITE_CONTENT, faq, sections });
+const knowledge = evidenceText(register.records);
 const problem = (reply: string) => findProblem(reply, { knowledge, visitor: [] });
 
 describe("certificate policy of 30 December 2026: learning, not attendance", () => {
   const OLD = /(?:attend|attendance at) every live class|har live class (?:attend|mein)|ہر لائیو کلاس/i;
 
   it("the old attendance rule is gone from the knowledge, the instructions and the website text", () => {
-    for (const text of [...read("knowledge/aida"), ...read("src/content"), ...read("src/components/home"), ASSISTANT_INSTRUCTIONS]) expect(text).not.toMatch(OLD);
+    const withoutRetired = read("knowledge/aida").map((t) => t.replace(/^retired:.*$/gm, ""));
+    for (const text of [...withoutRetired, ...read("src/content"), ...read("src/components/home"), MASTER_INSTRUCTIONS, ANSWER_INSTRUCTIONS]) expect(text).not.toMatch(OLD);
   });
 
   it.each([
@@ -62,19 +61,25 @@ describe("WhatsApp uses the website's AI Employee", () => {
   });
 
   it.each(["How much is the fee?", "Do I need 100% attendance?", "kal meri class miss ho gayi", "I want a refund", "کیا سرٹیفکیٹ ملے گا؟"])("gives the same decision on both channels: %s", async (message) => {
-    const ask = (channel: "website" | "whatsapp") => answerMessage({ message, previousUserMessages: [], history: [{ role: "user", content: message }], sources, ai: null, channel });
+    const ask = (channel: "website" | "whatsapp") => answerMessage({ message, previousUserMessages: [], history: [{ role: "user", content: message }], register, ai: null, channel });
     expect(await ask("whatsapp")).toEqual(await ask("website"));
   });
 
-  it("sends the model the same instructions and knowledge, plus one note about the missing form", async () => {
-    const prompts: string[] = [];
-    const fetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
-      prompts.push(JSON.parse(String(init?.body)).messages[0].content);
-      return Response.json({ choices: [{ finish_reason: "stop", message: { content: '{"reply":"ok","handover":null}' } }] });
-    });
-    for (const channel of ["website", "whatsapp"] as const) await generateReply({ full: knowledge, short: "" }, [{ role: "user", content: "hi" }], { providers: ["openrouter"], env: { OPENROUTER_API_KEY: "x" }, fetch, channel });
-    expect(prompts[1].replace(/This conversation is on WhatsApp[^\n]*\n\n/, "")).toBe(prompts[0]);
-    expect(prompts[1]).not.toBe(prompts[0]);
+  it("gives the model the same instructions, evidence and checks, plus one note about the missing form", async () => {
+    const seen: Record<string, ModelRequest[]> = { website: [], whatsapp: [] };
+    for (const channel of ["website", "whatsapp"] as const) {
+      const complete = async (r: ModelRequest) => {
+        seen[channel].push({ ...r, waitMs: 0 });
+        return r.name === "check" ? { problems: [] } : { basis: "evidence", evidence: ["fee"], reply: "The fee is PKR 20,000, USD 75 or SAR 300.", handover: null };
+      };
+      await answerMessage({ message: "What is the fee?", previousUserMessages: [], history: [{ role: "user", content: "What is the fee?" }], register, ai: { complete }, channel });
+    }
+    const [site, wa] = [seen.website, seen.whatsapp];
+    expect(site.map((r) => r.name)).toEqual(["reply", "check"]);
+    expect(site[0].instructions).toContain(MASTER_INSTRUCTIONS);
+    expect(site[1].instructions).toBe(CHECK_INSTRUCTIONS);
+    expect(wa[0].context).toMatch(/This conversation is on WhatsApp/);
+    expect([{ ...wa[0], context: wa[0].context.replace(/This conversation is on WhatsApp[^\n]*\n\n/, "") }, wa[1]]).toEqual(site);
   });
 
   it("changes only the form and the links", () => {

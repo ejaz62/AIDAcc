@@ -131,7 +131,7 @@ describe("approved answers", () => {
   it("every link opens a page and section that exist, and has a readable name", () => {
     const site = path.resolve("src/app/(site)");
     const used = [...answers.values()].flatMap((a) => [a.link ?? "", ...Object.values(a.text)]).flatMap(links);
-    const whole = sections.filter((s) => !s.key.startsWith("answers-")).map((s) => (sections.filter((x) => x.page === s.page && !x.key.startsWith("answers-")).length > 1 && s.page !== "/faq" ? `${s.page}#${s.key}` : s.page));
+    const whole = sections.filter((s) => !s.key.startsWith("answers-") && s.key !== "facts").map((s) => (sections.filter((x) => x.page === s.page && !x.key.startsWith("answers-")).length > 1 && s.page !== "/faq" ? `${s.page}#${s.key}` : s.page));
     expect(used.length).toBeGreaterThan(15);
     for (const link of new Set([...used, ...whole])) {
       const [page, anchor] = link.split("#");

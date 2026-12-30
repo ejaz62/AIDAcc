@@ -165,6 +165,16 @@ previous version stays in the history.
   the "Ask AIDA answers" sections (`knowledge/aida/17–19`, editable in Admin → Knowledge base). A closely matching
   published FAQ is next; otherwise it says so and gives AIDA Reception's details. It is rule-based, not an AI model.
   When adding a question, add its wording to `tests/fixtures/assistant-questions.ts` too.
+- **One authority for facts**: `knowledge/aida/00-facts.md` (Admin → Knowledge base → "approved facts"). Each fact, policy and
+  procedure stands there once, with its status (approved, missing, awaiting), who decides, what must not be claimed, and old
+  wording that is withdrawn. `register.ts` compares the ready-made answers, FAQ, page texts and other programmes with it on
+  every read and leaves out what disagrees; **Admin → Assistant** lists these. To change a fact: change it there first, then
+  update the texts that the list names. The tests fail while anything disagrees.
+- **How an AI answer is made** (`pipeline.ts`): find the facts (`retrieval.ts`: recognised question, weighted word search, or
+  the whole register when unsure) → write a reply that names the facts used → checks in code (`checkDraft`, `guard.ts`) → a
+  second request compares the reply with the evidence → show it. A rejected draft is written once more with the reason; then
+  the ready-made answer is used, as when a service or the check fails.
+- **Instructions** (`instructions.ts`): one master instruction (behaviour, no business facts) and one answer instruction.
 - **AI mode**: a language model with the approved knowledge base. `ASSISTANT_PROVIDER` picks the service: `openrouter`
   or `groq` (free, no card; see `free-models.ts` for limits and privacy), `anthropic` (paid), or a list such as
   `openrouter,groq` to fall over from one to the next. Off unless its key is set and `ASSISTANT_AI` is `staff` (people signed in to Admin, to try it on the live site)
