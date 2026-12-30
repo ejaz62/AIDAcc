@@ -11,8 +11,11 @@ import { withoutPersonalDetails } from "./privacy";
  *   money or expose chats. Other free models there may keep or train on what is sent.
  * Groq, openai/gpt-oss-120b: 100 requests a day, 10 a minute, 8,000 tokens a minute. Not kept by default
  *   and never used for training under its services agreement. An account without a card cannot be charged.
+ * Google, gemini-3.5-flash-lite: FOR THE ACCEPTANCE TEST ONLY. Google may use free requests to improve its products
+ *   and have people read them, so the website never uses it (see aiProviders). Free only while the key's project has
+ *   no billing set up; Google confirmed "Free Tier" for ours on 30 December 2026.
  */
-export type FreeProvider = "openrouter" | "groq";
+export type FreeProvider = "openrouter" | "groq" | "google-test";
 
 export const FREE_MODELS: Record<FreeProvider, { url: string; model: string; shortKnowledge: boolean; perMinute: number; extra: object }> = {
   openrouter: {
@@ -31,6 +34,13 @@ export const FREE_MODELS: Record<FreeProvider, { url: string; model: string; sho
     shortKnowledge: true,
     perMinute: 10,
     extra: { reasoning_effort: "low", include_reasoning: false },
+  },
+  "google-test": {
+    url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    model: "gemini-3.5-flash-lite",
+    shortKnowledge: false,
+    perMinute: 10,
+    extra: { reasoning_effort: "low" },
   },
 };
 

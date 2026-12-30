@@ -8,13 +8,15 @@ import { askFreeModel, FREE_MODELS, type FreeProvider } from "./free-models";
 type Env = Record<string, string | undefined>;
 export type Provider = "anthropic" | FreeProvider;
 
-const KEY_NAMES: Record<Provider, string> = { anthropic: "ANTHROPIC_API_KEY", openrouter: "OPENROUTER_API_KEY", groq: "GROQ_API_KEY" };
-const LABELS: Record<Provider, string> = { anthropic: "Anthropic", openrouter: "OpenRouter (model host Decart)", groq: "Groq" };
+export const KEY_NAMES: Record<Provider, string> = { anthropic: "ANTHROPIC_API_KEY", openrouter: "OPENROUTER_API_KEY", groq: "GROQ_API_KEY", "google-test": "GEMINI_API_KEY" };
+/** Never offered to the website: Google may keep and read what its free service is sent. */
+const TEST_ONLY: Provider = "google-test";
+const LABELS: Record<Provider, string> = { anthropic: "Anthropic", openrouter: "OpenRouter (model host Decart)", groq: "Groq", [TEST_ONLY]: "Google (test only)" };
 
 /** The chosen services that have a key, in order. Claude is paid, so it is used only when named. */
 export function aiProviders(env: Env = process.env): Provider[] {
   const wanted = (env.ASSISTANT_PROVIDER ?? "").split(",").map((p) => p.trim().toLowerCase());
-  return [...new Set(wanted)].filter((p): p is Provider => Object.hasOwn(KEY_NAMES, p) && Boolean(env[KEY_NAMES[p as Provider]]));
+  return [...new Set(wanted)].filter((p): p is Provider => Object.hasOwn(KEY_NAMES, p) && p !== TEST_ONLY && Boolean(env[KEY_NAMES[p as Provider]]));
 }
 
 export type AiMode = "off" | "staff" | "on";
@@ -47,6 +49,8 @@ const FIRST_WAIT_MS = 12_000;
 export interface AiOptions {
   providers?: Provider[];
   env?: Env;
+  /** Longest total wait. Only the acceptance test changes it. */
+  waitMs?: number;
   fetch?: typeof globalThis.fetch;
   onUsage?: (usage: AiUsage) => void;
 }
@@ -54,7 +58,7 @@ export interface AiOptions {
 export async function generateReply(knowledge: Knowledge, history: ChatTurn[], options: AiOptions = {}): Promise<AiReply> {
   const { env = process.env, onUsage, fetch } = options;
   const providers = options.providers ?? aiProviders(env);
-  const deadline = Date.now() + TOTAL_WAIT_MS;
+  const deadline = Date.now() + (options.waitMs ?? TOTAL_WAIT_MS);
   const errors: string[] = [];
   for (const [i, p] of providers.entries()) {
     const left = deadline - Date.now();

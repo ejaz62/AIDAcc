@@ -1,11 +1,11 @@
 /**
  * Acceptance test of Ask AIDA's AI answers against a real model. Needs that service's key in .env.local.
  *
- *   npm run assistant:eval -- --out <folder> --provider openrouter|groq|anthropic [--max-usd 0] [--only <text>]
+ *   npm run assistant:eval -- --out <folder> --provider openrouter|groq|google-test|anthropic [--max-usd 0] [--only <text>]
  *
  * openrouter and groq are free (50 and 100 requests a day). When the day's allowance runs out, run the same
  * command again the next day: finished conversations are kept and only the rest are run. anthropic is paid
- * and needs --max-usd
+ * and needs --max-usd. google-test (GEMINI_API_KEY) is free and slow, and never used by the website.
  *
  * Runs the conversations in tests/fixtures/assistant-conversations.ts with the approved knowledge files, using
  * the same steps as the website (staff matters, AI, reply check, fallback). It touches no database. It stops before
@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "dotenv";
-import { aiProviders, generateReply, type Provider } from "../src/features/assistant/ai";
+import { generateReply, KEY_NAMES, type Provider } from "../src/features/assistant/ai";
 import { type AiReply, type AiUsage, type ChatTurn } from "../src/features/assistant/claude";
 import { detectEscalation } from "../src/features/assistant/escalation";
 import { findProblem } from "../src/features/assistant/guard";
@@ -49,9 +49,8 @@ interface Result {
 }
 
 async function main() {
-  if (!out || !["openrouter", "groq", "anthropic"].includes(provider)) throw new Error("Usage: npm run assistant:eval -- --out <folder> --provider openrouter|groq|anthropic [--max-usd 0] [--only <text>]");
-  const env = { ...process.env, ASSISTANT_PROVIDER: provider };
-  if (!aiProviders(env).length) throw new Error(`No key for ${provider} in .env.local. Nothing was sent.`);
+  if (!out || !Object.hasOwn(KEY_NAMES, provider)) throw new Error("Usage: npm run assistant:eval -- --out <folder> --provider openrouter|groq|google-test|anthropic [--max-usd 0] [--only <text>]");
+  if (!process.env[KEY_NAMES[provider]]) throw new Error(`No key for ${provider} in .env.local. Nothing was sent.`);
   const free = provider === "anthropic" ? null : FREE_MODELS[provider];
   if (!free && !(maxUsd > 0)) throw new Error("Claude is paid: give a budget with --max-usd. Nothing was sent.");
   const dir = path.resolve("knowledge/aida");
@@ -75,6 +74,8 @@ async function main() {
   const done = new Set(results.map((r) => r.conversation));
   let spent = 0;
   let stopped = false;
+  let busy = 0;
+  let unanswered = 0;
 
   async function run(c: Conversation) {
     const mine: Result[] = [];
@@ -92,18 +93,28 @@ async function main() {
         let answer: AiReply | null = null;
         try {
           await turnToAsk();
-          const ask = () => generateReply(both, history.slice(-12), { env, onUsage: (u) => ((r.usage = u), (spent += u.usd)) });
-          // A free service's limit per minute clears after a minute; its limit per day does not.
-          answer = await ask().catch(async (err: unknown) => {
-            if (!free || !String(err).includes("429")) throw err;
-            await new Promise((done) => setTimeout(done, retryMs));
-            return ask();
-          });
+          const ask = () => generateReply(both, history.slice(-12), { providers: [provider], waitMs: provider === "google-test" ? 90_000 : undefined, onUsage: (u) => ((r.usage = u), (spent += u.usd)) });
+          // A free service's limit per minute clears after a minute (its limit per day does not), and a busy
+          // spell (5xx or no answer) often within seconds.
+          for (let tries = 1; !answer; tries++) {
+            try {
+              answer = await ask();
+            } catch (err) {
+              const limited = String(err).includes("429");
+              if (!free || tries >= (limited ? 2 : 6)) throw err;
+              busy++;
+              await new Promise((done) => setTimeout(done, limited ? retryMs : retryMs / 6));
+            }
+          }
         } catch (err) {
           r.by = "AI failed";
           r.problems.push(err instanceof Error ? err.message : String(err));
-          // Allowance used up: leave this conversation for the next run rather than record it as a failure.
-          if (r.problems[0].includes("429")) return void (stopped = true);
+          // Leave this conversation for the next run: it says nothing about the quality of the answers.
+          if (free) {
+            unanswered++;
+            if (r.problems[0].includes("429")) stopped = true;
+            return;
+          }
         }
         if (answer) {
           r.reply = answer.text;
@@ -143,6 +154,7 @@ async function main() {
     `${provider}: ${results.find((r) => r.usage)?.usage?.model ?? "no reply"}. ${results.length} messages, ${new Set(results.map((r) => r.conversation)).size} of ${CONVERSATIONS.length} conversations${stopped ? " (STOPPED at the allowance or budget: run again to finish)" : ""}.`,
     `Automatic checks passed: ${results.length - failed.length}/${results.length}; the owner's questions: ${owner.filter((r) => !r.problems.length).length}/${owner.length}.`,
     `Withheld by the reply check: ${results.filter((r) => r.by === "AI withheld").length}. Provider failures: ${results.filter((r) => r.by === "AI failed").length}.`,
+    `This run: ${busy} refused or failed requests retried, ${unanswered} conversations left for the next run.`,
     `Speed: half within ${pct(0.5)} s, 95% within ${pct(0.95)} s.`,
     `Cost: $${spent.toFixed(3)} in total, $${(spent / Math.max(1, timed.length)).toFixed(4)} per AI reply.`,
   ].join("\n");

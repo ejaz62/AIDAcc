@@ -127,6 +127,8 @@ describe("switches", () => {
     expect(aiProviders({ ...keys, ASSISTANT_AI: "on" })).toEqual([]);
     expect(aiMode({ ...keys, ASSISTANT_AI: "on" })).toBe("off");
     expect(aiProviders({ ...keys, ASSISTANT_PROVIDER: "Groq, openrouter, groq, constructor" })).toEqual(["groq", "openrouter"]);
+    // Google may keep and read what its free service is sent, so the website must never use it.
+    expect(aiMode({ GEMINI_API_KEY: "g", ASSISTANT_PROVIDER: "google-test", ASSISTANT_AI: "on" })).toBe("off");
     expect(aiProviders({ GROQ_API_KEY: "b", ASSISTANT_PROVIDER: "openrouter,groq" })).toEqual(["groq"]);
     expect(aiCompanies({ ...keys, ASSISTANT_PROVIDER: "openrouter,groq" })).toBe("OpenRouter (model host Decart) or Groq");
   });
