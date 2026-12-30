@@ -1,4 +1,5 @@
 import { ENQUIRY_CATEGORIES, type EnquiryCategory } from "@/features/enquiries/categories";
+import { contradiction, positionOf } from "./claims";
 import { channelNote, type Channel } from "./channel";
 import type { ChatTurn, Complete } from "./claude";
 import { AssistantUnavailableError } from "./claude";
@@ -72,7 +73,11 @@ export function checkDraft(draft: Draft, evidence: Evidence, register: Knowledge
   // Figures, dates, times, contact details and pages must stand in the cited evidence itself.
   const contact = register.records.filter((r) => r.id === "contact");
   const retired = register.records.flatMap((r) => r.retired);
-  return findProblem(draft.reply, { knowledge: evidenceText([...cited, ...contact]), visitor, retired });
+  const problem = findProblem(draft.reply, { knowledge: evidenceText([...cited, ...contact]), visitor, retired });
+  if (problem) return problem;
+  // Ordinary words can contradict a fact as well: days, place, length, conditions, commitments.
+  const against = contradiction(draft.reply, positionOf(register.records));
+  return against ? `it contradicts the approved facts: ${against}` : null;
 }
 
 /** The staff form is for matters staff must handle, not for every explanation of a rule. */

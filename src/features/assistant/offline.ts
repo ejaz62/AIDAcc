@@ -4,7 +4,7 @@ import { approvedAnswers, ANSWER_SECTION, type ApprovedAnswer } from "./answers"
 import { detectGoal, goalReply } from "./goals";
 import { conversationLanguage, detectLanguage, isGreeting, normalise, requestedLanguage, WELCOME, type ReplyLanguage } from "./language";
 import { detectSituation, situationalParts } from "./situations";
-import { isAsking, understand, whenPhrase } from "./understand";
+import { asksForAThing, isAsking, isYesNo, notUnderstood, understand, whenPhrase } from "./understand";
 
 export { conversationLanguage, detectLanguage, detectLanguageStrict, isGreeting, normalise, requestedLanguage, WELCOME, type ReplyLanguage } from "./language";
 
@@ -95,10 +95,12 @@ export function matchFaq(question: string, faq: PublicFaq[], minCoverage = 0.6):
 // Wording
 // ---------------------------------------------------------------------------
 
-const LABELS: Record<ReplyLanguage, { more: string; and: string; unavailable: string; switched: string; noRush: string; identity: string; thanks: string; ok: string; bye: string }> = {
+const LABELS: Record<ReplyLanguage, { more: string; and: string; partly: string; clarify: string; unavailable: string; switched: string; noRush: string; identity: string; thanks: string; ok: string; bye: string }> = {
   en: {
     more: "More details:",
     and: " and ",
+    partly: "I don't have confirmed information on every part of your question; AIDA Reception can tell you (/contact). What I can confirm:",
+    clarify: "Could you tell me a little more about what you mean? For example: the fee, class days and times, online or Lahore classes, the certificate, or admission.",
     unavailable: "I couldn't find that in AIDA's published information, and I don't want to guess. Please ask AIDA Reception:",
     switched: "Sure — I'll reply in English. How can I help you?",
     noRush: "I'm glad you're thinking ahead, and there's no rush; your health comes first.",
@@ -110,6 +112,8 @@ const LABELS: Record<ReplyLanguage, { more: string; and: string; unavailable: st
   roman: {
     more: "Mazeed maloomat:",
     and: " aur ",
+    partly: "Aap ke sawal ke har hisse ki tasdeeq shuda maloomat mere paas nahi; AIDA Reception bata sakti hai (/contact). Jo main yaqeen se bata sakti hoon:",
+    clarify: "Zara wazeh kar dein ke aap kis cheez ke baare mein pooch rahe hain? Maslan fee, class ke din aur waqt, online ya Lahore classes, certificate, ya admission.",
     unavailable: "Maazrat, yeh maloomat AIDA ki shaya shuda maloomat mein nahi mili, aur main andaza nahi lagana chahti. AIDA Reception se pooch lein:",
     switched: "Zaroor — main Roman Urdu mein jawab doongi. Main aap ki kya madad kar sakti hoon?",
     noRush: "Achha laga ke aap aage ka soch rahe hain, lekin koi jaldi nahi; pehle aap ki sehat.",
@@ -121,6 +125,8 @@ const LABELS: Record<ReplyLanguage, { more: string; and: string; unavailable: st
   urdu: {
     more: "مزید معلومات:",
     and: " اور ",
+    partly: "آپ کے سوال کے ہر حصے کی تصدیق شدہ معلومات میرے پاس نہیں؛ AIDA ریسپشن بتا سکتی ہے (/contact)۔ جو میں یقین سے بتا سکتی ہوں:",
+    clarify: "ذرا واضح کر دیں کہ آپ کس چیز کے بارے میں پوچھ رہے ہیں؟ مثلاً فیس، کلاس کے دن اور وقت، آن لائن یا لاہور کی کلاسز، سرٹیفکیٹ، یا داخلہ۔",
     unavailable: "معذرت، یہ معلومات AIDA کی شائع شدہ معلومات میں نہیں ملی، اور میں اندازہ نہیں لگانا چاہتی۔ AIDA ریسپشن سے پوچھ لیں:",
     switched: "ضرور — میں اردو میں جواب دوں گی۔ میں آپ کی کیا مدد کر سکتی ہوں؟",
     noRush: "اچھا لگا کہ آپ آگے کا سوچ رہے ہیں، لیکن کوئی جلدی نہیں؛ پہلے آپ کی صحت۔",
@@ -164,13 +170,19 @@ function linkFor(s: KnowledgeSnippet, sections: KnowledgeSnippet[]): string {
 
 const moreLine = (links: string[], lang: ReplyLanguage) => (links.length ? `\n\n${LABELS[lang].more} ${links.join(LABELS[lang].and)}` : "");
 
-/** "Yes, …" only suits a yes/no question; "Which skills…?" gets the answer without it. */
+/** "Yes, …" only suits a yes/no question that was understood completely; anything else gets the answer without it. */
 function fitOpening(answer: string, message: string): string {
-  const open = /\b(?:what|how|which|when|where|who|why|tell|kaise|kese|kab|kahan|kaun|kitn[aei])\b|کیسے|کب|کہاں|کون|کتن/.test(normalise(message));
+  const open = notUnderstood(message).length > 0 || /\b(?:what|how|which|when|where|who|why|tell|kaise|kese|kab|kahan|kaun|kitn[aei])\b|کیسے|کب|کہاں|کون|کتن/.test(normalise(message));
   if (!open) return answer;
   const rest = answer.replace(/^(?:Yes|Ji haan|جی ہاں)[.,،۔]\s*/, "");
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
+
+/** Answers that already say something is not published, not taught or for staff to decide. */
+const SAYS_UNKNOWN = new Set(["other-place", "other-topic", "next-batch", "address", "discount", "instalments", "recording", "identity"]);
+
+/** Answers reached from no more than a kind of class or a place; anything else asked about it is not covered. */
+const PLACE_ONLY = new Set(["physical-available", "online-available", "abroad", "formats", "schedule-physical"]);
 
 /** For matters where the assistant knows the topic but the approved answers are missing. */
 const SECTION_OF: Record<string, string> = {
@@ -241,6 +253,8 @@ export function offlineAnswer(message: string, sources: AnswerSources, context: 
 
   const answer = answerQuestions(questions, message, sources, lang, previous);
   if (answer) {
+    // "Is there parking at the Lahore classroom?": the classroom is known, the parking is not. Say so.
+    if (isYesNo(message) && notUnderstood(message).length && (PLACE_ONLY.has(questions[0]) || (asksForAThing(message) && !questions.some((q) => SAYS_UNKNOWN.has(q))))) answer.reply = `${L.partly} ${answer.reply}`;
     // A visitor who mentioned being unwell and now asks about joining is answered with that in mind.
     const wasUnwell = previous.some((m) => detectSituation(m) === "medical");
     if (wasUnwell && ["register", "seat", "join-later", "next-batch", "register-info"].includes(questions[0])) answer.reply = `${L.noRush} ${answer.reply}`;
@@ -249,6 +263,8 @@ export function offlineAnswer(message: string, sources: AnswerSources, context: 
 
   const faqHit = matchFaq(message, sources.faq);
   if (faqHit) return { reply: faqHit.answer, intents: ["faq"], sources: [`FAQ: ${faqHit.question}`] };
+  // Nothing but small words ("what about the other one?"): ask, instead of saying AIDA has no answer.
+  if (!questions.length && [...concepts].every((c) => c === "COURSE" || c === "INFO") && !notUnderstood(message).length) return { reply: L.clarify, intents: ["unclear"], sources: [] };
   return { reply: unavailableReply(sources.sections, lang), intents: ["unknown"], sources: [] };
 }
 

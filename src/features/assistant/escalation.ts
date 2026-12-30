@@ -56,6 +56,10 @@ const RULES: Array<{ category: EnquiryCategory; test: (t: string) => boolean }> 
   {
     category: "OTHER",
     test: (t) =>
+      // Records only staff can change: attendance and certificates.
+      /\b(mark|correct|fix|update|change)\b.{0,15}\b(attendance|me present)\b|\b(attendance|haa?ziri|hazri)\b.{0,12}\b(laga|lga|mark)\b|\b(issue|approve|confirm|release) (me )?(my|the|a) certificate\b/.test(t) ||
+      /\bcertificate (jaa?ri|issue|confirm) (kar|kr)\w*/.test(t) ||
+      /حاضری.{0,8}لگا|سرٹیفکیٹ (جاری|کنفرم) کر/.test(t) ||
       /\b(talk|speak|chat) (to|with) (a |an )?(human|person|real person|staff|admin|administrator|someone|manager|team)\b|\b(insaan|banda) se baat\b/.test(t),
   },
 ];

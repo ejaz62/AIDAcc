@@ -92,9 +92,10 @@ text: Classes are taught in English, with explanations in Urdu.
 ### formats
 kind: fact
 title: Online or in a classroom
-also: online zoom physical classroom in person lahore abroad country saudi dubai karachi city ghar bahar آن لائن فزیکل
-answers: formats, online-available, physical-available, abroad
-text: Students choose live online classes on Zoom, which can be joined from any city or country, or physical classes in Lahore. The programme content is the same.
+also: branch campus centre center office shakh برانچ شاخ کیمپس online zoom physical classroom in person lahore abroad country saudi dubai karachi city ghar bahar آن لائن فزیکل
+answers: formats, online-available, physical-available, abroad, other-place
+text: Students choose live online classes on Zoom, which can be joined from any city or country, or physical classes in Lahore. The programme content is the same. No branch or classroom outside Lahore has been published.
+limits: Never confirm or suggest a branch, campus, office or classroom outside Lahore. Online classes are not a branch: do not answer "yes" to a question about one.
 
 ### duration
 kind: fact
@@ -108,7 +109,7 @@ text: The programme lasts one month, online and in Lahore.
 kind: fact
 title: Online class days and time
 also: timing timings time days schedule when kab baje evening night weekend practice afternoon morning وقت دن کب بجے
-answers: schedule, schedule-online, online-available, abroad, evening, weekend, practice-days, class-length
+answers: schedule, schedule-online, online-available, abroad, evening, weekend, practice-days, class-length, online-time
 text: Online classes on Zoom: Monday to Friday in the first week, then Monday to Wednesday from the second week, 9:00 pm to 10:00 pm Pakistan time (PKT), extended when required. After the first week, Thursday to Sunday are preparation and practice days, with no live online classes. Page: /programme#schedule
 limits: The online time is set. Never suggest that it can be moved, chosen or arranged; if it does not suit someone, only the physical classes in Lahore have times arranged around students.
 
@@ -116,7 +117,7 @@ limits: The online time is set. Never suggest that it can be moved, chosen or ar
 kind: fact
 title: Lahore class days and time
 also: physical timing timings time days schedule when kab group evening afternoon morning weekend shaam لاہور شام وقت دن
-answers: schedule, schedule-physical, physical-available, physical-time, physical-evening, evening, weekend, class-length
+answers: schedule, schedule-physical, physical-available, physical-time, physical-evening, evening, weekend, class-length, online-time
 text: Physical classes in Lahore have two alternative groups with the same content: Group A on Monday, Tuesday and Wednesday, or Group B on Thursday, Friday and Saturday. Each class is about one hour or slightly longer. The time is arranged according to students' availability, including afternoon, evening and late evening, so no time is fixed yet. Slots such as 2:00-3:00 pm and 3:30-4:30 pm are examples, not confirmed times. AIDA Reception discusses a time that suits. Page: /programme#schedule
 limits: Never present a Lahore time as fixed or confirmed. Flexible times are for the physical classes in Lahore only.
 

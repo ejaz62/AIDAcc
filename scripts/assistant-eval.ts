@@ -8,9 +8,12 @@
  * and needs --max-usd. google-test (GEMINI_API_KEY) is free and slow, and never used by the website.
  *
  * Runs the conversations in tests/fixtures/assistant-conversations.ts with the approved knowledge files, using
- * the website's own answerMessage (staff matters, AI, reply check, fallback). It touches no database. It stops before
+ * --set variations asks the questions of tests/fixtures/question-variations.ts instead.
+ * Results belong to one version of the assistant and its knowledge: after a change, use a new folder.
+ * Uses the website's own answerMessage (staff matters, AI, reply check, fallback). It touches no database. It stops before
  * going over the budget, and writes every reply, with speed and cost, to a report for a person to read.
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "dotenv";
@@ -21,7 +24,8 @@ import type { Trace } from "../src/features/assistant/pipeline";
 import { buildRegister } from "../src/features/assistant/register";
 import { answerMessage } from "../src/features/assistant/service";
 import { parseFaqPairs, parseKnowledgeFile } from "../src/features/knowledge/knowledge";
-import { CONVERSATIONS, type Conversation } from "../tests/fixtures/assistant-conversations";
+import { CONVERSATIONS as SUITE, type Conversation } from "../tests/fixtures/assistant-conversations";
+import { UNSEEN, VARIATIONS } from "../tests/fixtures/question-variations";
 
 config({ path: [".env.local"], quiet: true });
 
@@ -34,6 +38,13 @@ const provider = (arg("provider") ?? "") as Provider;
 const maxUsd = Number(arg("max-usd") ?? 0);
 const retryMs = Number(process.env.EVAL_RETRY_MS ?? 61_000);
 const only = arg("only")?.toLowerCase();
+
+const CONVERSATIONS: Conversation[] =
+  arg("set") === "variations"
+    ? [...Object.entries(VARIATIONS), ["unseen", UNSEEN] as const].flatMap(([group, list]) =>
+        list.map(([say, must, never, earlier = []]) => ({ name: `V: ${group}: ${[...earlier, say].join(" / ")}`, turns: [...earlier.map((e) => ({ say: e })), { say, must: [must], never }] })),
+      )
+    : SUITE;
 
 interface Result {
   conversation: string;
@@ -72,6 +83,12 @@ async function main() {
   };
 
   fs.mkdirSync(out, { recursive: true });
+  const hash = createHash("sha256");
+  for (const d of [dir, path.resolve("src/features/assistant")]) for (const f of fs.readdirSync(d).sort()) hash.update(f).update(fs.readFileSync(path.join(d, f)));
+  const version = hash.digest("hex").slice(0, 12);
+  const stamp = path.join(out, "version.txt");
+  if (fs.existsSync(stamp) && fs.readFileSync(stamp, "utf8") !== version) throw new Error("This folder holds results of another version of the assistant. Use a new folder, so that old results are not counted.");
+  fs.writeFileSync(stamp, version);
   const saved = path.join(out, `assistant-eval-${provider}.json`);
   const results: Result[] = fs.existsSync(saved) ? (JSON.parse(fs.readFileSync(saved, "utf8")) as Result[]) : [];
   const done = new Set(results.map((r) => r.conversation));
@@ -172,7 +189,7 @@ async function main() {
     `Cost: $${spent.toFixed(3)} in total, $${(spent / Math.max(1, timed.length)).toFixed(4)} per AI reply.`,
   ].join("\n");
   const file = path.join(out, `assistant-eval-${provider}.md`);
-  fs.writeFileSync(file, `# Ask AIDA AI acceptance test\n\n${summary}\n\n${results.map((r) => `### ${r.problems.length ? "CHECK" : "ok"}: ${r.say}\n_${r.conversation} · ${r.by}${r.form ? ` · staff form ${r.form}` : ""}${r.usage ? ` · ${(r.usage.ms / 1000).toFixed(1)} s` : ""}_\n\n${r.reply}\n${r.draft ? `\n> Model's own text: ${r.draft}\n` : ""}${r.trace ? `\n> Facts used: ${r.trace.evidence.join(", ") || "none"} (${r.trace.basis ?? "not shown"})${r.trace.rejected.length ? `. Rejected first: ${r.trace.rejected.join(" | ")}` : ""}\n` : ""}${r.problems.map((p) => `\n- ${p}`).join("")}`).join("\n\n")}\n`);
+  fs.writeFileSync(file, `# Ask AIDA AI acceptance test\n\n${summary}\n\n${results.map((r) => `### ${r.problems.length ? "CHECK" : "ok"}: ${r.say}\n_${r.conversation} · ${r.by}${r.form ? ` · staff form ${r.form}` : ""}${r.usage ? ` · ${(r.usage.ms / 1000).toFixed(1)} s` : ""}${r.retries.length ? ` · retried: ${r.retries.join(", ")}` : ""}_\n\n${r.reply}\n${r.draft ? `\n> Model's own text: ${r.draft}\n` : ""}${r.trace ? `\n> Facts used: ${r.trace.evidence.join(", ") || "none"} (${r.trace.basis ?? "not shown"})${r.trace.rejected.length ? `. Rejected first: ${r.trace.rejected.join(" | ")}` : ""}\n` : ""}${r.problems.map((p) => `\n- ${p}`).join("")}`).join("\n\n")}\n`);
   console.log(`${summary}\nReport: ${file}`);
   for (const r of failed) console.log(`CHECK ${r.say}\n   ${r.problems.join("; ")}`);
 }

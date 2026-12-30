@@ -68,6 +68,16 @@ en: Yes, you can join live online classes on Zoom from home. They run in the eve
 roman: Ji haan, aap ghar se Zoom par live online classes le sakte hain. Yeh raat 9:00 se 10:00 baje Pakistan time (PKT) hoti hain.
 urdu: جی ہاں، آپ گھر سے Zoom پر لائیو آن لائن کلاسز لے سکتے ہیں۔ یہ رات 9:00 سے 10:00 بجے پاکستان کے وقت کے مطابق (PKT) ہوتی ہیں۔
 
+### other-place
+en: AIDA's classroom classes are in Lahore. No branch or classroom in any other city or country has been published. From anywhere else, you can join the live online classes on Zoom.
+roman: AIDA ki classroom classes Lahore mein hoti hain. Kisi aur shehar ya mulk mein branch ya classroom shaya nahi hui. Baqi har jagah se aap Zoom par live online classes le sakte hain.
+urdu: AIDA کی کلاس روم کلاسز لاہور میں ہوتی ہیں۔ کسی اور شہر یا ملک میں برانچ یا کلاس روم شائع نہیں ہوا۔ باقی ہر جگہ سے آپ Zoom پر لائیو آن لائن کلاسز لے سکتے ہیں۔
+
+### online-time
+en: The online class time is set: 9:00 pm to 10:00 pm Pakistan time (PKT). If it doesn't suit you, the physical classes in Lahore have times arranged around students' availability, including afternoon, evening and late evening. AIDA Reception (+92 322 720 4898) can discuss a time with you.
+roman: Online class ka waqt muqarrar hai: raat 9:00 se 10:00 baje Pakistan time (PKT). Agar yeh aap ko munasib nahi, to Lahore ki physical classes ka waqt students ki sahulat se tay hota hai, jaise dopahar, shaam ya raat. Is ke liye AIDA Reception (+92 322 720 4898) se baat karein.
+urdu: آن لائن کلاس کا وقت مقرر ہے: رات 9:00 سے 10:00 بجے پاکستان کے وقت کے مطابق (PKT)۔ اگر یہ آپ کو مناسب نہیں تو لاہور کی فزیکل کلاسز کا وقت طلبہ کی سہولت سے طے ہوتا ہے، جیسے دوپہر، شام یا رات۔ اس کے لیے AIDA ریسپشن (+92 322 720 4898) سے بات کریں۔
+
 ### abroad
 en: Yes, you can join online from Saudi Arabia or any other country. Classes are live on Zoom, 9:00 pm to 10:00 pm Pakistan time (PKT): Monday to Friday in the first week, then Monday to Wednesday.
 roman: Ji haan, aap Saudi Arabia ya kisi bhi mulk se online shamil ho sakte hain. Classes Zoom par live hoti hain, raat 9:00 se 10:00 baje Pakistan time (PKT): pehle hafte Monday se Friday, phir Monday se Wednesday.

@@ -2,6 +2,7 @@ import { ENQUIRY_CATEGORIES, type EnquiryCategory } from "@/features/enquiries/c
 import type { PublicFaq } from "@/features/faq/faq";
 import type { PublicProgramme } from "@/features/content/programmes";
 import { ANSWER_SECTION, parseAnswers, type ApprovedAnswer } from "./answers";
+import { contradiction, positionOf, selfContradictions } from "./claims";
 import { checkedValues } from "./guard";
 import type { KnowledgeSnippet } from "./offline";
 
@@ -123,13 +124,15 @@ export function buildRegister({ sections, faq, programmes = [], now }: RegisterS
   }
 
   const retired = records.flatMap((r) => r.retired);
+  const position = positionOf(records);
+  for (const label of selfContradictions(position)) issues.push(`The approved facts contradict each other on whether ${label}.`);
   const everything = checkedValues(records.map((r) => r.text).join("\n"));
   /** What in this text the register does not support, or null when they agree. */
   const disagreement = (text: string, allowed: Set<string>): string | null => {
     const old = retired.find((p) => text.toLowerCase().includes(p.toLowerCase()));
     if (old) return `old wording "${old}"`;
     const value = [...checkedValues(text)].find((v) => !allowed.has(v));
-    return value ? `${value} is not in the approved facts` : null;
+    return value ? `${value} is not in the approved facts` : contradiction(text, position);
   };
 
   const contact = records.find((r) => r.id === "contact")?.text ?? "";

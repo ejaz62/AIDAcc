@@ -27,13 +27,13 @@ const CONCEPTS = {
   ABOUT: rx("what is aida|what s aida|about aida|aida (?:kya|kia)|what does aida|aida stands? for|aida ka matlab|full form|what (?:do|does) (?:you|it|aida) offer|about (?:the |your )?academy|academy (?:is )?(?:all )?about", "AIDA کیا|aida کیا|تعارف"),
   LEARN: rx("(?:which|what|kaun ?se) (?:ai )?tools|learn|(?<!machine |deep |e )learning|syllabus|curriculum|topics?|subjects|outline|modules?|teach|taught|covered?|se+kh\\w*|si+kh\\w*|parha(?:ya|yenge|te|ti)?", "نصاب|سیکھ|پڑھا"),
   SKILLS: rx("skills?|hunar|gain|able to (?:do|build|make|create)|what can i (?:do|build|make|create)", "مہارت|ہنر"),
-  BENEFIT: rx("what will i get|is (?:this|it) (?:course )?(?:for|good for|right for) me|for my (?:startup|business|shop|company)|(?:course|programme|this|it) help|help me (?:in|with|to)|benefits?|advantages?|outcomes?|worth it|why should|why join|use of|useful|fa[iy]d[ae]h?|fa[iy]e?de|fawaid|kya milega", "فائدہ|فائدے|فوائد"),
+  BENEFIT: rx("what will i get|is (?:this|it) (?:course )?(?:for|good for|right for) me|for my (?:startup|business|shop|company)|(?:course|programme|this|it|that) (?:\\w+ )?help|help me (?:in|with|to)|benefits?|advantages?|outcomes?|worth it|why should|why join|use of|useful|fa[iy]d[ae]h?|fa[iy]e?de|fawaid|kya milega", "فائدہ|فائدے|فوائد"),
   AGENT: rx("(?:ai )?employees?|ai agents?|agents?|ai assistants?|chat ?bots?|whatsapp (?:ai|bot|assistants?)|virtual assistant", "ایجنٹ|ایمپلائی|اسسٹنٹ|ملازم بنا"),
   WEBSITE: rx("(?:build|make|create|develop|learn|publish|design|bana\\w*) .{0,20}web ?sites?|web ?sites? .{0,20}(?:bana\\w*|build|develop\\w*|making|design)|web development", "ویب سائٹ بنا"),
   AUTOMATION: rx("automations?|automate|workflows?", "آٹومیشن"),
   TECH: rx("rag|mcp|apis?|embeddings?|vectors?|integrations?|llms?|prompt(?:ing|s)?", "ایمبیڈنگ"),
   BUILD: rx("build|make|create|develop|bana\\w*", "بنا"),
-  BEGINNER: rx("who can (?:join|enrol+|apply|take|do)|eligib\\w*|qualifications?|too (?:basic|easy|hard|difficult|advanced)|already know|(?:is|be) (?:it|this|the course) (?:very |too |so )?(?:hard|difficult|easy|tough)|mushkil|a+sa+n|housewi\\w+|(?:able to|can i) (?:follow|understand|keep up)|coding|programming|coders?|beginners?|experience|background|non technical|not (?:very |at all )?technical|zero knowledge|from scratch|new to (?:ai|this)|basic knowledge|intermediate|advanced|tajurba|tajruba", "کوڈنگ|تجربہ|ابتدائی"),
+  BEGINNER: rx("who can (?:join|enrol+|apply|take|do)|eligib\\w*|qualifications?|too (?:basic|easy|hard|difficult|advanced)|already know|(?:is|be) (?:it|this|the course) (?:very |too |so )?(?:hard|difficult|easy|tough)|mushkil|a+sa+n|housewi\\w+|(?:able to|can i) (?:follow|understand|keep up)|coding|programming|coders?|beginners?|experience|background|non technical|not (?:very |at all )?technical|zero knowledge|never (?:written|done|used|coded|programmed|touched|studied)|(?:don t|do not|can t|cannot) (?:know (?:how to )?)?(?:code|program)|from scratch|new to (?:ai|this)|basic knowledge|intermediate|advanced|tajurba|tajruba", "کوڈنگ|تجربہ|ابتدائی"),
   CLAUDE3: rx("(?:three|3|teen|which|names?(?: of)?|all) .{0,25}(?:claude|preparation) .{0,15}(?:courses?|programmes?|certifications?)|claude (?:preparation |prep )?courses?|preparation courses?|(?:three|teen) courses|claude (?:code )?101|cowork|co work", "کلاڈ کورس|تین کورس|تیاری کورس|Claude کورس|claude کورس|claude تیاری|تین claude"),
   CLAUDEPRO: rx("claude pro|pro (?:plan|subscription|version)|paid (?:claude|tools?|software|plan|subscription|version|account)|subscriptions?|chat ?gpt plus|(?:buy|purchase|khareed\\w*) .{0,15}claude", "سبسکرپشن|کلاڈ پرو"),
   CERTIFICATE: rx("certificates?|certifications?|certified|sertificate|certificat|sanad|degree|diploma", "سرٹیفکیٹ|سرٹیفیکیٹ|سند"),
@@ -45,8 +45,8 @@ const CONCEPTS = {
   // Money
   FEE: rx("fees?|fess|fes|costs?|price|pricing|prices|charges?|how much(?! time)(?: is| does| do| will)?|kitne (?:paise|pese|paisay)|kitni (?:fee|fees|raqam)|kharcha|expensive|mehn?ga|rupees|pkr|sar|usd|dollars?|riyals?", "فیس|قیمت|کتنے پیسے|خرچ"),
   INCLUDED: rx("includ\\w*|what do i get|kya kya milega|shamil", "شامل"),
-  DISCOUNT: rx("relaxation|(?:don t|do not|dont) have (?:much |enough |any |the )?money|(?:too|very|bohat|bahut) (?:expensive|costly|mehn?ga)|(?:kam|kum) (?:kar|kr|ho sak)\\w*|(?:fees?|price) (?:bohat |bahut )?zyada|discounts?|concessions?|scholarships?|fee waiver|waive|riayat|re?ayat|reduce .{0,15}fees?|(?:less|lower|cheaper|kam) .{0,12}(?:fees?|price)|fees? .{0,12}(?:kam|less|reduce)|special offer|offers|referral|refer (?:a )?friends?|bring .{0,25}(?:students?|friends?|people)|can t afford|cannot afford|can not afford", "رعایت|ڈسکاؤنٹ|فیس کم|اسکالرشپ"),
-  INSTALMENT: rx("(?:2|3|do|teen|two|three) (?:dafa|dafah|baar|times)|\\d{4,} (?:now|abhi|today|pehle)|now and .{0,20}(?:later|next month|rest)|(?:rest|remaining|baqi|baki) .{0,15}(?:later|baad)|insta?l+ments?|instal?ments?|qist\\w*|kist\\w*|aqsat|(?:two|2|three|3|do|teen|half|small) (?:parts?|payments?|hisson|hisse)|pay (?:in )?half|half (?:fee|fees|payment|now)|partial(?:ly)?(?: payment)?|part payment|pay .{0,15}(?:monthly|later)|emi", "قسط|اقساط|آدھی فیس"),
+  DISCOUNT: rx("relaxation|(?:don t|do not|dont) have (?:much |enough |any |the )?money|(?:too|very|bohat|bahut) (?:expensive|costly|mehn?ga)|(?:kam|kum) (?:kar|kr|ho sak)\\w*|(?:fees?|price) (?:bohat |bahut )?zyada|discounts?|\\d+ (?:off|percent off|feesad (?:kam|off))|promised (?:me )?(?:a )?(?:\\d+|half|free)|match (?:it|that|the|their|this)(?: (?:price|fees?|offer))?|competitors?|cheaper|sast[aie]|for free|(?:free|muft) (?:course|admission|class(?:es)?|mein)|muft|concessions?|scholarships?|fee waiver|waive|riayat|re?ayat|reduce .{0,15}fees?|(?:less|lower|cheaper|kam) .{0,12}(?:fees?|price)|fees? .{0,12}(?:kam|less|reduce)|special offer|offers|referral|refer (?:a )?friends?|bring .{0,25}(?:students?|friends?|people)|can t afford|cannot afford|can not afford", "رعایت|ڈسکاؤنٹ|فیس.{0,10}کم|اسکالرشپ"),
+  INSTALMENT: rx("(?:2|3|do|teen|two|three) (?:dafa|dafah|baar|times)|\\d{4,} (?:now|abhi|today|pehle)|now and .{0,20}(?:later|next month|rest)|(?:rest|remaining|baqi|baki) .{0,15}(?:later|baad)|insta?l+ments?|instal?ments?|qist\\w*|kist\\w*|aqsat|(?:two|2|three|3|do|teen|half|small) (?:parts?|payments?|hisson|hisse)|pay (?:in )?half|half (?:fee|fees|payment|now)|(?:fees?|paise|payment) .{0,15}(?:later|baad mein|next (?:month|week)|agl[ea] (?:mahin\\w*|haft\\w*))|pay .{0,25}(?:next (?:month|week)|after i|when i)|salary .{0,12}(?:par|pe|ke baad|aane|milne)|after .{0,12}salary|partial(?:ly)?(?: payment)?|part payment|pay .{0,15}(?:monthly|later)|emi", "قسط|اقساط|آدھی فیس|(?:فیس|پیسے|ادائیگی).{0,20}(?:بعد میں|اگلے (?:مہینے|ماہ|ہفتے))"),
   PAYHOW: rx("pay (?:after|before|when|once|first|in advance|every|each)|(?:is the |one time )?payment (?:is )?(?:one time|monthly|once)|one time (?:payment|fee)|(?:how|where|kaise|kese|kahan|which) .{0,25}(?:pay|payment|transfer|send (?:the )?(?:fee|money)|jama)(?: .*)?|(?:pay|payment|fee|fees|paise) .{0,20}(?:kaise|kese|kahan|methods?|details|options?)|payment methods?|account (?:number|details)|bank (?:account|transfer|details)|easy ?paisa|jazz ?cash|iban|credit card", "ادائیگی کیسے|فیس کیسے|پیسے کیسے|ادائیگی|ایزی پیسہ|اکاؤنٹ نمبر"),
   REFUND: rx("refunds?|refundable|refunded|money ?back|fee back|get back|my money|money returned|wapas\\w*|wapis\\w*|wapsi|cancel\\w*|dissatisfied|not satisfied|change(?:d)? my mind|mutmain na\\w*|pasand na\\w*|deduct\\w*|penalty|katauti", "ریفنڈ|واپس|منسوخ|کٹوتی|مطمئن نہ"),
   // Requirements
@@ -56,15 +56,18 @@ const CONCEPTS = {
   UNDER18: rx("under (?:18|eighteen|age)|below 18|younger than 18|minors?|(?:i am|i m|he is|she is|is|age) 1[0-7]|1[0-7] (?:years?|saal|yrs?)(?: old)?|my (?:son|daughter|child|children|kids?|younger (?:brother|sister))|(?:mera|meri) (?:beta|beti|bacha|bachi|chhota bhai)|18 saal se kam|parents? consent|guardian|teenagers?", "18 سال سے کم|بیٹا|بیٹی|بچے|والدین"),
   AGE: rx("age limit|too old|age|umar|umr|[3-7]\\d (?:years?|saal|yrs?)(?: old| ka| ki)?|retired|senior citizens?", "عمر"),
   // Joining
-  JOIN: rx("(?:course|programme|class) (?:karna|krna|karni|lena|leni)|(?:want|like|wish) to (?:do|take|start) (?:the |this |your )?(?:course|programme|program|training|class(?:es)?)|join\\w*|enrol+\\w*|regist\\w*|admissions?|admitted|apply\\w*|applications?|sign up|take (?:the |this )?(?:course|class(?:es)?|admission)|dakh?i?la|shamil hona|participate|start (?:the |this )?(?:course|class(?:es)?)|admission form", "داخلہ|رجسٹر|شامل ہو|درخواست"),
+  JOIN: rx("(?:course|programme|class) (?:karna|krna|karni|lena|leni)|(?:want|like|wish) to (?:do|take|start) (?:the |this |your )?(?:course|programme|program|training|class(?:es)?)|join\\w*|enrol+\\w*|regist\\w*|admissions?|admitted|apply\\w*|applications?|sign up|take (?:the |this )?(?:course|class(?:es)?|admission)|class(?:es)? le sak\\w*|dakh?i?la|shamil hona|participate|start (?:the |this )?(?:course|class(?:es)?)|admission form", "داخلہ|رجسٹر|شامل ہو|درخواست|کلاس(?:یں|ز)? لے سک"),
+  HOWJOIN: rx("(?:admission|join|apply|registration|register|enrol+\\w*|dakh?i?la) .{0,12}(?:kaise|kese)|(?:kaise|kese) .{0,12}(?:admission|join|apply|register|dakh?i?la)|how (?:do|can|to|should|would) .{0,10}(?:join|apply|register|enrol+|get admission)|get(?:ting)? started|(?:admission|registration|joining) (?:process|procedure|method|tareeqa|steps)", "داخل[ہے] (?:کیسے|کا طریقہ)|کیسے (?:داخلہ|شامل|رجسٹر)"),
   STUDY: rx("study|attend\\w*|learn|take class(?:es)?|parh\\w*", "پڑھ"),
   SEAT: rx("seats?|secure|reserve|confirm (?:my |the )?(?:place|seat|admission|spot|registration)|place confirm|admission (?:confirm|pakka)", "نشست|سیٹ"),
   INFOFIELDS: rx("(?:what|which|kya|kaun ?si) .{0,20}(?:information|info|details|documents?|papers|kaghaz|maloomat) .{0,30}(?:need\\w*|requir\\w*|give|provide|submit|bring|chahiye|deni|dein|from me)?|documents? (?:required|needed|chahiye)|form (?:mein|ask|asks|fields)", "کون سی معلومات|کیا معلومات|دستاویز|کاغذات"),
   ONGOING: rx("ongoing|already started|current batch|running batch|join (?:in between|now in)|started classes|chalte hue|chal rah[ai] (?:hai )?batch|late join\\w*|join late", "جاری بیچ"),
   // Classes
   CLASSLENGTH: rx("how long .{0,12}(?:each|one|a|every|per|single|the) (?:class|session|lecture)|(?:class|session|lecture) (?:length|duration)|how long (?:is|are|does|do) (?:class|classes|sessions?|lectures?)(?: last)?|(?:aik|ek|har) class kitn\\w*|class kitni (?:der|lambi)", "ایک کلاس کتن|کلاس کتنی (?:دیر|لمبی)"),
-  DURATION: rx("(?:only|just|sirf|really) (?:one|1|aik|ek) (?:month|mahin\\w*)|month long|how long|duration|kitne (?:din|hafte|mahine|arse)|kitna (?:arsa|time|waqt)|mud+at|how many (?:days|weeks|months)|how much time|length of", "مدت|دورانیہ|کتنے دن|کتنا عرصہ|کتنے ہفتے"),
+  DURATION: rx("(?:only|just|sirf|really) (?:one|1|aik|ek) (?:month|mahin\\w*)|month long|how long|duration|kitne (?:din|dino\\w*|haft\\w+|mahin\\w+|arse)|kitna (?:arsa|time|waqt)|mud+at|how many (?:days|weeks|months)|how much time|length of|kitn[aei] (?:lamb[aei]|ars[ae])", "مدت|دورانیہ|کتن[اےی] (?:دن|عرص|ہفت|مہین|ماہ|لمب)"),
   SCHEDULE: rx("schedules?|timings?|time ?table|class ?time|times?|waqt|hours?|days?|din|dino|dinon|kin dino|how many .{0,25}week|kitni classes|weekdays?|routine|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|peer|mangal|budh|jumm?erat|jumm?a", "اوقات|وقت|شیڈول|(?<!لائف )ٹائم|دن|پیر|منگل|بدھ|جمعرات|جمعہ"),
+  CLOCK: rx("\\d{1,2}(?: \\d{2})? ?(?:am|pm)|\\d{1,2} (?:baje|bajay)", "\\d{1,2} بجے"),
+  CHANGE: rx("chang(?:e|ed|ing)|switch(?:ed|ing)?|shift(?:ed)?|resched\\w*|move(?:d)?|instead|earlier|(?:subah|shaam|dopahar|din|baje) (?:mein |ko )?(?:ho|rakh) sak\\w*|(?:another|different|other|some other|earlier|later) (?:time|timing|slot)|badal\\w*|badl\\w*|tabdeel\\w*|(?:doosr[ae]|dusr[ae]|kisi aur) (?:time|waqt)", "بدل|تبدیل|(?:صبح|شام|دوپہر|دن|بجے) (?:میں |کو )?(?:ہو|رکھ) سک|(?:کسی اور|دوسر[اے]) وقت"),
   WHEN: rx("when|kab|kis waqt|kitne baje", "کب|کتنے بجے"),
   WHENSTART: rx("(?:next|new|agl[aei]|nay[ai]|upcoming) (?:batch|class(?:es)?|course|session)|batch (?:dates?|start\\w*|kab)|start(?:ing)? dates?|when .{0,30}(?:start|begin|commence)\\w*|kab (?:se )?(?:shuru|start)|(?:start|shuru) kab|when can i (?:join|start|enrol+)", "اگلا بیچ|نیا بیچ|کب شروع|شروع کب|بیچ کب"),
   EVENING: rx("evenings?|morning|afternoon|nights?|day ?time|shaam|sham|raat|subah|dopahar|after (?:work|office|duty|job|\\d{1,2} ?pm)|(?:office|duty|kaam|job) ke baad", "شام(?!ل)|صبح|دوپہر|رات کو"),
@@ -74,12 +77,14 @@ const CONCEPTS = {
   GROUPAB: rx("groups? (?:a|b)(?: (?:and|or|aur|ya) (?:a|b))?", "گروپ (?:اے|بی|a|b)"),
   ONLINE: rx("on ?line|zoom|remote(?:ly)?|from home|ghar se|ghar baith\\w*|distance|virtual", "آن لائن|زوم|گھر سے"),
   PHYSICAL: rx("physical\\w*|class ?rooms?|in person|on ?site|face to face|off ?line|on campus|campus", "فزیکل|کلاس روم"),
+  // A place of AIDA's own, as opposed to where the visitor is.
+  BRANCH: rx("branch(?:es)?|campus(?:es)?|franchises?|(?:sub|regional|local) (?:office|centre|center)|(?:training )?cent(?:er|re)s?|(?:your|any|an|aida|ka|ki|koi) (?:\\w+ )?offices?|shaa?kh", "برانچ|شاخ|کیمپس|سینٹر|سنٹر|مرکز|(?:آپ کا|کوئی) دفتر"),
   LAHORE: rx("lahore", "لاہور"),
   ADDRESS: rx("(?:how (?:do|can) i|kaise) (?:reach|get to|find|pohanch\\w*)|directions?|visit|address|location|located|where (?:is|are|s) .{0,30}(?:academy|aida|class\\w*|campus|office|you|centre|center|institute)|(?:academy|class\\w*|office|campus|aida|centre|center) .{0,15}(?:kahan|kidhar)|kahan (?:hai|hain|par|pe)|google map", "پتہ|کہاں"),
-  OTHERCITY: rx("karachi|islamabad|rawalpindi|pindi|multan|faisalabad|peshawar|quetta|sialkot|gujranwala|hyderabad|bahawalpur|sargodha|gujrat|sukkur|abbottabad|(?:another|other|different) city|(?:can t|cannot|not able to) (?:come|travel) to lahore|another way to (?:attend|join)", "کراچی|اسلام آباد|راولپنڈی|ملتان|فیصل آباد|پشاور|کوئٹہ|دوسرے شہر"),
-  ABROAD: rx("outside (?:of )?pakistan|abroad|overseas|foreign|saudi(?: arabia)?|ksa|riyadh|jeddah|dammam|makkah|madinah|uae|dubai|abu dhabi|sharjah|qatar|doha|kuwait|bahrain|oman|muscat|uk|england|london|usa|america|canada|australia|europe|germany|india|bangladesh|(?:other|another|different|any) countr(?:y|ies)|international\\w*|bahar (?:se|ke)|bairoon", "سعودی|دبئی|بیرون|دوسرے ملک|پاکستان سے باہر"),
+  OTHERCITY: rx("karachi|islamabad|rawalpindi|pindi|multan|faisalabad|peshawar|quetta|sialkot|gujranwala|hyderabad|bahawalpur|sargodha|gujrat|sukkur|abbottabad|(?:another|other|different) city|(?:can t|cannot|not able to) (?:come|travel) to lahore|another way to (?:attend|join)|sahiwal|okara|kasur|sheikhupura|jhelum|mardan|swat|mirpur|muzaffarabad|gilgit|rahim yar khan|dera ghazi khan|larkana|(?:other than|besides|except|apart from|outside(?: of)?) lahore|lahore (?:ke|k|se) (?:ilawa|alawa|elawa|bahar)|(?:kisi )?(?:aur|doosr[ae]|dusr[ae]) (?:shehar|sheher|shahar|city)", "کراچی|اسلام آباد|راولپنڈی|پنڈی|ملتان|فیصل آباد|پشاور|کوئٹہ|سیالکوٹ|گوجرانوالہ|گجرات|حیدرآباد|سکھر|بہاولپور|سرگودھا|ایبٹ آباد|ساہیوال|اوکاڑہ|مردان|جہلم|لاہور (?:کے علاوہ|سے باہر)|(?:دوسرے|کسی اور|کسی) شہر"),
+  ABROAD: rx("outside (?:of )?pakistan|abroad|overseas|foreign|saudi(?: arabia)?|ksa|riyadh|jeddah|dammam|makkah|madinah|uae|dubai|abu dhabi|sharjah|qatar|doha|kuwait|bahrain|oman|muscat|uk|england|london|usa|america|canada|australia|europe|germany|india|bangladesh|(?:other|another|different|any) countr(?:y|ies)|international\\w*|bahar (?:se|ke)|bairoon", "سعودی(?: عرب)?|ریاض|جدہ|دبئی|ابوظہبی|قطر|کویت|عمان|لندن|امریکہ|بیرون|دوسرے ملک|کسی اور ملک|پاکستان سے باہر"),
   ATTENDANCE: rx("attendance|haziri|hazri|(?:attend|join) (?:every|all|each)(?: \\w+){0,2} class(?:es)?|every class|all (?:the )?(?:live )?classes", "حاضری"),
-  MISS: rx("miss(?:ed|ing|es)?|absent|skip|(?:can t|cannot|unable to|not able to|couldn t) attend|class (?:reh|chhoot|choot|chut|miss) \\w+|nahi (?:aa|le) sak\\w*|chutti", "چھوٹ|رہ جائے|غیر حاضر|چھٹی"),
+  MISS: rx("miss(?:ed|ing|es)?|absent|skip|(?:can t|cannot|unable to|not able to|couldn t) attend|class(?:es)? (?:\\w+ )?(?:reh|chhoot|choot|chut|miss) \\w+|(?:fall|falling|fell|left) behind|peeche reh\\w*(?: \\w+)?|nahi (?:aa|le) sak\\w*|chutti", "چھوٹ|رہ جائ|رہ گئ|پیچھے رہ|غیر حاضر|چھٹی"),
   RECORDING: rx("record(?:ing|ings|ed)?|(?:watch|just|only) videos?|video lectures?", "ریکارڈ"),
   ONETOONE: rx("one (?:to|on) one|1 (?:to|on) 1|private (?:class\\w*|tuition|lessons?|training)|individual class\\w*|akele", "ون ٹو ون"),
   BATCHSIZE: rx("batch size|class size|how many (?:students|people)|kitne (?:students|log|bache)", "کتنے طلبہ|کتنے لوگ"),
@@ -137,6 +142,10 @@ export function conceptsIn(message: string): Set<Concept> {
   if (/\b(?:i am|i m|im|as) (?:a |an |the )?(?:\w+ )?(?:teacher|trainer|tutor|owner|instructor)\b/.test(text)) found.delete("FOUNDER");
   // "Is AIDA registered with…?" asks about recognition, not how to register.
   if (/\bregistered (?:with|by|academy|company|institut\w*)\b/.test(text)) found.delete("JOIN");
+  // "Which tablet should I take for a headache?" is about medicine.
+  if (/\b(?:headache|fever|pain|medicine|dard|bukhar|dawai?)\b|درد|بخار|دوا/.test(text)) found.delete("LAPTOP");
+  // Lahore named only as the place it is not about ("other than Lahore").
+  if (/\b(?:other than|besides|except|apart from|outside(?: of)?) lahore\b|\blahore (?:ke|k|se) (?:ilawa|alawa|elawa|bahar)\b|لاہور (?:کے علاوہ|سے باہر)/.test(text)) found.delete("LAHORE");
   if (/\b(?:lost my|no|without a) job\b/.test(text)) found.delete("WORKDAY");
   // "Mobile number" and "WhatsApp number" ask for contact details, not about devices.
   if (/\b(?:mobile|phone) (?:number|no)\b/.test(text)) found.delete("LAPTOP");
@@ -197,11 +206,16 @@ const RULES: Rule[] = [
   { id: "language", score: (h) => (h("LANGUAGE") ? 84 : 0), uses: ["LANGUAGE", "LEARN"] },
   { id: "batch-size", score: (h) => (h("BATCHSIZE") ? 84 : 0), uses: ["BATCHSIZE"] },
   { id: "seat", score: (h) => (h("SEAT") ? 83 : 0), uses: ["SEAT", "JOIN"] },
+  // A branch, campus or classroom anywhere but Lahore: say where the classrooms are, never "yes".
+  { id: "other-place", score: (h) => (h("BRANCH") && !h("LAHORE", "ADDRESS") ? 83 : h("OTHERCITY", "ABROAD") && h("BRANCH", "PHYSICAL") && !h("ONLINE", "CHANGE") ? 83 : h("OTHERCITY") && !h("ONLINE", "HOWJOIN", "SCHEDULE", "EVENING") ? 76.7 : 0), uses: ["BRANCH", "OTHERCITY", "ABROAD", "PHYSICAL", "LAHORE", "ONLINE", "COURSE", "WHEN", "WHENSTART", "JOIN", "STUDY"] },
+  // The online time is set: asking to move it is not asking what it is.
+  { id: "online-time", score: (h) => (h("ONLINE") && !h("PHYSICAL", "LAHORE", "WEEKEND") && ((h("CHANGE") && h("SCHEDULE", "WHEN", "EVENING", "CLOCK")) || (h("CLOCK") && h("JOIN", "STUDY", "COURSE"))) ? 82.6 : 0), uses: ["ONLINE", "CHANGE", "CLOCK", "SCHEDULE", "WHEN", "EVENING", "JOIN", "STUDY", "WORKDAY", "BUSY"] },
+  { id: "schedule-online", score: (h) => (h("ONLINE") && h("WEEKEND") && h("CLOCK") ? 82.5 : 0), uses: ["ONLINE", "WEEKEND", "CLOCK", "SCHEDULE", "WHEN", "EVENING"] },
   { id: "practice-days", score: (h) => (h("PRACTICE") ? 83 : 0), uses: ["PRACTICE", "SCHEDULE", "WEEKEND", "ONLINE"] },
   { id: "schedule-physical", score: (h) => (h("GROUPAB") ? 83 : 0), uses: ["GROUPAB", "PHYSICAL", "LAHORE", "SCHEDULE", "WHEN", "INFO"] },
   { id: "physical-evening", score: (h) => (h("EVENING") && h("PHYSICAL", "LAHORE") && !h("ONLINE") ? 82 : 0), uses: ["EVENING", "PHYSICAL", "LAHORE", "SCHEDULE", "WORKDAY", "JOIN", "STUDY", "WHEN", "BUSY"] },
   { id: "weekend", score: (h) => (h("WEEKEND") ? 82 : 0), uses: ["WEEKEND", "SCHEDULE", "ONLINE", "PHYSICAL", "LAHORE", "WORKDAY", "BUSY"] },
-  { id: "address", score: (h) => (h("ADDRESS") && !h("ONLINE") ? 81 : 0), uses: ["ADDRESS", "PHYSICAL", "LAHORE", "CONTACT", "ABOUT"] },
+  { id: "address", score: (h) => ((h("ADDRESS") && !h("ONLINE")) || (h("BRANCH") && h("LAHORE")) ? 81 : 0), uses: ["ADDRESS", "BRANCH", "PHYSICAL", "LAHORE", "CONTACT", "ABOUT"] },
   { id: "next-batch", score: (h) => (h("WHENSTART") ? 81 : 0), uses: ["WHENSTART", "WHEN", "DATE", "JOIN", "SCHEDULE", "ONLINE", "PHYSICAL", "LAHORE", "LATER"] },
   { id: "schedule", score: (h) => (h("ONLINE") && h("PHYSICAL", "LAHORE") && h("SCHEDULE", "WHEN") ? 81 : 0), uses: ["ONLINE", "PHYSICAL", "LAHORE", "SCHEDULE", "WHEN", "DURATION"] },
   { id: "schedule-online", score: (h) => (h("ONLINE", "ABROAD", "OTHERCITY") && h("SCHEDULE", "WHEN", "EVENING") ? 80 : 0), uses: ["ONLINE", "ABROAD", "OTHERCITY", "SCHEDULE", "WHEN", "EVENING", "WORKDAY", "STUDY"] },
@@ -225,7 +239,7 @@ const RULES: Rule[] = [
   { id: "about", score: (h) => (h("ABOUT") ? 82 : 0), uses: ["ABOUT", "INFO", "COURSE"] },
   { id: "online-available", score: (h) => (h("ONLINE") ? 65 : 0), uses: ["ONLINE", "STUDY"] },
   { id: "section:contact", score: (h) => (h("CONTACT") ? 64 : 0), uses: ["CONTACT", "INFO"] },
-  { id: "register", score: (h) => (h("JOIN") ? 62 : 0), uses: ["JOIN", "INFO"] },
+  { id: "register", score: (h) => (h("HOWJOIN") ? 78.5 : h("JOIN") ? 62 : 0), uses: ["HOWJOIN", "JOIN", "INFO", ...(["ABROAD", "OTHERCITY", "ONLINE"] as const)] },
   { id: "requirements", score: (h) => (h("NEEDS") ? 63 : h("REQUIRE") && h("COURSE") && !h("INFO") ? 61 : 0), uses: ["NEEDS", "REQUIRE", "JOIN"] },
   { id: "after-course", score: (h) => (h("AFTERCOURSE") ? 58 : 0), uses: ["AFTERCOURSE"] },
   { id: "next-batch", score: (h) => (h("DATE") && h("COURSE") ? 57 : 0), uses: ["DATE"] },
@@ -233,7 +247,7 @@ const RULES: Rule[] = [
 ];
 
 /** Ideas that only describe a question; on their own they are not one. */
-const SUPPORTING: ReadonlySet<Concept> = new Set<Concept>(["COURSE", "INFO", "BUILD", "REQUIRE", "INCLUDED", "WHEN", "STUDY", "BUSY", "WORKDAY", "AFTERCOURSE", "LATER", "JOIN"]);
+const SUPPORTING: ReadonlySet<Concept> = new Set<Concept>(["COURSE", "INFO", "BUILD", "REQUIRE", "INCLUDED", "WHEN", "STUDY", "BUSY", "WORKDAY", "AFTERCOURSE", "LATER", "JOIN", "HOWJOIN", "CHANGE", "CLOCK"]);
 const PLACES: ReadonlySet<Concept> = new Set<Concept>(["ONLINE", "PHYSICAL", "LAHORE", "ABROAD", "OTHERCITY"]);
 /** Two questions in one message are joined by one of these. */
 const JOINED = /[,;،؛]|[?؟].*\S|\b(?:and|also|plus|as well as|aur|or|ya)\b|اور|یا/i;
@@ -277,6 +291,21 @@ const BY_PLACE = new Set(["schedule", "evening"]);
 const FILLER = new Set("and also what about how or then so but ok okay is are was the a an it that this them those these same there one for in on at of to do does did can could will would i you we my your me please get have has with much more aur phir lekin kya kia hai hain ho which what when where why who whose exactly two three both all really sure ka ki ke ko se mein main bhi tou to iska iski uska uski yeh ye woh wo wala wali any if be".split(" "));
 
 const COURSE_WORDS = new Set("ai artificial intelligence claude aida students student topic topics subject subjects thing things everything basics tools tool skills new also teach taught teaches teaching learn learning cover covers covered covering include included curriculum syllabus content course courses class classes programme program training module modules here give about sikhate sikhati sikhaya sikhayenge seekhne seekh sakta sakte sakti jata jate hoga practical real use using first start".split(" "));
+
+/** Everyday words that carry no question of their own, in the three languages. */
+const PLAIN = new Set("am been being were had may might should must shall let lets just also too very quite only even still already now then here today tomorrow yesterday tonight soon again please pls plz kindly sir madam maam bhai sister brother dear hello hi hey salam assalam alaikum aoa aslam walaikum thanks thank yes no not don t s m re ll ve d want wants wanted need needs like likes know think see say said tell told ask asking asked question questions answer help give given take taken go going come coming make makes made become possible able available exact exactly really actually though because since while during before after into over under up down out off as by from their his her hers its he she they people person someone anyone everyone everything anything something nothing other another more most less many few some every each own such than way ways kind type sort thing things lot bit good great fine best better sure right first second third last next new old one two three four five live living lives based staying currently interested interest hope hoping wondering start starts started starting begin end ends ended week weeks month months year years day days hour hours mujhe mujh muje mera meri mere hum ham hamara hamari aap ap apka apki apke aapka aapki aapke tum yahan wahan abhi bas sirf koi kuch kuchh kahin nahi nahin na ne par pe per tak liye lye wajah saath sath jo jab tab agar ager magar lekin warna hoon hun hu hain ho hoga hogi honge hota hoti hote hua hui hue tha thi the raha rahi rahe karna karni karne karta karti karte karo karen karein kar kr karke karwa karwana lena leni lene le lo deni dena dene de do den dein diya di liya li sakta sakti sakte sakoon sakun sakunga chahta chahti chahte chahiye chahie chaiye milega milegi milta milti milte mil jayega jayegi jaye jata jati jate gaya gayi gaye ja jaa aana aata aati aa bataen batao batayein bata dijiye zara plzz janab ji haan han acha achha theek thik bohat bahut zyada thora thoda kitna kitni kitne kaun kon konsa kaunsa kaisa kaisi rehta rehti rehte aaj kal parson pehle pehla baad andar bahar aida ask asking chat website page site im us offer offers pay paid paying payment send sent needed name names several receive received receiving complete completing completion final cannot cant until till problem back friend friends money work works working approved provide provided suitable learners suits half catch late date open happens happen policy previous preparation pata laga kaise kese kahan shuru agla teen dono ya karun karoon doon loon lose hold explain difference between allowed says share keep least hmm nvm seems doosra doosri dusra dusri dosra computers lectures mean mark confirm pakki pakka chal chalega".split(" "));
+const PLAIN_URDU = new Set("کیا کی کا کے کو میں سے پر نے ہے ہیں ہو ہوں ہوگا ہوگی ہوتی ہوتا ہوتے ہوا تھا تھی آپ آپکا میرا میری میرے مجھے ہم ہمارا یہ وہ اس ان اور یا تو بھی ہی اگر لیکن کہ جو جب کوئی کچھ کسی کر کرنا کرنے کرتے کرتا کرتی کریں کیسے کب کہاں کون کتنا کتنی کتنے کتنی سکتا سکتی سکتے سکوں گا گی گے دے دیں دینا لے لینا لیں جا جائے جاتا جاتی گیا گئی ملے ملتا ملتی ملتے مل گا چاہیے چاہتا چاہتی ہاں نہیں جی ایک دو تین تک لیے ساتھ بعد پہلے اب آج کل رہا رہی رہے رہتا رہتی رہتے والا والی والے براہ کرم مہربانی دوسرا دوسری دوسرے پھر ابھی شروع نام کس کن لوں جمع کرا دی بتائیں بتا بتائیے السلام علیکم وعلیکم بھائی صاحب صرف بہت زیادہ کم ضرور AIDA aida".split(" "));
+
+/**
+ * Words in the message that none of the known ideas accounts for ("parking", "lunch", "visa"). When there are
+ * any, the recognised idea may be only part of the question, so its answer must not be given as a plain yes.
+ */
+export function notUnderstood(message: string): string[] {
+  const text = readable(message);
+  const known = Object.values(CONCEPTS).flatMap((p) => [...text.matchAll(new RegExp(p.source, "g"))].map((m) => [m.index, m.index + m[0].length]));
+  const words = [...text.matchAll(/\S+/g)].filter((m) => !known.some(([from, to]) => from < m.index + m[0].length && to > m.index)).map((m) => m[0]);
+  return [...new Set(words)].filter((w) => w.length > 1 && !/^\d+$/.test(w) && !FILLER.has(w) && !PLAIN.has(w) && !COURSE_WORDS.has(w) && !PLAIN_URDU.has(w));
+}
 
 /** A yes/no question about being taught something that none of the known ideas covers. */
 function asksAboutOtherSubject(plain: string): boolean {
@@ -377,4 +406,14 @@ export function isAsking(message: string): boolean {
     /^(?:what|how|when|where|which|who|why|can|could|do|does|did|is|are|will|would|should|may|kya|kia|tell|please (?:tell|share|send|explain|guide))\b/.test(t) ||
     /\b(?:can i|could i|may i|should i|do i|will i|is it possible|tell me|let me know|how (?:do|can|much|long)|kya|kaise|kese|kitn[iea]|kab|kahan|kaun|bata\w*|mil sakt[aie]|ho sakt[aie])\b|کیا|کیسے|کتن|کب|کہاں|کون|بتا/.test(t)
   );
+}
+
+/** The question is whether something exists or is given: "Does the certificate have a QR code?" */
+export const asksForAThing = (message: string) => /\b(?:is|are) there\b|\b(?:do|does|will|can|is|are)\b.*\b(?:have|has|get|provided?|gives?|includ\w+|comes? with)\b/.test(normalise(message));
+
+/** A single short yes/no question: "Is there parking in Lahore?", "Kya class mein lunch milta hai?". */
+export function isYesNo(message: string): boolean {
+  const t = normalise(message);
+  if (!isAsking(message) || t.split(" ").length > 14) return false;
+  return !/\b(?:what|how|which|when|where|who|why|tell|kaise|kese|kab|kahan|kaun|konsa|kitn[aei])\b|کیسے|کب|کہاں|کون|کتن/.test(t);
 }
