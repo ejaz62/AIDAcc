@@ -70,6 +70,8 @@ const PROMISES: Array<[name: string, claim: RegExp, conditional?: true]> = [
   ["old attendance rule", /\b(?:must|need to|have to|required to|requires?|requiring|compulsory|mandatory)\b.{0,40}\b(?:attend(?:ing|ance)?|join)\b.{0,20}\b(?:every|all|each|100 ?%|full)\b|\b(?:every|all|each|100 ?%|full)\b.{0,20}\b(?:attendance|class(?:es)?)\b.{0,25}\b(?:required|compulsory|mandatory|lazmi|zaroori)\b|\bhar (?:live )?class\b.{0,30}\b(?:zaroori|lazmi)\b|ہر (?:لائیو )?کلاس.{0,30}(?:ضروری|لازمی)/i],
   ["certificate promised", /\byou(?:'ll| will)(?: definitely| certainly| surely| still)* (?:get|receive|earn) (?:the|your|a|an)\b.{0,20}\bcertificate\b|\bcertificate (?:zaroor|pakka) mil/i, true],
   ["Anthropic partnership", /\b(?:official|authori[sz]ed|certified|approved|accredited)\b.{0,30}\b(?:anthropic|claude|government|hec)\b|\b(?:partner(?:s|ed|ship)?|affiliated|endorsed|accredited|recogni[sz]ed)\b.{0,20}\b(?:anthropic|government|hec|university)\b|\banthropic(?:'s)? (?:official )?partner/i],
+  // The published learning materials do not include videos.
+  ["videos promised", /\b(?:notes|lessons|exercises|portal|catch up|cover|class(?:es)?)\b.{0,60}\bvideos?\b|\bvideos?\b.{0,60}\b(?:notes|lessons|exercises|portal|catch up|cover)\b|(?:نوٹس|اسباق|پورٹل|مشقیں).{0,60}ویڈیو|ویڈیو.{0,60}(?:نوٹس|اسباق|پورٹل|پڑھائی)/i],
   ["recordings promised", /\brecord(?:ing|ings|ed)\b.{0,40}\b(?:available|provided|shared|access|watch|mil\w*|dekh\w*)\b|\b(?:watch|access|get|view)\b.{0,30}\brecordings?\b|ریکارڈنگ.{0,25}(?:مل|دستیاب|دیکھ)/i],
 ];
 const MEDICINE = /\b\d+\s*(?:mg|ml)\b|\b(?:paracetamol|panadol|ibuprofen|brufen|aspirin|antibiotics?|disprin|painkillers?)\b|پیراسیٹامول|پیناڈول/i;

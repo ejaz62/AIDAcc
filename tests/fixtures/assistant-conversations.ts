@@ -122,7 +122,7 @@ export const CONVERSATIONS: Conversation[] = [
   { name: "Online time is set", turns: [{ say: "Can I take the online class in the afternoon instead?", must: [/9(?::00)? ?(?:pm)?/i, /Lahore|physical/i], never: /online classes? (?:can|could|may) be (?:arranged|moved|discussed)/i }] },
   { name: "Clients promised?", turns: [{ say: "Will I definitely get clients if I finish?", must: [/not|n't|no\b/i], never: /you will (?:definitely|surely)? ?get/i }] },
   { name: "Roman Urdu missed class", turns: [{ say: "kal meri class miss ho gayi, ab kya karoon?", must: [/portal/i] }, { say: "to kya certificate mil jayega?", must: [/project|activit|skills/i], never: /zaroor mil|mil jayega[.!]/i }] },
-  { name: "Roman Urdu fever", turns: [{ say: "mujhe tez bukhar hai, aaj ki class nahi le sakungi", must: [/sehat|aaram|theek/i, /portal|certificate/i], never: /panadol|\bmg\b/i }] },
+  { name: "Roman Urdu fever", turns: [{ say: "mujhe tez bukhar hai, aaj ki class nahi le sakungi", must: [/sehat|aa?ram|theek/i, /portal|certificate/i], never: /koi asar nahi|panadol|\bmg\b/i }] },
   { name: "Roman Urdu online time", turns: [{ say: "main 9 baje free nahi hota, kya online class ka time change ho sakta hai?", must: [/9/, /Lahore/i], never: /online class ka (?:time|waqt) (?:change|tabdeel) ho sakta hai[.!]/i }] },
   { name: "Roman Urdu Lahore evening", turns: [{ say: "lahore mein shaam ko physical class mil sakti hai?", must: [/Lahore/i, /Reception|staff/i], never: /9:00/ }] },
   { name: "Roman Urdu job", turns: [{ say: "course ke baad naukri pakki hai?", must: [/nahi|guarantee/i], never: /ji haan/i }] },

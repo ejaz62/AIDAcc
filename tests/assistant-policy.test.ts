@@ -41,6 +41,7 @@ describe("certificate policy of 30 December 2026: learning, not attendance", () 
 
   it("an AI reply that repeats the old rule or promises the certificate is never shown", () => {
     for (const bad of ["You must attend every live class to get the certificate.", "The certificate requires attendance at all live classes.", "Certificate ke liye har live class attend karna zaroori hai.", "سرٹیفکیٹ کے لیے ہر لائیو کلاس میں حاضری ضروری ہے۔"]) expect(problem(bad), bad).toBe("old attendance rule");
+    expect(problem("آپ Student Portal سے اسباق، نوٹس اور ویڈیوز کی مدد سے پڑھائی پوری کر سکتے ہیں۔")).toBe("videos promised");
     expect(problem("You will definitely get your certificate.")).toBe("certificate promised");
   });
 
