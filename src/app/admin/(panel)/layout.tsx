@@ -5,6 +5,7 @@ import { BellRing, Globe, LogOut } from "lucide-react";
 import { getDb } from "@/lib/db";
 import { countUnseenAdmissions } from "@/features/admission/admin";
 import { countOpenEnquiries } from "@/features/enquiries/enquiries";
+import { countUnseenQuestionnaires } from "@/features/questionnaire/service";
 import { countAwaitingPayments } from "@/features/portal/admin";
 import { Logo } from "@/components/ui/logo";
 import { AdminMobileNav, AdminSidebarNav } from "@/features/admin/admin-nav";
@@ -62,14 +63,24 @@ async function AdmissionsAlert() {
   );
 }
 
-/** Reminders for new student enquiries and payments still waiting to be verified. */
+/** Reminders for new business questionnaires, new student enquiries and payments still waiting to be verified. */
 async function StudentAlerts() {
   await requireAdmin();
   const db = getDb();
-  const [enquiries, payments] = await Promise.all([countOpenEnquiries(db), countAwaitingPayments(db)]);
-  if (enquiries === 0 && payments === 0) return null;
+  const [enquiries, payments, questionnaires] = await Promise.all([countOpenEnquiries(db), countAwaitingPayments(db), countUnseenQuestionnaires(db)]);
+  if (enquiries === 0 && payments === 0 && questionnaires === 0) return null;
   return (
     <div className="mb-6 flex flex-col gap-2">
+      {questionnaires > 0 && (
+        <Link
+          href="/admin/questionnaires"
+          role="status"
+          className="flex items-center gap-3 rounded-(--radius-card) border border-brand-200 bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-100"
+        >
+          <BellRing className="size-4" aria-hidden />
+          {questionnaires === 1 ? "1 new business questionnaire" : `${questionnaires} new business questionnaires`} — read the answers →
+        </Link>
+      )}
       {enquiries > 0 && (
         <Link
           href="/admin/enquiries"

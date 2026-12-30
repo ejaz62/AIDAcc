@@ -48,6 +48,16 @@ const statusTones: Record<string, string> = {
   IN_PROGRESS: "bg-sky-50 text-sky-800 ring-sky-200",
   RESOLVED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   CLOSED: "bg-ink-100 text-ink-600 ring-ink-200",
+  // Business leads
+  INTERESTED: "bg-sky-50 text-sky-800 ring-sky-200",
+  NEGOTIATION: "bg-amber-50 text-amber-800 ring-amber-200",
+  CONVERTED: "bg-emerald-600 text-white ring-emerald-600",
+  LOST: "bg-ink-100 text-ink-600 ring-ink-200",
+  // WhatsApp delivery
+  NOT_CONFIGURED: "bg-amber-50 text-amber-800 ring-amber-200",
+  SENT: "bg-sky-50 text-sky-800 ring-sky-200",
+  DELIVERED: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  READ: "bg-emerald-50 text-emerald-700 ring-emerald-200",
 };
 
 export function StatusBadge({ status, label }: { status: string; label: string }) {

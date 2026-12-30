@@ -56,6 +56,24 @@ const sections: Array<{ heading: string; body: React.ReactNode }> = [
     ),
   },
   {
+    heading: "Business questionnaire",
+    body: (
+      <>
+        <p>
+          When a business completes our Business Questionnaire, we store its answers: the business name, industry and location,
+          the online platforms it uses, how it handles enquiries, its challenges, the AI solutions it is interested in, its
+          enquiry volume and timeframe, and the role of the person answering. We also store that person&apos;s name, WhatsApp or mobile
+          number and, if given, email address, with the date and a reference.
+        </p>
+        <p>
+          Only AIDA staff can see the answers. They are also sent to AIDA&apos;s own WhatsApp, and are used to understand the
+          business, suggest suitable services and contact that person about them. As with the other forms, we store a salted hash of the
+          IP address to prevent abuse. Until the form is submitted, answers are kept only on the phone being used.
+        </p>
+      </>
+    ),
+  },
+  {
     heading: "Ask AIDA assistant",
     body: (
       <>

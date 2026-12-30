@@ -27,6 +27,7 @@
     "kb:update": "tsx scripts/update-knowledge-section.ts",
     "policies:publish": "tsx scripts/publish-policies.ts",
     "course:modules": "tsx scripts/add-course-modules.ts",
+    "whatsapp": "tsx scripts/whatsapp.ts",
     "site:preview-notice": "tsx scripts/preview-notice.ts"
   },
   "dependencies": {

@@ -53,6 +53,8 @@ export const AUDIT_ACTIONS = {
   courseContentChanged: "course.content_changed",
   enquiryUpdated: "enquiry.updated",
   enquiryNoteAdded: "enquiry.note_added",
+  businessLeadStatusChanged: "business_lead.status_changed",
+  businessLeadWhatsAppSent: "business_lead.whatsapp_resent",
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
@@ -107,6 +109,8 @@ export const AUDIT_LABELS: Record<AuditAction, string> = {
   "course.content_changed": "Course learning area changed",
   "enquiry.updated": "Student enquiry updated",
   "enquiry.note_added": "Student enquiry note added",
+  "business_lead.status_changed": "Business lead status changed",
+  "business_lead.whatsapp_resent": "Business questionnaire sent to WhatsApp again",
 };
 
 /**
