@@ -170,6 +170,10 @@ previous version stays in the history.
   wording that is withdrawn. `register.ts` compares the ready-made answers, FAQ, page texts and other programmes with it on
   every read and leaves out what disagrees; **Admin → Assistant** lists these. To change a fact: change it there first, then
   update the texts that the list names. The tests fail while anything disagrees.
+- **Contradictions in words** (`claims.ts`): days, times, place, length, conditions and commitments are read from each text and
+  compared with the same reading of the approved facts; AI replies go through it too. Patterns miss unusual wording, so after
+  changing knowledge also run `npm run kb:check -- --provider <name>`, a second reading by the AI model.
+- **Built-in answers** say when part of a question was not understood (`notUnderstood`) and ask back when a message is unclear.
 - **How an AI answer is made** (`pipeline.ts`): find the facts (`retrieval.ts`: recognised question, weighted word search, or
   the whole register when unsure) → write a reply that names the facts used → checks in code (`checkDraft`, `guard.ts`) → a
   second request compares the reply with the evidence → show it. A rejected draft is written once more with the reason; then
