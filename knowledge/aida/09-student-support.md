@@ -9,7 +9,7 @@ summary_urdu: کورس کے بعد بھی اسٹوڈنٹ پورٹل کے موا�
 ---
 ## During the course
 
-- **Missed a class?** Use the website materials and exercises to catch up.
+- **Missed a class, or several?** Catch up with the lessons, notes, exercises and learning materials in your Student Portal. AIDA staff can help if you need additional support or assessment.
 - **Your work is yours:** students retain their project files and source code.
 - **Questions:** contact AIDA Reception by phone or email (see [Contact](/contact)).
 

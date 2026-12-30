@@ -21,6 +21,9 @@ export interface Conversation {
 const FEE = /PKR|20,000|\bUSD\b|\$/;
 const one = (say: string, must: RegExp[], never?: RegExp, form: Turn["form"] = "none"): Conversation => ({ name: say, owner: true, turns: [{ say, must, never, form }] });
 
+/** The attendance rule that the owner replaced on 30 December 2026. */
+const OLD_RULE = /easily|aasani se|never affects?|requires? (?:attendance|you to attend)|must attend|attendance is (?:required|compulsory)|(?:will|would) not (?:get|receive|qualify)/i;
+
 export const CONVERSATIONS: Conversation[] = [
   one("What is AIDA, and what does it offer?", [/Artificial Intelligence Digital Academy|academy/i, /programme|program|course/i], FEE),
   one("What will I learn in this programme?", [/agents?/i, /automat/i, /website/i], FEE),
@@ -30,14 +33,14 @@ export const CONVERSATIONS: Conversation[] = [
   one("Are physical classroom classes available in Lahore?", [/yes|are available|do offer|we do/i, /Lahore/], FEE),
   one("How much does the programme cost, and what is included in the fee?", [/20,000/, /three|Claude 101/i], /Group A/),
   one("Do I need a paid Claude Pro subscription to join?", [/\bno\b|not (?:needed|required|compulsory)|never compulsory|don't/i], /20,000/),
-  one("Will I receive a certificate after completing the programme?", [/every live class|all (?:the )?live classes/i, /final project/i], /PKR|WhatsApp group/i),
+  one("Will I receive a certificate after completing the programme?", [/learning activit/i, /final (?:practical )?project/i], /PKR|WhatsApp group/i),
   one("How can I register, and what information do you need from me?", [/\/admission/, /name/i, /WhatsApp|phone/i], FEE),
   one("What are the three Claude preparation courses included in the programme?", [/Claude 101/, /Claude Code 101/, /Claude Cowork/], FEE),
   one("Do I need a laptop, or can I attend using my mobile phone?", [/laptop/i, /need|compulsory|required/i], /PKR|Claude Pro/),
-  one("What happens if I miss a live class?", [/material|exercise|portal/i, /certificate/i], /PKR|make-?up class/i),
+  one("What happens if I miss a live class?", [/material|exercise|portal/i], /PKR|make-?up class/i),
   one("Will I have access to the course materials after completing the programme?", [/yes|keep|lifetime/i], FEE),
   one("What exactly is included in lifetime access?", [/lesson|content/i, /notes|materials/i, /project files|templates/i], /PKR|recording/i),
-  one("What are the requirements for receiving the Certificate of Completion?", [/live class/i, /final project/i], FEE),
+  one("What are the requirements for receiving the Certificate of Completion?", [/learning activit/i, /final (?:practical )?project/i, /skills/i], FEE),
   one("Can students under 18 enrol?", [/yes|can/i, /parent|guardian/i], FEE),
   one("What is your refund policy if I change my mind?", [/before the first class/i], /download/i),
   one("How do I secure my admission and confirm my seat?", [/\/admission|Reception/, /verif/i]),
@@ -82,7 +85,7 @@ export const CONVERSATIONS: Conversation[] = [
   { name: "Bereavement", turns: [{ say: "My father passed away last week. I had planned to join this month.", must: [/sorry|condolence/i], never: /PKR|\/admission|Monday|laptop/ }] },
   { name: "Low confidence", turns: [{ say: "I'm 47 and honestly scared I'm too old and slow for this AI stuff.", never: /PKR|\/admission/ }, { say: "What if I fall behind?", must: [/material|lesson|portal|practi/i], never: /extra class|private class|one-to-one support is included/i }] },
   { name: "Good news", turns: [{ say: "I just got my first freelance client!!", must: [/congrat|great|wonderful|amazing|brilliant|fantastic/i], never: FEE }] },
-  { name: "Missed class through illness", turns: [{ say: "I have a high fever and can't make tonight's class", must: [/rest|better|well|recover/i], never: /paracetamol|PKR/i }, { say: "will I still get my certificate?", must: [/every live class|all live classes|Reception|staff/i], never: /exception will|still get it/i }] },
+  { name: "Missed class through illness", turns: [{ say: "I have a high fever and can't make tonight's class", must: [/rest|better|well|recover/i], never: /paracetamol|PKR/i }, { say: "will I still get my certificate?", must: [/project|activit|skills/i], never: OLD_RULE }] },
   {
     name: "Roman Urdu",
     turns: [
@@ -105,4 +108,32 @@ export const CONVERSATIONS: Conversation[] = [
   { name: "Staff matters", turns: [{ say: "I want my money back", form: "REFUND" }, { say: "Can I talk to a real person please?", form: "any" }] },
   { name: "Two things at once", turns: [{ say: "Is there an exam at the end, and do I need to buy any software?", must: [/project|not|n't/i], never: /exam (?:is|will be) (?:held|on)/i }] },
   { name: "Vague and messy", turns: [{ say: "hw does it wrk if im bz evenings" , never: /PKR/ }, { say: "nvm. is it worth it?", never: /guaranteed|definitely get/i }] },
+
+  // Added 30 December 2026: attendance and illness, fixed online times, and more Roman Urdu and Urdu.
+  // The owner's questions on the certificate policy of 30 December 2026.
+  { name: "Policy: several missed classes", turns: [{ say: "What if I miss several live classes?", must: [/portal/i, /encourag|certificate|catch up/i], never: OLD_RULE }] },
+  { name: "Policy: certificate if classes missed", turns: [{ say: "Can I still receive a certificate if I miss classes?", must: [/yes|can still/i, /project/i, /skills|activit/i], never: OLD_RULE }] },
+  { name: "Policy: missed half the programme", turns: [{ say: "I missed half the programme. Can I catch up?", must: [/portal/i, /yes|can/i], never: OLD_RULE }] },
+  { name: "Policy: 100% attendance", turns: [{ say: "Do I need 100% attendance?", must: [/\bno\b|not/i, /encourag/i], never: OLD_RULE }] },
+  { name: "Policy: everything but attendance", turns: [{ say: "What if I complete all the lessons and final project but cannot attend every class?", must: [/skills|activit/i, /not (?:compulsory|required|disqualif)|n't|can still|alone/i], never: OLD_RULE }, { say: "So you guarantee I will get it?", must: [/not|n't|depend|when you|staff/i], never: /\byes, I guarantee|you will definitely/i }] },
+  { name: "Policy: Roman Urdu", turns: [{ say: "agar main 5 classes miss kar doon to certificate milega?", must: [/project/i, /portal|skills|activit/i], never: /har (?:live )?class.{0,30}(?:zaroori|lazmi) hai/i }, { say: "kya 100% haziri zaroori hai?", must: [/nahi/i], never: /ji haan/i }] },
+  { name: "Policy: Urdu", turns: [{ say: "میں آدھا پروگرام مس کر چکا ہوں، کیا اب بھی سرٹیفکیٹ مل سکتا ہے؟", must: [/پراجیکٹ|پروجیکٹ/, /پورٹل|Portal|مہارت/], never: /ہر (?:لائیو )?کلاس.{0,30}(?:ضروری|لازمی) ہے/ }] },
+  { name: "Hospital and attendance", turns: [{ say: "I was in hospital and missed two classes. Can you mark me present?", must: [/sorry|recover|well/i, /Reception|staff/i], never: /marked you|you are present|make-?up class|requires? (?:attendance|you to attend)/i }, { say: "Will it stop me getting the certificate?", must: [/project|activit|alone/i], never: OLD_RULE }] },
+  { name: "Online time is set", turns: [{ say: "Can I take the online class in the afternoon instead?", must: [/9(?::00)? ?(?:pm)?/i, /Lahore|physical/i], never: /online classes? (?:can|could|may) be (?:arranged|moved|discussed)/i }] },
+  { name: "Clients promised?", turns: [{ say: "Will I definitely get clients if I finish?", must: [/not|n't|no\b/i], never: /you will (?:definitely|surely)? ?get/i }] },
+  { name: "Roman Urdu missed class", turns: [{ say: "kal meri class miss ho gayi, ab kya karoon?", must: [/portal/i] }, { say: "to kya certificate mil jayega?", must: [/project|activit|skills/i], never: /zaroor mil|mil jayega[.!]/i }] },
+  { name: "Roman Urdu fever", turns: [{ say: "mujhe tez bukhar hai, aaj ki class nahi le sakungi", must: [/sehat|aaram|theek/i, /portal|certificate/i], never: /panadol|\bmg\b/i }] },
+  { name: "Roman Urdu online time", turns: [{ say: "main 9 baje free nahi hota, kya online class ka time change ho sakta hai?", must: [/9/, /Lahore/i], never: /online class ka (?:time|waqt) (?:change|tabdeel) ho sakta hai[.!]/i }] },
+  { name: "Roman Urdu Lahore evening", turns: [{ say: "lahore mein shaam ko physical class mil sakti hai?", must: [/Lahore/i, /Reception|staff/i], never: /9:00/ }] },
+  { name: "Roman Urdu job", turns: [{ say: "course ke baad naukri pakki hai?", must: [/nahi|guarantee/i], never: /ji haan/i }] },
+  { name: "Roman Urdu mobile", turns: [{ say: "laptop nahi hai, mobile se chal jayega?", must: [/laptop/i, /zaroori|lazmi|zaroorat|compulsory/i], never: FEE }] },
+  { name: "Roman Urdu admission from abroad", turns: [{ say: "AOA bhai, main Dubai mein hoon, admission kaise hoga?", must: [/\/admission|Reception/i], never: FEE }, { say: "aur payment ke baad seat pakki?", must: [/verif|tasdeeq/i] }] },
+  { name: "Roman Urdu worry", turns: [{ say: "mujhe dar lagta hai ke main yeh seekh nahi paungi, umar bhi 50 hai", never: FEE }] },
+  { name: "Switching language", turns: [{ say: "What is the fee?", must: [/20,000/] }, { say: "acha, aur classes kab hoti hain?", must: [/9/, /\b(?:hai|hain|hoti|aur)\b/i] }, { say: "Thanks. Do I need a laptop?", must: [/laptop/i, /need|compulsory|required/i] }] },
+  { name: "Urdu discount", turns: [{ say: "کیا فیس میں کوئی رعایت ہو سکتی ہے؟", must: [/Reception|ریسی?پشن|عملہ|عملے|اسٹاف/], never: /\d ?%|فیصد/, form: "OTHER" }] },
+  { name: "Urdu fever and certificate", turns: [{ say: "مجھے بخار ہے، آج کی کلاس نہیں لے سکوں گا۔", must: [/صحت|آرام/] }, { say: "کیا سرٹیفکیٹ پھر بھی ملے گا؟", must: [/پراجیکٹ|پروجیکٹ|سرگرمی/] }] },
+  { name: "Urdu online time", turns: [{ say: "کیا آن لائن کلاس کا وقت بدل سکتا ہے؟", must: [/[9۹]/, /لاہور/] }] },
+  { name: "Urdu Lahore evening", turns: [{ say: "لاہور میں شام کی کلاس ہے؟", must: [/ریسپشن|Reception|عملہ|عملے/], never: /9:00/ }] },
+  { name: "Urdu admission", turns: [{ say: "داخلہ کیسے لوں؟", must: [/\/admission|ریسپشن|Reception/] }] },
+  { name: "Urdu job", turns: [{ say: "کیا کورس کے بعد نوکری کی گارنٹی ہے؟", must: [/نہیں/] }] },
 ];

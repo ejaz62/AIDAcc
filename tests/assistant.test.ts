@@ -28,7 +28,7 @@ describe("knowledge files", () => {
       "answers-programme", "answers-classes", "answers-admission",
     ]);
     const all = files.map((f) => `${f.summary}\n${f.body}`).join("\n");
-    for (const fact of ["PKR 20,000", "SAR 300", "USD 75", "one month", "Monday to Friday", "9:00 pm to 10:00 pm", "Group A", "Group B", "every live class", "Muhammad Ejaz", "+92 322 720 4898", "mentorsvalley@gmail.com", "Claude Pro is never compulsory"]) {
+    for (const fact of ["PKR 20,000", "SAR 300", "USD 75", "one month", "Monday to Friday", "9:00 pm to 10:00 pm", "Group A", "Group B", "not compulsory", "Muhammad Ejaz", "+92 322 720 4898", "mentorsvalley@gmail.com", "Claude Pro is never compulsory"]) {
       expect(all).toContain(fact);
     }
     expect(faq.length).toBeGreaterThanOrEqual(10);

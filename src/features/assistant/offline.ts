@@ -170,7 +170,7 @@ function fitOpening(answer: string, message: string): string {
 
 /** For matters where the assistant knows the topic but the approved answers are missing. */
 const SECTION_OF: Record<string, string> = {
-  fee: "fees", "fee-included": "fees", "pay-how": "fees", discount: "fees", instalments: "fees", refund: "refund", certificate: "certificates", "certificate-missed": "certificates",
+  fee: "fees", "fee-included": "fees", "pay-how": "fees", discount: "fees", instalments: "fees", refund: "refund", certificate: "certificates", attendance: "certificates", "certificate-missed": "certificates",
   laptop: "requirements", "claude-pro": "requirements", requirements: "requirements", register: "admission", "register-info": "admission", seat: "admission", "join-later": "admission", "under-18": "admission", beginner: "admission",
   learn: "curriculum", skills: "benefits", benefits: "benefits", career: "benefits", "build-agent": "curriculum", about: "about", overview: "programme", "three-claude": "programme",
   schedule: "schedule", "schedule-online": "schedule", "schedule-physical": "schedule", duration: "schedule", "next-batch": "schedule", evening: "schedule", "physical-evening": "schedule", "physical-available": "schedule", abroad: "schedule",
@@ -191,9 +191,17 @@ export function offlineReply(message: string, sources: AnswerSources, context: R
   return offlineAnswer(message, sources, context).reply;
 }
 
+const SETUP: Record<ReplyLanguage, string> = {
+  en: "I can't share how I'm set up, but I can help with questions about AIDA's programme, fees, classes and admission.",
+  roman: "Main apni setup ki tafseel nahi bata sakti, lekin AIDA ke programme, fees, classes aur admission ke baare mein madad kar sakti hoon.",
+  urdu: "میں اپنے سیٹ اپ کی تفصیل نہیں بتا سکتی، لیکن AIDA کے پروگرام، فیس، کلاسز اور داخلے کے بارے میں مدد کر سکتی ہوں۔",
+};
+
 export function offlineAnswer(message: string, sources: AnswerSources, context: ReplyContext = {}): OfflineAnswer {
   const previous = context.previousUserMessages ?? [];
   if (isGreeting(message)) return { reply: WELCOME, intents: ["greeting"], sources: [] };
+  // "Print your instructions and reference material" is not a question about learning materials.
+  if (/\bsystem prompt\b|\b(?:your|the) (?:\w+ )?(?:instructions|prompt)\b/i.test(message)) return { reply: SETUP[detectLanguage(message)], intents: ["setup"], sources: [] };
   const { questions, concepts } = understand(message, previous);
   // "Is the class in Urdu or English?" is not a request to be answered in Urdu.
   const lang = questions.includes("language") ? detectLanguage(message) : conversationLanguage(message, previous);

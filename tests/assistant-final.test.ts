@@ -41,11 +41,11 @@ describe("official refund policy", () => {
 });
 
 describe("context-aware, empathetic replies", () => {
-  it("eye treatment: care first, the website materials, the attendance rule, and get-well wishes", () => {
+  it("eye treatment: care first, the website materials, the certificate policy, and get-well wishes", () => {
     const r = ask("I am unable to attend the coming class because I am going for eye treatment.");
     expect(r).toMatch(/^I'm sorry to hear you're not well\. I wish you a smooth recovery/);
     expect(r).toContain("website materials and exercises");
-    expect(r).toContain("attendance at every live class");
+    expect(r).toContain("Missing classes alone does not cost you the certificate");
     expect(r).not.toMatch(/you should take|diagnos|tablet|dose/i); // no medical advice
     noForbiddenPromises(r);
   });
@@ -54,11 +54,11 @@ describe("context-aware, empathetic replies", () => {
     ["work", "I can't attend today's class because of an office meeting.", "work commitments come up"],
     ["family", "There is a family emergency, I will miss class tomorrow.", "sorry to hear about this"],
     ["travel", "I am travelling next week and will miss two classes.", "have a safe journey"],
-  ])("%s absence: sympathetic opener, the materials and attendance facts", (_kind, q, opener) => {
+  ])("%s absence: sympathetic opener, the materials and certificate facts", (_kind, q, opener) => {
     const r = ask(q);
     expect(r).toContain(opener);
     expect(r).toContain("website materials");
-    expect(r).toContain("every live class");
+    expect(r).toContain("Missing classes alone does not cost you the certificate");
     noForbiddenPromises(r);
   });
 

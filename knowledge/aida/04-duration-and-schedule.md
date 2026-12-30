@@ -28,4 +28,4 @@ There are two alternative groups. Both cover the same programme content, with th
 ## Batch dates and missed classes
 
 - **Next batch date:** to be confirmed. [Contact AIDA Reception](/contact) and staff will tell you as soon as it is set.
-- **Missed classes:** the website materials and exercises help you catch up. Remember that the Certificate of Completion requires attendance at every live class.
+- **Missed classes:** live attendance is strongly encouraged, but it is not compulsory for the certificate. Catch up with the lessons, notes, exercises and learning materials in your Student Portal. If you need more support, contact [AIDA Reception](/contact).

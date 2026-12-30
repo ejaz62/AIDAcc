@@ -64,11 +64,11 @@ const common = {
   },
   missed: {
     q: "What if I miss a class?",
-    a: "You can catch up with the website materials and exercises. The Certificate of Completion requires attendance at every live class.",
+    a: "You can catch up in your Student Portal with the lessons, notes and exercises. Live attendance is strongly encouraged, but missing classes alone does not cost you the certificate.",
   },
   certificate: {
     q: "Do I get a certificate?",
-    a: "Yes. You receive an AIDA Certificate of Completion if you attend every live class and complete the final project. You also keep your project files and source code.",
+    a: "Yes. You receive an AIDA Certificate of Completion when you complete the required learning activities and the final practical project and demonstrate the practical skills taught. You also keep your project files and source code.",
   },
   schedule: {
     q: "When are the classes?",

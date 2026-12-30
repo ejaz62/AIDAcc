@@ -3,11 +3,12 @@ import type { PrismaClient } from "@/generated/prisma/client";
 
 import { AssistantUnavailableError, type AiReply, type ChatTurn } from "./claude";
 import { findProblem } from "./guard";
-import { isGreeting } from "./language";
+import { conversationLanguage, inVisitorsLanguage, isGreeting, type ReplyLanguage } from "./language";
 import { approvedAnswers } from "./answers";
-import { conversationLanguage, offlineAnswer, type AnswerSources } from "./offline";
+import { offlineAnswer, type AnswerSources } from "./offline";
 import { detectEscalation, escalationReply } from "./escalation";
 import { situationalParts } from "./situations";
+import type { Channel } from "./channel";
 import type { EnquiryCategory } from "@/features/enquiries/categories";
 
 export const ASSISTANT_LIMITS = {
@@ -31,18 +32,20 @@ export const requestSchema = z.object({
 });
 
 export type AssistantResult =
-  | { ok: true; conversationId: string; reply: string; source: "ai" | "faq"; handover?: { category: EnquiryCategory } }
+  | { ok: true; conversationId: string; reply: string; source: "ai" | "faq"; language: ReplyLanguage; handover?: { category: EnquiryCategory } }
   | { ok: false; status: 400 | 429; error: string };
 
 export interface AssistantDeps {
   db: PrismaClient;
   ipHash: string;
   now: Date;
+  /** Where the conversation takes place. Default: the website. */
+  channel?: Channel;
   /** Knowledge-base sections and published FAQ used for FAQ-mode answers. */
   sources: AnswerSources;
   /** Null when AI answers are off for this visitor: approved answers are used. */
   ai: null | {
-    generate: (history: ChatTurn[]) => Promise<AiReply>;
+    generate: (history: ChatTurn[], channel?: Channel) => Promise<AiReply>;
     /** What the model was told, to check its reply against. */
     knowledge: string;
     /** Requests to the provider allowed per day, across all visitors. */
@@ -59,6 +62,66 @@ export const AI_SOURCES: StoredSource[] = ["ai", "ai_held", "ai_failed"];
 
 export const aiRequestsToday = (db: PrismaClient, now: Date) =>
   db.assistantMessage.count({ where: { source: { in: AI_SOURCES }, createdAt: { gte: new Date(now.getTime() - 86_400_000) } } });
+
+export interface Answer {
+  reply: string;
+  source: StoredSource;
+  language: ReplyLanguage;
+  handover: EnquiryCategory | null;
+  /** An AI reply that was not shown, and why. */
+  held?: { draft: string; reason: string };
+}
+
+/** Drops the visitor's own question when the model repeats it before answering. */
+const withoutEcho = (reply: string, message: string) => (reply.startsWith(message) && reply.length > message.length ? reply.slice(message.length).trim() : reply);
+
+/**
+ * AIDA's AI Employee: decides the answer to one message. The website, WhatsApp and the acceptance test all
+ * come through here, so instructions, knowledge, policies and checks exist once. It stores nothing.
+ */
+export async function answerMessage({ message, previousUserMessages, history, sources, ai, channel }: {
+  message: string;
+  /** Earlier visitor messages, so approved answers keep to the conversation's language and subject. */
+  previousUserMessages: string[];
+  /** The recent conversation, ending with this message. */
+  history: ChatTurn[];
+  sources: AnswerSources;
+  ai: Pick<NonNullable<AssistantDeps["ai"]>, "generate" | "knowledge"> | null;
+  channel?: Channel;
+}): Promise<Answer> {
+  const lang = conversationLanguage(message, previousUserMessages);
+  const situation = situationalParts(message, lang);
+  // Decisions for staff (refunds, payments, codes, Gmail changes, access, complaints): never answered by
+  // the AI; a reviewed reply and a hand-over form are given instead. Someone who may be in danger is
+  // answered as a person, whatever else the message asks for.
+  const escalation = situation?.kind === "crisis" ? null : detectEscalation(message);
+  const byRules = (): Pick<Answer, "reply" | "handover"> => {
+    if (!escalation) {
+      const answer = offlineAnswer(message, sources, { previousUserMessages });
+      return { reply: answer.reply, handover: answer.handover ?? null };
+    }
+    // "I have paid": the approved answer explains who verifies it; other matters use the general wording.
+    const approved = escalation === "PAYMENT" ? approvedAnswers(sources.sections).get("payment-check") : undefined;
+    const text = approved ? (approved.text[lang] ?? approved.text.en) : escalationReply(escalation, lang);
+    const caring = situation && ["bereavement", "medical", "family"].includes(situation.kind);
+    return { reply: caring ? `${situation.opener}\n\n${text}` : text, handover: escalation };
+  };
+
+  // Staff matters and someone in danger always get the same reviewed reply; a plain hello needs no model.
+  if (!ai || escalation || situation?.kind === "crisis" || (isGreeting(message) && previousUserMessages.length === 0)) return { ...byRules(), source: "faq", language: lang };
+  try {
+    const answer = await ai.generate(history, channel);
+    const { reply, ok } = inVisitorsLanguage(withoutEcho(answer.text, message), lang);
+    const reason = ok ? findProblem(reply, { knowledge: ai.knowledge, visitor: [...previousUserMessages, message] }) : "not in the visitor's language";
+    if (!reason) return { reply, source: "ai", language: lang, handover: answer.handover };
+    console.warn("[assistant] AI reply withheld:", reason);
+    return { ...byRules(), source: "ai_held", language: lang, held: { draft: answer.text, reason } };
+  } catch (err) {
+    if (!(err instanceof AssistantUnavailableError)) throw err;
+    console.error("[assistant] AI unavailable, using approved answers:", err.message);
+    return { ...byRules(), source: "ai_failed", language: lang };
+  }
+}
 
 /**
  * Handles one visitor message: validate, rate-limit, store, answer (AI with
@@ -103,56 +166,11 @@ export async function handleAssistantMessage(raw: unknown, deps: AssistantDeps):
   // The API requires the first message to be from the user.
   while (history.length && history[0].role !== "user") history.shift();
 
-  // Earlier visitor messages let FAQ mode keep answering in the conversation's language.
   const previousUserMessages = conversation.messages.filter((m) => m.role === "user").map((m) => m.content);
-
-  let reply: string;
-  let source: StoredSource = "faq";
-  // Decisions for staff (refunds, payments, codes, Gmail changes, access, complaints):
-  // never answered by the AI; a reviewed reply and a hand-over form are given instead.
-  const lang = conversationLanguage(message, previousUserMessages);
-  const situation = situationalParts(message, lang);
-  // Someone who may be in danger is answered as a person, whatever else the message asks for.
-  const escalation = situation?.kind === "crisis" ? null : detectEscalation(message);
-  let handover = escalation;
-  const answerOffline = () => {
-    const answer = offlineAnswer(message, deps.sources, { previousUserMessages });
-    handover = answer.handover ?? null;
-    return answer.reply;
-  };
-  const answerByRules = () => {
-    if (!escalation) return answerOffline();
-    // "I have paid": the approved answer explains who verifies it; other matters use the general wording.
-    const approved = escalation === "PAYMENT" ? approvedAnswers(deps.sources.sections).get("payment-check") : undefined;
-    const text = approved ? (approved.text[lang] ?? approved.text.en) : escalationReply(escalation, lang);
-    return situation && ["bereavement", "medical", "family"].includes(situation.kind) ? `${situation.opener}\n\n${text}` : text;
-  };
-  // Staff matters and someone in danger always get the same reviewed reply; a plain hello needs no model.
-  const useAi = deps.ai && !escalation && situation?.kind !== "crisis" && !(isGreeting(message) && previousUserMessages.length === 0);
-  if (deps.ai && useAi && (await aiRequestsToday(db, now)) < deps.ai.dailyLimit) {
-    try {
-      const answer = await deps.ai.generate(history);
-      const problem = findProblem(answer.text, { knowledge: deps.ai.knowledge, visitor: [...previousUserMessages, message] });
-      if (problem) {
-        console.warn("[assistant] AI reply withheld:", problem);
-        source = "ai_held";
-        reply = answerByRules();
-      } else {
-        source = "ai";
-        reply = answer.text;
-        handover = answer.handover;
-      }
-    } catch (err) {
-      if (!(err instanceof AssistantUnavailableError)) throw err;
-      console.error("[assistant] AI unavailable, using approved answers:", err.message);
-      source = "ai_failed";
-      reply = answerByRules();
-    }
-  } else {
-    reply = answerByRules();
-  }
+  const ai = deps.ai && (await aiRequestsToday(db, now)) < deps.ai.dailyLimit ? deps.ai : null;
+  const { reply, source, handover, language } = await answerMessage({ message, previousUserMessages, history, sources: deps.sources, ai, channel: deps.channel });
 
   await db.assistantMessage.create({ data: { conversationId: conversation.id, role: "assistant", content: reply, source } });
   await db.assistantConversation.update({ where: { id: conversation.id }, data: { updatedAt: now } });
-  return { ok: true, conversationId: conversation.id, reply, source: source === "ai" ? "ai" : "faq", ...(handover ? { handover: { category: handover } } : {}) };
+  return { ok: true, conversationId: conversation.id, reply, source: source === "ai" ? "ai" : "faq", language, ...(handover ? { handover: { category: handover } } : {}) };
 }

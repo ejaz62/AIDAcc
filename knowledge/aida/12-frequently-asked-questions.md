@@ -56,7 +56,7 @@ Q: What if I am not satisfied with the course?
 A: Please tell AIDA Reception so staff can help. A full refund is available only if you ask before the first class.
 
 Q: Will I get a certificate?
-A: Yes, you receive an AIDA Certificate of Completion if you attend every live class and complete the final project.
+A: Yes, you receive an AIDA Certificate of Completion when you complete the required learning activities and the final practical project and demonstrate the practical skills taught. Attending the live classes is strongly encouraged but not compulsory.
 
 Q: How do I pay?
 A: AIDA staff share payment details with you directly once your batch is agreed. Your registration is confirmed after AIDA verifies the payment; a screenshot alone is not proof of payment.

@@ -35,4 +35,4 @@ These courses belong to Anthropic. AIDA is an independent academy, not affiliate
 - How to **publish websites online**.
 - **Lifetime access** to the learning materials through your Student Portal.
 - You **keep your project files and source code**.
-- An AIDA **Certificate of Completion** when you attend every live class and complete the final project.
+- An AIDA **Certificate of Completion** when you complete the required learning activities and the final practical project, and demonstrate the practical skills taught.

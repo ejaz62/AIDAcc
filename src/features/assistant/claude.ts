@@ -1,6 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { ENQUIRY_CATEGORIES, type EnquiryCategory } from "@/features/enquiries/categories";
+import { channelNote, type Channel } from "./channel";
 import { ASSISTANT_INSTRUCTIONS } from "./knowledge";
+import { languageNote } from "./language";
 import { withoutPersonalDetails } from "./privacy";
 
 /** Models the assistant may use, with prices in USD per million tokens (for cost reports). */
@@ -87,6 +89,7 @@ export interface AiOptions {
   anthropic?: Anthropic;
   model?: AssistantModel;
   onUsage?: (usage: AiUsage) => void;
+  channel?: Channel;
 }
 
 /**
@@ -95,7 +98,7 @@ export interface AiOptions {
  * Throws AssistantUnavailableError on any failure so callers can fall back.
  */
 export async function generateAiReply(knowledge: string, history: ChatTurn[], options: AiOptions = {}): Promise<AiReply> {
-  const { anthropic = getClient(), model = assistantModel(), onUsage } = options;
+  const { anthropic = getClient(), model = assistantModel(), onUsage, channel } = options;
   const started = Date.now();
   try {
     const response = await anthropic.beta.messages.create(
@@ -108,6 +111,7 @@ export async function generateAiReply(knowledge: string, history: ChatTurn[], op
         system: [
           { type: "text", text: ASSISTANT_INSTRUCTIONS },
           { type: "text", text: `<reference_material>\n${knowledge}\n</reference_material>`, cache_control: { type: "ephemeral" } },
+          { type: "text", text: channelNote(channel) + languageNote(history.filter((t) => t.role === "user").map((t) => t.content)) },
         ],
         messages: history.map((t) => ({ role: t.role, content: t.role === "user" ? withoutPersonalDetails(t.content) : t.content })),
       },

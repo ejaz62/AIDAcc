@@ -72,15 +72,21 @@ urdu: کوڈنگ یا AI کا کوئی پہلا تجربہ ضروری نہیں۔
 
 ### certificate
 link: /programme#certificates
-en: You receive an AIDA Certificate of Completion when you meet two requirements: you attend every live class, and you complete the final project.
-roman: AIDA ka Certificate of Completion do shartein poori karne par milta hai: har live class attend karna, aur final project mukammal karna.
-urdu: AIDA کا سرٹیفکیٹ (Certificate of Completion) دو شرطیں پوری کرنے پر ملتا ہے: ہر لائیو کلاس میں حاضری، اور فائنل پراجیکٹ مکمل کرنا۔
+en: You receive an AIDA Certificate of Completion when you complete the required learning activities and the final practical project, and demonstrate the practical skills taught in the programme. Attending the live classes is strongly encouraged, but it is not compulsory for the certificate.
+roman: AIDA ka Certificate of Completion tab milta hai jab aap zaroori learning activities aur final practical project mukammal karein, aur programme mein sikhai gayi practical skills dikhayein. Live classes attend karna behtar hai, lekin certificate ke liye lazmi nahi.
+urdu: AIDA کا سرٹیفکیٹ (Certificate of Completion) تب ملتا ہے جب آپ ضروری تعلیمی سرگرمیاں اور فائنل عملی پراجیکٹ مکمل کریں، اور پروگرام میں سکھائی گئی عملی مہارتیں دکھائیں۔ لائیو کلاسز میں شرکت بہتر ہے، لیکن سرٹیفکیٹ کے لیے لازمی نہیں۔
+
+### attendance
+link: /programme#certificates
+en: 100% attendance is not required. Attending the live classes is strongly encouraged, and you can catch up on anything you miss in your Student Portal. The certificate depends on completing the required learning activities and the final practical project and demonstrating the practical skills.
+roman: 100% attendance lazmi nahi. Live classes attend karna behtar hai, aur jo reh jaye woh aap Student Portal se cover kar sakte hain. Certificate zaroori learning activities aur final practical project mukammal karne aur practical skills dikhane par milta hai.
+urdu: 100% حاضری لازمی نہیں۔ لائیو کلاسز میں شرکت بہتر ہے، اور جو رہ جائے وہ آپ اسٹوڈنٹ پورٹل سے پورا کر سکتے ہیں۔ سرٹیفکیٹ ضروری تعلیمی سرگرمیاں اور فائنل عملی پراجیکٹ مکمل کرنے اور عملی مہارتیں دکھانے پر ملتا ہے۔
 
 ### certificate-missed
 link: /programme#certificates
-en: The certificate requires attendance at every live class as well as the final project, so a missed class affects it. You can still catch up on the lesson with the website materials; please ask AIDA Reception (+92 322 720 4898) about your own case.
-roman: Certificate ke liye har live class attend karna aur final project mukammal karna zaroori hai, is liye class miss hone se is par asar parta hai. Sabaq aap website materials se cover kar sakte hain; apne case ke liye AIDA Reception (+92 322 720 4898) se poochein.
-urdu: سرٹیفکیٹ کے لیے ہر لائیو کلاس میں حاضری اور فائنل پراجیکٹ ضروری ہے، اس لیے کلاس چھوٹنے سے اس پر اثر پڑتا ہے۔ سبق آپ ویب سائٹ کے مواد سے پورا کر سکتے ہیں؛ اپنے معاملے کے لیے AIDA ریسپشن (+92 322 720 4898) سے پوچھیں۔
+en: Yes, you can still qualify: 100% attendance is not required, and missing classes alone does not disqualify you. You need to complete the required learning activities and the final practical project and demonstrate the practical skills. You can catch up in your Student Portal, and AIDA Reception (+92 322 720 4898) can arrange help from staff if you need more support.
+roman: Ji haan, aap phir bhi certificate ke ahl ho sakte hain: 100% attendance lazmi nahi, aur sirf classes miss hone se aap na-ahl nahi hote. Zaroori learning activities aur final practical project mukammal karna aur practical skills dikhana zaroori hai. Aap Student Portal se tayari kar sakte hain, aur mazeed madad ke liye AIDA Reception (+92 322 720 4898) se rabta kar sakte hain.
+urdu: جی ہاں، آپ پھر بھی سرٹیفکیٹ کے اہل ہو سکتے ہیں: 100% حاضری لازمی نہیں، اور صرف کلاسز چھوٹنے سے آپ نااہل نہیں ہوتے۔ ضروری تعلیمی سرگرمیاں اور فائنل عملی پراجیکٹ مکمل کرنا اور عملی مہارتیں دکھانا ضروری ہے۔ آپ اسٹوڈنٹ پورٹل سے تیاری کر سکتے ہیں، اور مزید مدد کے لیے AIDA ریسپشن (+92 322 720 4898) سے رابطہ کر سکتے ہیں۔
 
 ### materials-after
 en: Yes. You keep lifetime access through your Student Portal, so you can return to the lessons, notes, project files and exercises after the programme ends.

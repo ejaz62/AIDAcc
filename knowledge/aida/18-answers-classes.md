@@ -44,9 +44,9 @@ roman: Lahore mein shaam ki class par baat ho sakti hai. Physical classes ka waq
 urdu: لاہور میں شام کی کلاس پر بات ہو سکتی ہے۔ فزیکل کلاسز کا وقت طلبہ کی سہولت سے طے ہوتا ہے، شام اور دیر شام بھی ممکن ہے، لیکن ابھی کوئی وقت طے نہیں۔ AIDA ریسپشن (+92 322 720 4898) کو بتا دیں کہ آپ کس وقت فارغ ہوتے ہیں۔
 
 ### evening
-en: Online classes are in the evening, 9:00 pm to 10:00 pm Pakistan time (PKT). In Lahore, class times are arranged according to students' availability, so you can discuss a time that suits you with AIDA Reception (+92 322 720 4898).
-roman: Online classes raat 9:00 se 10:00 baje Pakistan time (PKT) hoti hain. Lahore mein waqt students ki sahoolat se tay hota hai, is liye apne munasib waqt ke liye AIDA Reception (+92 322 720 4898) se baat kar lein.
-urdu: آن لائن کلاسز رات 9:00 سے 10:00 بجے پاکستان کے وقت کے مطابق (PKT) ہوتی ہیں۔ لاہور میں وقت طلبہ کی سہولت سے طے ہوتا ہے، اس لیے اپنے مناسب وقت کے لیے AIDA ریسپشن (+92 322 720 4898) سے بات کر لیں۔
+en: Online classes have a set time: 9:00 pm to 10:00 pm Pakistan time (PKT). Only the physical classes in Lahore have times arranged according to students' availability, so you can discuss a time that suits you with AIDA Reception (+92 322 720 4898).
+roman: Online classes ka waqt muqarrar hai: raat 9:00 se 10:00 baje Pakistan time (PKT). Sirf Lahore ki physical classes ka waqt students ki sahoolat se tay hota hai, is liye apne munasib waqt ke liye AIDA Reception (+92 322 720 4898) se baat kar lein.
+urdu: آن لائن کلاسز کا وقت مقرر ہے: رات 9:00 سے 10:00 بجے پاکستان کے وقت کے مطابق (PKT)۔ صرف لاہور کی فزیکل کلاسز کا وقت طلبہ کی سہولت سے طے ہوتا ہے، اس لیے اپنے مناسب وقت کے لیے AIDA ریسپشن (+92 322 720 4898) سے بات کر لیں۔
 
 ### weekend
 en: In Lahore, Group B includes Saturday (Thursday, Friday and Saturday). There are no live online classes at the weekend; online students use Saturday and Sunday to prepare and practise.
@@ -84,9 +84,9 @@ roman: Agle batch ki date abhi publish nahi hui, is liye main date nahi bata sak
 urdu: اگلے بیچ کی تاریخ ابھی شائع نہیں ہوئی، اس لیے میں تاریخ نہیں بتا سکتی۔ AIDA ریسپشن (+92 322 720 4898) کنفرم کرے گی کہ بیچ کب شروع ہوگا۔
 
 ### miss-class
-en: If you miss a live class, you can catch up with the website materials and exercises in your Student Portal. Please keep in mind that the Certificate of Completion requires attendance at every live class.
-roman: Agar aap se live class reh jaye to Student Portal ke website materials aur exercises se tayari kar sakte hain. Yaad rahe ke Certificate of Completion ke liye har live class attend karna zaroori hai.
-urdu: اگر لائیو کلاس رہ جائے تو آپ اسٹوڈنٹ پورٹل کے مواد اور مشقوں سے تیاری کر سکتے ہیں۔ یاد رہے کہ سرٹیفکیٹ کے لیے ہر لائیو کلاس میں حاضری ضروری ہے۔
+en: If you miss a live class, or even several, you can catch up in your Student Portal with the website materials and exercises, lessons and notes. Attending live is strongly encouraged, but missing classes alone does not cost you the certificate, which depends on your learning activities, final practical project and practical skills. If you need extra support, please ask AIDA Reception (+92 322 720 4898).
+roman: Agar aap se aik ya kai live classes reh jayein to aap Student Portal ke website materials aur exercises, lessons aur notes se tayari kar sakte hain. Live attend karna behtar hai, lekin sirf class miss hone se certificate nahi rukta; woh aap ki learning activities, final practical project aur practical skills par hai. Mazeed madad ke liye AIDA Reception (+92 322 720 4898) se poochein.
+urdu: اگر آپ سے ایک یا کئی لائیو کلاسز رہ جائیں تو آپ اسٹوڈنٹ پورٹل کے مواد اور مشقوں، اسباق اور نوٹس سے تیاری کر سکتے ہیں۔ لائیو شرکت بہتر ہے، لیکن صرف کلاس چھوٹنے سے سرٹیفکیٹ نہیں رکتا؛ وہ آپ کی تعلیمی سرگرمیوں، فائنل عملی پراجیکٹ اور عملی مہارتوں پر ہے۔ مزید مدد کے لیے AIDA ریسپشن (+92 322 720 4898) سے پوچھیں۔
 
 ### recording
 en: Classes are live, and I can't promise recordings. To catch up, you can use the website materials and exercises in your Student Portal; AIDA Reception (+92 322 720 4898) can answer questions about recordings.

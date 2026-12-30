@@ -42,6 +42,11 @@ const OUTDATED_STARTER: Record<string, { old: string; replacement: string }> = {
     replacement:
       "See /programme for the AI Training Programme, /curriculum for what you will learn, and /fees-admission for fees, payment and how to register.",
   },
+  // Certificate policy of 30 December 2026.
+  "Will I get a certificate?": {
+    old: "Yes, you receive an AIDA Certificate of Completion if you attend every live class and complete the final project.",
+    replacement: "Yes, you receive an AIDA Certificate of Completion when you complete the required learning activities and the final practical project and demonstrate the practical skills taught. Attending the live classes is strongly encouraged but not compulsory.",
+  },
 };
 
 async function main() {

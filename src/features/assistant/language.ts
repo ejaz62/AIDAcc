@@ -63,9 +63,11 @@ const ENGLISH_MARKERS = new Set(
 export function detectLanguageStrict(message: string): ReplyLanguage | null {
   if (/[؀-ۿ]/.test(message)) return "urdu";
   const words = normalise(message).split(" ").filter(Boolean);
-  if (words.some((w) => ROMAN_URDU_MARKERS.has(w))) return "roman";
-  if (words.some((w) => ENGLISH_MARKERS.has(w))) return "en";
-  return null;
+  const roman = words.filter((w) => ROMAN_URDU_MARKERS.has(w)).length;
+  const english = words.filter((w) => ENGLISH_MARKERS.has(w)).length;
+  // "main" and "se" also occur in English text, so one such word among several English ones proves nothing.
+  if (roman && roman * 2 >= english) return "roman";
+  return english ? "en" : null;
 }
 
 /** The language a single message is written in (English when unclear). */
@@ -96,4 +98,40 @@ export function conversationLanguage(message: string, previousUserMessages: stri
     if (lang) return lang;
   }
   return "en";
+}
+
+/** Tells the model which language to write in. Kept beside the visitor's message because the reference material is in English. */
+export function languageNote(userMessages: string[]): string {
+  const lang = conversationLanguage(userMessages.at(-1) ?? "", userMessages.slice(0, -1));
+  if (lang === "roman") {
+    return `The visitor is writing in Roman Urdu. Write every sentence, from the first word, in the natural everyday Roman Urdu a polite receptionist in Lahore would use. Never open with an English sentence such as "Thank you for..." or "I'm sorry to hear that": say it in Roman Urdu ("Batane ka shukriya", "Yeh sun kar afsos hua"). Put the approved answers into Roman Urdu; do not copy their English. Names, page paths and everyday words such as class, fee, course, laptop and certificate stay as they are. Do not mention or label the language.`;
+  }
+  if (lang === "urdu") {
+    return "The visitor is writing in Urdu script. Write every sentence in natural, polite, everyday Urdu script, from the first word. Put the approved answers into Urdu; do not copy their English. Only names, page paths, Zoom and Certificate of Completion may stay in English letters. Do not mention or label the language.";
+  }
+  return "The visitor is writing in English. Reply in English.";
+}
+
+const sentences = (text: string) => text.split(/(?<=[.!?؟۔])\s+|\n+/).filter((s) => s.trim());
+const isEnglishSentence = (s: string) => {
+  const words = normalise(s).split(" ");
+  return !/[\u0600-\u06ff]/.test(s) && words.length >= 4 && words.some((w) => ENGLISH_MARKERS.has(w)) && detectLanguageStrict(s) === "en";
+};
+const COURTESY = /^\W*(?:thank|thanks|sure|yes|hello|hi|great|of course|welcome)\b/i;
+
+/**
+ * Checks that a reply is in the visitor's language. An English courtesy opening ("Thank you for your
+ * interest.") before a Roman Urdu or Urdu answer is dropped; any other English sentence makes the reply unfit.
+ */
+export function inVisitorsLanguage(reply: string, lang: ReplyLanguage): { reply: string; ok: boolean } {
+  // A language label echoed from the note above, such as a closing "(Roman Urdu)".
+  reply = reply.replace(/\s*[([](?:in )?(?:roman urdu|urdu(?: script)?|english)[)\]]\s*$/i, "");
+  // A page path left hanging after the last sentence.
+  reply = reply.replace(/([.!?؟۔])\s+\/[a-z][\w/#-]*\s*$/, "$1");
+  const parts = sentences(reply);
+  if (lang === "en") return { reply, ok: !parts.some((s) => /[\u0600-\u06ff]/.test(s) || (normalise(s).split(" ").length >= 4 && detectLanguageStrict(s) === "roman")) };
+  if (parts.length > 1 && COURTESY.test(parts[0]) && isEnglishSentence(parts[0])) reply = reply.slice(reply.indexOf(parts[0]) + parts[0].length).trim();
+  const rest = sentences(reply);
+  const wrongScript = lang === "urdu" ? !/[\u0600-\u06ff]/.test(reply) : /[\u0600-\u06ff]/.test(reply);
+  return { reply, ok: !wrongScript && !rest.some(isEnglishSentence) };
 }

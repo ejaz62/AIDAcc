@@ -40,6 +40,9 @@ const ABSENCE = either(
 );
 const HYPOTHETICAL = either("if|what happens|agar|suppose|in case", "اگر");
 
+/** "I missed half the programme. Can I catch up?" asks for an answer, not for thanks. */
+const CATCH_UP = either("catch up|cover kar\\w*|make up for", "پورا کر سک");
+
 function text(message: string): string {
   // "How does it work?" is about AIDA, not the visitor's job or a complaint.
   return normalise(message).replace(/\bhow (?:\S+ ){0,6}works?\b|\bkaise kaam kar\w*/g, " ").replace(/کیسے کام کر/g, " ");
@@ -48,7 +51,7 @@ function text(message: string): string {
 /** The visitor says they will miss (or missed) a class — not "what happens if I miss a class?". */
 export function mentionsAbsence(message: string): boolean {
   const t = text(message);
-  return ABSENCE.test(t) && !HYPOTHETICAL.test(t);
+  return ABSENCE.test(t) && !HYPOTHETICAL.test(t) && !CATCH_UP.test(t);
 }
 
 export function detectSituation(message: string): Situation | null {
@@ -161,9 +164,9 @@ const ABSENCE_OPENER: Lines = { en: "Thanks for letting me know.", roman: "Batan
 
 /** The published facts about missing a class — nothing more is promised. */
 const ABSENCE_FACTS: Lines = {
-  en: "You can catch up on the lesson with the website materials and exercises. The Certificate of Completion does require attendance at every live class, so if that worries you, AIDA Reception (+92 322 720 4898) can advise you.",
-  roman: "Reh jane wala sabaq aap website materials aur exercises se cover kar sakte hain. Certificate ke liye har live class attend karna zaroori hai, is liye is baare mein fikr ho to AIDA Reception (+92 322 720 4898) se baat kar lein.",
-  urdu: "رہ جانے والا سبق آپ ویب سائٹ کے مواد اور مشقوں سے پورا کر سکتے ہیں۔ سرٹیفکیٹ کے لیے ہر لائیو کلاس میں حاضری ضروری ہے، اس لیے اس بارے میں فکر ہو تو AIDA ریسپشن (+92 322 720 4898) سے بات کر لیں۔",
+  en: "You can catch up with the website materials and exercises in your Student Portal. Missing classes alone does not cost you the certificate, which depends on your learning activities, final practical project and practical skills. If you need extra support, AIDA Reception (+92 322 720 4898) can help.",
+  roman: "Reh jane wala sabaq aap Student Portal ke website materials aur exercises se cover kar sakte hain. Sirf class miss hone se certificate nahi rukta; woh aap ki learning activities, final practical project aur practical skills par hai. Mazeed madad chahiye ho to AIDA Reception (+92 322 720 4898) se baat kar lein.",
+  urdu: "رہ جانے والا سبق آپ اسٹوڈنٹ پورٹل میں ویب سائٹ کے مواد اور مشقوں سے پورا کر سکتے ہیں۔ صرف کلاس چھوٹنے سے سرٹیفکیٹ نہیں رکتا؛ وہ آپ کی تعلیمی سرگرمیوں، فائنل عملی پراجیکٹ اور عملی مہارتوں پر ہے۔ مزید مدد چاہیے ہو تو AIDA ریسپشن (+92 322 720 4898) سے بات کر لیں۔",
 };
 
 const HOW_CAN_I_HELP: Lines = {

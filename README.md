@@ -175,6 +175,10 @@ previous version stays in the history.
   - Refund requests, payment checks, codes, access problems, complaints and messages suggesting self-harm never go to
     the AI. `privacy.ts` masks emails and long numbers before anything is sent.
   - `npm run assistant:eval -- --out <folder>` runs the acceptance conversations on a real model.
+- **One AI Employee for every channel**: `answerMessage` in `service.ts` decides every answer, and `deps.ts` loads the one
+  knowledge base and AI service. The website uses `POST /api/assistant`; AIDA's WhatsApp service uses
+  `POST /api/assistant/channel` (closed unless `ASSISTANT_CHANNEL_KEY` is set). `channel.ts` holds the only difference:
+  WhatsApp has no form and needs full links. Never add a second set of answers or rules for a channel.
 - `POST /api/assistant` accepts same-origin requests only; 20 questions per 10 minutes per visitor (hashed IP);
   conversations are stored for 30 days (pruned by the daily job) and readable in **Admin → Assistant**.
 - **Admin → FAQ**: create, edit, publish/unpublish and delete questions; published ones appear at `/faq`, on the

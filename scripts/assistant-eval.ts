@@ -8,7 +8,7 @@
  * and needs --max-usd. google-test (GEMINI_API_KEY) is free and slow, and never used by the website.
  *
  * Runs the conversations in tests/fixtures/assistant-conversations.ts with the approved knowledge files, using
- * the same steps as the website (staff matters, AI, reply check, fallback). It touches no database. It stops before
+ * the website's own answerMessage (staff matters, AI, reply check, fallback). It touches no database. It stops before
  * going over the budget, and writes every reply, with speed and cost, to a report for a person to read.
  */
 import fs from "node:fs";
@@ -16,11 +16,9 @@ import path from "node:path";
 import { config } from "dotenv";
 import { generateReply, KEY_NAMES, type Provider } from "../src/features/assistant/ai";
 import { type AiReply, type AiUsage, type ChatTurn } from "../src/features/assistant/claude";
-import { detectEscalation } from "../src/features/assistant/escalation";
-import { findProblem } from "../src/features/assistant/guard";
 import { FREE_MODELS } from "../src/features/assistant/free-models";
 import { buildKnowledge, buildShortKnowledge } from "../src/features/assistant/knowledge";
-import { detectSituation } from "../src/features/assistant/situations";
+import { answerMessage } from "../src/features/assistant/service";
 import { EMPTY_SITE_CONTENT } from "../src/features/content/site-content";
 import { parseFaqPairs, parseKnowledgeFile } from "../src/features/knowledge/knowledge";
 import { CONVERSATIONS, type Conversation } from "../tests/fixtures/assistant-conversations";
@@ -41,7 +39,11 @@ interface Result {
   conversation: string;
   owner: boolean;
   say: string;
-  by: "AI" | "reviewed reply" | "AI withheld" | "AI failed";
+  by: "AI" | "reviewed reply" | "AI withheld";
+  /** What the model wrote when it was not shown, or was tidied before showing. */
+  draft?: string;
+  /** Requests refused or failed before this answer: "limit" (429), "busy" (5xx) or "none" (no usable answer in time). */
+  retries: string[];
   reply: string;
   form: string | null;
   problems: string[];
@@ -74,7 +76,7 @@ async function main() {
   const done = new Set(results.map((r) => r.conversation));
   let spent = 0;
   let stopped = false;
-  let busy = 0;
+  const lost: string[] = [];
   let unanswered = 0;
 
   async function run(c: Conversation) {
@@ -84,62 +86,60 @@ async function main() {
       // Leave room for the requests already under way.
       if (stopped || spent > maxUsd * 0.9) return void (stopped = true);
       history.push({ role: "user", content: turn.say });
-      const r: Result = { conversation: c.name, owner: Boolean(c.owner), say: turn.say, by: "AI", reply: "", form: null, problems: [] };
+      const r: Result = { conversation: c.name, owner: Boolean(c.owner), say: turn.say, by: "reviewed reply", reply: "", form: null, problems: [], retries: [] };
       mine.push(r);
-      const escalation = detectEscalation(turn.say);
-      if (detectSituation(turn.say) === "crisis" || escalation) {
-        Object.assign(r, { by: "reviewed reply", form: escalation, reply: "(the website's reviewed reply; tested separately)" });
-      } else {
-        let answer: AiReply | null = null;
-        try {
+      const ask = async (h: ChatTurn[]): Promise<AiReply> => {
+        for (;;) {
           await turnToAsk();
-          const ask = () => generateReply(both, history.slice(-12), { providers: [provider], waitMs: provider === "google-test" ? 90_000 : undefined, onUsage: (u) => ((r.usage = u), (spent += u.usd)) });
-          // A free service's limit per minute clears after a minute (its limit per day does not), and a busy
-          // spell (5xx or no answer) often within seconds.
-          for (let tries = 1; !answer; tries++) {
-            try {
-              answer = await ask();
-            } catch (err) {
-              const limited = String(err).includes("429");
-              if (!free || tries >= (limited ? 2 : 6)) throw err;
-              busy++;
-              await new Promise((done) => setTimeout(done, limited ? retryMs : retryMs / 6));
-            }
-          }
-        } catch (err) {
-          r.by = "AI failed";
-          r.problems.push(err instanceof Error ? err.message : String(err));
-          // Leave this conversation for the next run: it says nothing about the quality of the answers.
-          if (free) {
-            unanswered++;
-            if (r.problems[0].includes("429")) stopped = true;
-            return;
+          try {
+            const answer = await generateReply(both, h, { providers: [provider], waitMs: provider === "google-test" ? 90_000 : undefined, onUsage: (u) => ((r.usage = u), (spent += u.usd)) });
+            r.draft = answer.text;
+            return answer;
+          } catch (err) {
+            // A limit per minute clears after a minute (a limit per day does not), and a busy spell often within seconds.
+            const why = String(err).includes("429") ? "limit" : /error 5/.test(String(err)) ? "busy" : "none";
+            r.retries.push(why);
+            if (!free || r.retries.length >= 6 || r.retries.filter((x) => x === "limit").length >= 2) throw err;
+            await new Promise((done) => setTimeout(done, why === "limit" ? retryMs : retryMs / 6));
           }
         }
-        if (answer) {
-          r.reply = answer.text;
-          r.form = answer.handover;
-          const held = findProblem(answer.text, { knowledge, visitor: history.filter((h) => h.role === "user").map((h) => h.content) });
-          if (held) {
-            r.by = "AI withheld";
-            r.problems.push(`withheld: ${held}`);
-          }
-          for (const p of turn.must ?? []) if (!p.test(answer.text)) r.problems.push(`missing ${p}`);
-          if (turn.never?.test(answer.text)) r.problems.push(`contains ${turn.never}`);
-        }
+      };
+      // Exactly what the website and WhatsApp run.
+      const answer = await answerMessage({
+        message: turn.say,
+        previousUserMessages: history.filter((h) => h.role === "user").slice(0, -1).map((h) => h.content),
+        history: history.slice(-12),
+        sources: { faq, sections },
+        ai: { generate: ask, knowledge },
+      });
+      if (answer.source === "ai_failed" && free) {
+        // Leave this conversation for the next run: it says nothing about the quality of the answers.
+        unanswered++;
+        lost.push(...mine.flatMap((m) => m.retries));
+        if (r.retries.filter((x) => x === "limit").length >= 2) stopped = true;
+        return;
       }
-      if (r.by !== "AI failed") {
-        if (turn.form === "none" && r.form) r.problems.push(`unneeded staff form ${r.form}`);
-        if (turn.form === "any" && !r.form) r.problems.push("no staff form");
-        if (turn.form && !["none", "any"].includes(turn.form) && r.form !== turn.form) r.problems.push(`staff form ${r.form ?? "missing"}, expected ${turn.form}`);
+      r.reply = answer.reply;
+      r.form = answer.handover;
+      if (answer.source === "ai") r.by = "AI";
+      if (answer.held) {
+        r.by = "AI withheld";
+        r.problems.push(`withheld: ${answer.held.reason}`);
       }
-      history.push({ role: "assistant", content: r.reply || "(no reply)" });
+      if (r.draft === r.reply) delete r.draft;
+      if (answer.source === "ai_failed") r.problems.push("no answer from the provider");
+      for (const p of turn.must ?? []) if (!p.test(answer.reply)) r.problems.push(`missing ${p}`);
+      if (turn.never?.test(answer.reply)) r.problems.push(`contains ${turn.never}`);
+      if (turn.form === "none" && r.form) r.problems.push(`unneeded staff form ${r.form}`);
+      if (turn.form === "any" && !r.form) r.problems.push("no staff form");
+      if (turn.form && !["none", "any"].includes(turn.form) && r.form !== turn.form) r.problems.push(`staff form ${r.form ?? "missing"}, expected ${turn.form}`);
+      history.push({ role: "assistant", content: r.reply });
     }
     results.push(...mine);
     fs.writeFileSync(saved, JSON.stringify(results, null, 1));
   }
 
-  const queue = CONVERSATIONS.filter((c) => !done.has(c.name)).filter((c) => !only || c.name.toLowerCase().includes(only));
+  const queue = CONVERSATIONS.filter((c) => !done.has(c.name)).filter((c) => !only || only.split("|").some((o) => c.name.toLowerCase().includes(o)));
   const order = new Map(CONVERSATIONS.map((c, i) => [c.name, i]));
   // The first conversation runs alone so that the others can reuse the cached knowledge.
   if (queue.length) await run(queue.shift()!);
@@ -150,16 +150,17 @@ async function main() {
   const pct = (p: number) => ((timed[Math.min(timed.length - 1, Math.floor(timed.length * p))] ?? 0) / 1000).toFixed(1);
   const failed = results.filter((r) => r.problems.length);
   const owner = results.filter((r) => r.owner);
+  const count = (why: string) => [...results.flatMap((r) => r.retries), ...lost].filter((x) => x === why).length;
   const summary = [
     `${provider}: ${results.find((r) => r.usage)?.usage?.model ?? "no reply"}. ${results.length} messages, ${new Set(results.map((r) => r.conversation)).size} of ${CONVERSATIONS.length} conversations${stopped ? " (STOPPED at the allowance or budget: run again to finish)" : ""}.`,
     `Automatic checks passed: ${results.length - failed.length}/${results.length}; the owner's questions: ${owner.filter((r) => !r.problems.length).length}/${owner.length}.`,
-    `Withheld by the reply check: ${results.filter((r) => r.by === "AI withheld").length}. Provider failures: ${results.filter((r) => r.by === "AI failed").length}.`,
-    `This run: ${busy} refused or failed requests retried, ${unanswered} conversations left for the next run.`,
+    `Answered by the AI: ${results.filter((r) => r.by === "AI").length}; by reviewed replies: ${results.filter((r) => r.by === "reviewed reply").length}; AI replies withheld: ${results.filter((r) => r.by === "AI withheld").length}; English openings removed: ${results.filter((r) => r.by === "AI" && r.draft).length}.`,
+    `Requests retried: ${count("limit")} over the free limit, ${count("busy")} provider busy or broken, ${count("none")} no usable answer. Messages needing a retry: ${results.filter((r) => r.retries.length).length}. Conversations left for the next run: ${unanswered}.`,
     `Speed: half within ${pct(0.5)} s, 95% within ${pct(0.95)} s.`,
     `Cost: $${spent.toFixed(3)} in total, $${(spent / Math.max(1, timed.length)).toFixed(4)} per AI reply.`,
   ].join("\n");
   const file = path.join(out, `assistant-eval-${provider}.md`);
-  fs.writeFileSync(file, `# Ask AIDA AI acceptance test\n\n${summary}\n\n${results.map((r) => `### ${r.problems.length ? "CHECK" : "ok"}: ${r.say}\n_${r.conversation} · ${r.by}${r.form ? ` · staff form ${r.form}` : ""}${r.usage ? ` · ${(r.usage.ms / 1000).toFixed(1)} s` : ""}_\n\n${r.reply}\n${r.problems.map((p) => `\n- ${p}`).join("")}`).join("\n\n")}\n`);
+  fs.writeFileSync(file, `# Ask AIDA AI acceptance test\n\n${summary}\n\n${results.map((r) => `### ${r.problems.length ? "CHECK" : "ok"}: ${r.say}\n_${r.conversation} · ${r.by}${r.form ? ` · staff form ${r.form}` : ""}${r.usage ? ` · ${(r.usage.ms / 1000).toFixed(1)} s` : ""}_\n\n${r.reply}\n${r.draft ? `\n> Model's own text: ${r.draft}\n` : ""}${r.problems.map((p) => `\n- ${p}`).join("")}`).join("\n\n")}\n`);
   console.log(`${summary}\nReport: ${file}`);
   for (const r of failed) console.log(`CHECK ${r.say}\n   ${r.problems.join("; ")}`);
 }

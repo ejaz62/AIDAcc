@@ -1,4 +1,5 @@
 import { AssistantUnavailableError, generateAiReply as askClaude, assistantModel, type AiReply, type AiUsage, type ChatTurn } from "./claude";
+import type { Channel } from "./channel";
 import { askFreeModel, FREE_MODELS, type FreeProvider } from "./free-models";
 
 /*
@@ -52,11 +53,12 @@ export interface AiOptions {
   /** Longest total wait. Only the acceptance test changes it. */
   waitMs?: number;
   fetch?: typeof globalThis.fetch;
+  channel?: Channel;
   onUsage?: (usage: AiUsage) => void;
 }
 
 export async function generateReply(knowledge: Knowledge, history: ChatTurn[], options: AiOptions = {}): Promise<AiReply> {
-  const { env = process.env, onUsage, fetch } = options;
+  const { env = process.env, onUsage, fetch, channel } = options;
   const providers = options.providers ?? aiProviders(env);
   const deadline = Date.now() + (options.waitMs ?? TOTAL_WAIT_MS);
   const errors: string[] = [];
@@ -64,9 +66,9 @@ export async function generateReply(knowledge: Knowledge, history: ChatTurn[], o
     const left = deadline - Date.now();
     if (left < 1000) break;
     try {
-      if (p === "anthropic") return await askClaude(knowledge.full, history, { model: assistantModel(env), onUsage });
+      if (p === "anthropic") return await askClaude(knowledge.full, history, { model: assistantModel(env), onUsage, channel });
       const waitMs = i < providers.length - 1 ? Math.min(left, FIRST_WAIT_MS) : left;
-      return await askFreeModel(p, FREE_MODELS[p].shortKnowledge ? knowledge.short : knowledge.full, history, { key: env[KEY_NAMES[p]] ?? "", waitMs, onUsage, fetch });
+      return await askFreeModel(p, FREE_MODELS[p].shortKnowledge ? knowledge.short : knowledge.full, history, { key: env[KEY_NAMES[p]] ?? "", waitMs, onUsage, fetch, channel });
     } catch (err) {
       if (!(err instanceof AssistantUnavailableError)) throw err;
       errors.push(`${p}: ${err.message}`);

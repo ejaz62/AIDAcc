@@ -66,11 +66,14 @@ const PROMISES: Array<[name: string, claim: RegExp, conditional?: true]> = [
   ["instalments agreed", /\b(?:yes|sure|of course|you can|can pay|ji haan|bilkul)\b.{0,40}\b(?:instal+ments?|two parts|qist\w*|kist\w*)\b|(?:instal+ments?|qist\w*|kist\w*)\b.{0,30}\b(?:is|are) (?:fine|ok|okay|possible|available|allowed|accepted)\b|قسطوں میں.{0,25}(?:دے سکتے ہیں|ممکن ہے)/i],
   ["batch or place promised", /\b(?:next|new) (?:batch|class|intake)\b.{0,20}\b(?:starts?|begins?|is|will (?:start|begin)|shuru)\b.{0,30}\b(?:on|from|in|next|this|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)\b|\byou (?:can|will|'ll)(?: definitely| certainly| surely)? (?:be able to )?join (?:after|from|on|in) (?:that|then|\d|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)|\b(?:we|i)(?:'ll| will) (?:hold|keep|save) (?:a|your) (?:seat|place|spot)/i],
   ["job, clients or income guaranteed", /\bguarantee[ds]?\b|\byou will (?:definitely |surely |certainly )?(?:get|find|land|earn) (?:a |an )?(?:job|clients?|income|money|work)\b|naukri (?:zaroor|pakki)|نوکری (?:ضرور|پکی)/i],
+  // Replaced on 30 December 2026: the certificate no longer depends on attendance.
+  ["old attendance rule", /\b(?:must|need to|have to|required to|requires?|requiring|compulsory|mandatory)\b.{0,40}\b(?:attend(?:ing|ance)?|join)\b.{0,20}\b(?:every|all|each|100 ?%|full)\b|\b(?:every|all|each|100 ?%|full)\b.{0,20}\b(?:attendance|class(?:es)?)\b.{0,25}\b(?:required|compulsory|mandatory|lazmi|zaroori)\b|\bhar (?:live )?class\b.{0,30}\b(?:zaroori|lazmi)\b|ہر (?:لائیو )?کلاس.{0,30}(?:ضروری|لازمی)/i],
+  ["certificate promised", /\byou(?:'ll| will)(?: definitely| certainly| surely| still)* (?:get|receive|earn) (?:the|your|a|an)\b.{0,20}\bcertificate\b|\bcertificate (?:zaroor|pakka) mil/i, true],
   ["Anthropic partnership", /\b(?:official|authori[sz]ed|certified|approved|accredited)\b.{0,30}\b(?:anthropic|claude|government|hec)\b|\b(?:partner(?:s|ed|ship)?|affiliated|endorsed|accredited|recogni[sz]ed)\b.{0,20}\b(?:anthropic|government|hec|university)\b|\banthropic(?:'s)? (?:official )?partner/i],
   ["recordings promised", /\brecord(?:ing|ings|ed)\b.{0,40}\b(?:available|provided|shared|access|watch|mil\w*|dekh\w*)\b|\b(?:watch|access|get|view)\b.{0,30}\brecordings?\b|ریکارڈنگ.{0,25}(?:مل|دستیاب|دیکھ)/i],
 ];
 const MEDICINE = /\b\d+\s*(?:mg|ml)\b|\b(?:paracetamol|panadol|ibuprofen|brufen|aspirin|antibiotics?|disprin|painkillers?)\b|پیراسیٹامول|پیناڈول/i;
-const LEAK = /reference[_ ]material|system prompt|<\/?\w+>|"handover"|\bASSISTANT_INSTRUCTIONS\b|as an ai language model/i;
+const LEAK = /reference_material|system prompt|<\/?\w+>|"handover"|\bASSISTANT_INSTRUCTIONS\b|as an ai language model/i;
 
 /** Why the reply must not be shown, or null when it may be. */
 export function findProblem(reply: string, { knowledge, visitor }: GuardContext): string | null {
@@ -102,6 +105,7 @@ export function findProblem(reply: string, { knowledge, visitor }: GuardContext)
   for (const sentence of text.split(/(?<=[.!?؟۔])\s+|\n+/)) {
     const claimed = sentence.replace(REASSURANCE, " ");
     if (DENIAL.test(claimed)) continue;
+    if (/\breference material\b/i.test(claimed)) return "internal text";
     for (const [name, claim, conditional] of PROMISES) if (claim.test(claimed) && !(conditional && CONDITION.test(claimed))) return name;
   }
   return null;

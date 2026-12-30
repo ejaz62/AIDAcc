@@ -1,12 +1,9 @@
 import { connection } from "next/server";
-import { getDb } from "@/lib/db";
 import { getClientIpHash } from "@/lib/request";
-import { buildKnowledge, buildShortKnowledge } from "@/features/assistant/knowledge";
 import { getAdminUser } from "@/features/admin/session";
-import { aiMode, generateReply } from "@/features/assistant/ai";
-import { dailyAiLimit } from "@/features/assistant/claude";
+import { aiMode } from "@/features/assistant/ai";
+import { assistantDeps } from "@/features/assistant/deps";
 import { handleAssistantMessage } from "@/features/assistant/service";
-import { getKnowledgeSections, getPublishedFaq, getPublishedProgrammes, getSiteDetails } from "@/features/content/queries";
 
 /** Long enough for an AI answer plus the fallback. */
 export const maxDuration = 60;
@@ -26,14 +23,6 @@ export async function POST(request: Request) {
   await connection();
   if (!sameOrigin(request)) return Response.json({ error: "Forbidden" }, { status: 403 });
 
-  const [site, programmes, faq, sections] = await Promise.all([
-    getSiteDetails(),
-    getPublishedProgrammes(),
-    getPublishedFaq(),
-    getKnowledgeSections(),
-  ]);
-  if (!site.assistantEnabled) return Response.json({ error: "The assistant is currently switched off." }, { status: 503 });
-
   let body: unknown;
   try {
     body = await request.json();
@@ -44,21 +33,9 @@ export async function POST(request: Request) {
   try {
     const mode = aiMode();
     const useAi = mode === "on" || (mode === "staff" && (await getAdminUser()) !== null);
-    const knowledge = buildKnowledge({ programmes, site, faq, sections });
-    const result = await handleAssistantMessage(body, {
-      db: getDb(),
-      ipHash: await getClientIpHash(),
-      now: new Date(),
-      sources: { faq, sections },
-      ai: useAi
-        ? {
-            knowledge,
-            dailyLimit: dailyAiLimit(),
-            generate: (history) =>
-              generateReply({ full: knowledge, short: buildShortKnowledge(sections) }, history, { onUsage: (u) => console.info("[assistant] AI usage", JSON.stringify(u)) }),
-          }
-        : null,
-    });
+    const deps = await assistantDeps(useAi);
+    if (!deps) return Response.json({ error: "The assistant is currently switched off." }, { status: 503 });
+    const result = await handleAssistantMessage(body, { ...deps, ipHash: await getClientIpHash() });
     if (!result.ok) return Response.json({ error: result.error }, { status: result.status });
     return Response.json(result);
   } catch (err) {

@@ -1,5 +1,7 @@
 import { AssistantUnavailableError, parseReply, REPLY_SCHEMA, type AiReply, type AiUsage, type ChatTurn } from "./claude";
+import { channelNote, type Channel } from "./channel";
 import { ASSISTANT_INSTRUCTIONS } from "./knowledge";
+import { languageNote } from "./language";
 import { withoutPersonalDetails } from "./privacy";
 
 /*
@@ -54,6 +56,7 @@ interface Options {
   waitMs: number;
   onUsage?: (usage: AiUsage) => void;
   fetch?: typeof globalThis.fetch;
+  channel?: Channel;
 }
 
 /** Same contract as the Claude version: a checked-format reply, or AssistantUnavailableError. */
@@ -73,7 +76,7 @@ export async function askFreeModel(provider: FreeProvider, knowledge: string, hi
         max_tokens: 1500,
         response_format: { type: "json_schema", json_schema: { name: "reply", strict: true, schema: REPLY_SCHEMA } },
         messages: [
-          { role: "system", content: `${ASSISTANT_INSTRUCTIONS}\n\n<reference_material>\n${knowledge}\n</reference_material>` },
+          { role: "system", content: `${ASSISTANT_INSTRUCTIONS}\n\n<reference_material>\n${knowledge}\n</reference_material>\n\n${channelNote(options.channel)}${languageNote(history.filter((t) => t.role === "user").map((t) => t.content))}` },
           ...history.map((t) => ({ role: t.role, content: t.role === "user" ? withoutPersonalDetails(t.content) : t.content })),
         ],
       }),

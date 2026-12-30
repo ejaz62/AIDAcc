@@ -166,6 +166,23 @@ Activation codes are hashed with `BETTER_AUTH_SECRET`: changing that secret make
 - **Schema changes:** create migrations locally with `npm run db:migrate`, commit them, and deploy;
   Vercel applies them automatically.
 
+## Publishing the certificate policy of 30 December 2026
+
+Only after the owner approves. The website text changes with the code; Ask AIDA's knowledge and the FAQ are in the database.
+
+1. `npm run db:backup` against production, and check the backup.
+2. Merge and push `main`; wait for the deployment.
+3. Against production: `npm run kb:update -- <key>` for `programme`, `schedule`, `support`, `certificates`, `faq`,
+   `answers-programme` and `answers-classes` (earlier versions stay in Admin → Knowledge base), then
+   `npm run kb:seed -- --update-starter` for the published FAQ answer. Staff edits to that answer are left alone.
+4. Redeploy so cached pages refresh. Check /faq, /programme and Ask AIDA: "Do I need 100% attendance?"
+
+## WhatsApp: the same AI Employee
+
+Set `ASSISTANT_CHANNEL_KEY` (32 or more random characters, sensitive) here and the same value as `AIRA_SHARED_KEY` in the
+WhatsApp service, with `AIRA_BRAIN=shared` and `AIRA_SHARED_URL=https://<site>/api/assistant/channel`. AI answers
+follow `ASSISTANT_AI`: WhatsApp gets them only when it is `on`.
+
 ## Ask AIDA: switching on AI answers
 
 The website uses the approved answers until every step here is done. Nothing changes for visitors before step 5.

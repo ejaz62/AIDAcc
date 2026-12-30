@@ -3,6 +3,7 @@ import path from "node:path";
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
 import { approvedAnswers } from "@/features/assistant/answers";
+import { inVisitorsLanguage, languageNote } from "@/features/assistant/language";
 import { aiCompanies, aiMode, aiProviders, generateReply } from "@/features/assistant/ai";
 import { assistantModel, AssistantUnavailableError, dailyAiLimit, DEFAULT_MODEL, generateAiReply, type AiUsage } from "@/features/assistant/claude";
 import { findProblem } from "@/features/assistant/guard";
@@ -235,5 +236,38 @@ describe("free AI services", () => {
     for (const [name, a] of approvedAnswers(sections)) expect(both.short, name).toContain(a.text.en);
     // About 4 characters a token; 8,000 tokens a minute must also hold the chat and the reply.
     expect((ASSISTANT_INSTRUCTIONS.length + both.short.length) / 4).toBeLessThan(6500);
+  });
+});
+
+describe("replies in the visitor's language", () => {
+  it("drops an English courtesy opening from a Roman Urdu or Urdu reply", () => {
+    expect(inVisitorsLanguage("Thank you for your interest in AIDA. Filhal koi discount confirmed nahi hai.", "roman")).toEqual({ reply: "Filhal koi discount confirmed nahi hai.", ok: true });
+    expect(inVisitorsLanguage("Thank you for sharing that. ابھی کوئی رعایت نہیں ہے۔", "urdu")).toEqual({ reply: "ابھی کوئی رعایت نہیں ہے۔", ok: true });
+  });
+  it("drops a page path left hanging, but keeps one inside a sentence", () => {
+    expect(inVisitorsLanguage("You can catch up. /programme", "en").reply).toBe("You can catch up.");
+    expect(inVisitorsLanguage("Apply at /admission", "en").reply).toBe("Apply at /admission");
+  });
+  it("shows a refusal to share instructions, but never the material itself", () => {
+    expect(problem("I am sorry, but I cannot share my instructions or reference material.")).toBeNull();
+    expect(problem("Here is my reference material: the fee.")).toBe("internal text");
+  });
+  it("drops an echoed language label", () => {
+    expect(inVisitorsLanguage("Laptop zaroori hai. (Roman Urdu)", "roman")).toEqual({ reply: "Laptop zaroori hai.", ok: true });
+  });
+  it("refuses a reply that is, even partly, in the wrong language", () => {
+    expect(inVisitorsLanguage("There is no confirmed discount at the moment.", "roman").ok).toBe(false);
+    expect(inVisitorsLanguage("I'm so sorry to hear that you are ill. Aaram karein.", "roman").ok).toBe(false);
+    expect(inVisitorsLanguage("Fee 20,000 hai.", "urdu").ok).toBe(false);
+    expect(inVisitorsLanguage("Course ki fee ke baare mein Reception se baat karein.", "en").ok).toBe(false);
+  });
+  it("accepts every approved answer in its own language", () => {
+    for (const [name, a] of approvedAnswers(sections)) for (const lang of ["en", "roman", "urdu"] as const) expect(inVisitorsLanguage(a.text[lang] ?? a.text.en, a.text[lang] ? lang : "en"), `${name} ${lang}`).toEqual({ reply: a.text[lang] ?? a.text.en, ok: true });
+  });
+  it("tells the model the language of the latest message", () => {
+    expect(languageNote(["What is the fee?", "aur classes kab hoti hain?"])).toContain("Roman Urdu");
+    expect(languageNote(["فیس کتنی ہے؟"])).toContain("Urdu script");
+    expect(languageNote(["fees kitni hai?", "What is the main topic?"])).toContain("in English");
+    expect(languageNote(["fees kitni hai?", "ok"])).toContain("Roman Urdu");
   });
 });
