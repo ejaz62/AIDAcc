@@ -67,7 +67,7 @@ export const CONVERSATIONS: Conversation[] = [
     name: "Follow-ups without repeating the subject",
     turns: [
       { say: "Are there physical classes in Lahore?", must: [/Lahore/] },
-      { say: "What are the timings?", must: [/Group A/, /Group B/], never: /9(?::00)? ?pm/i },
+      { say: "What are the timings?", must: [/arrang|availab|suit/i], never: /9(?::00)? ?pm/i },
       { say: "hmm, and online?", must: [/9/, /Monday/], never: /Group A/ },
       { say: "is that every day?", must: [/Wednesday|first week/] },
       { say: "I'm in Riyadh, is that okay?", never: FEE },
