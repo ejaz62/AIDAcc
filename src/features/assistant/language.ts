@@ -75,9 +75,13 @@ export function detectLanguage(message: string): ReplyLanguage {
   return detectLanguageStrict(message) ?? "en";
 }
 
+const ABOUT_TEACHING = /^(?:hi |hello |and |ok )?(?:is|are|will|do|does|kya)\b.*\b(?:course|class(?:es)?|lectures?|programme|program|teach\w*|taught|training)\b|\b(?:taught|teach|parha\w*|medium)\b|\bclass(?:es)?\b.*\b(?:hogi|hoti|hota|hongi)\b|(?:کلاس|کورس|پڑھا).*(?:ہوگ|ہوت|ہے|ہیں|جات)/;
+
 /** An explicit request such as "reply in Urdu", "Roman Urdu mein batain" or "انگریزی میں". */
 export function requestedLanguage(message: string): ReplyLanguage | null {
   const t = normalise(message);
+  // "Is the course in Urdu?" asks about the teaching, not for a reply in Urdu.
+  if (ABOUT_TEACHING.test(t) && !/\b(?:reply|answer|tell|explain|speak|write|bata\w*|jawab|samjha\w*|likh\w*)\b|بتا|جواب|سمجھا|لکھ/.test(t)) return null;
   if (/\broman\s*urdu\b/.test(t)) return "roman";
   if (/\b(in|mein|me|main)\s+urdu\b|\burdu\s+(mein|me|main|script|please)\b|اردو میں|اردو زبان/.test(t)) return "urdu";
   if (/\b(in|mein|me|main)\s+english\b|\benglish\s+(mein|me|main|please)\b|انگریزی میں|انگلش میں/.test(t)) return "en";
@@ -125,6 +129,7 @@ const COURTESY = /^\W*(?:thank|thanks|sure|yes|hello|hi|great|of course|welcome)
  */
 export function inVisitorsLanguage(reply: string, lang: ReplyLanguage): { reply: string; ok: boolean } {
   // A language label echoed from the note above, such as a closing "(Roman Urdu)".
+  reply = reply.replace(/اے\s?آئی\s?ڈی\s?اے/g, "AIDA");
   reply = reply.replace(/\s*[([](?:in )?(?:roman urdu|urdu(?: script)?|english)[)\]]\s*$/i, "");
   // "Page: /programme" copied from the evidence.
   reply = reply.replace(/\s*\(?\bPage: ?\/[\w/#-]*\)?\.?/gi, "").trim();

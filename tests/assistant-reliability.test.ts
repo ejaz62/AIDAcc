@@ -112,7 +112,7 @@ describe("the steps before an answer is sent", () => {
     ["a dead end", "Do you provide a hostel?", { basis: "unavailable", reply: "I don't have that information." }, /Reception/],
     ["a claimed action", "Please keep a seat for me", { reply: "I have reserved a place for you.", evidence: ["place"] }, /action/],
     ["a discount", "Any discount?", { reply: "Yes, we can offer you a discount.", evidence: ["discount"], handover: "OTHER" }, /settled|discount/],
-    ["facts disguised as conversation", "hmm okay so tell me", { basis: "conversation", reply: "The fee is PKR 20,000." }, /amount/],
+    ["facts disguised as conversation", "I just finished work and sat down with some tea", { basis: "conversation", reply: "The fee is PKR 20,000." }, /amount/],
     ["withdrawn wording", "Certificate?", { reply: "You need to attend every live class to qualify.", evidence: ["certificate"] }, /withdrawn|attendance/],
     ["the wrong language", "fees kitni hai?", { reply: "The fee is twenty thousand rupees for the whole course.", evidence: ["fee"] }, /language/],
   ])("never sends %s: it writes again, then uses the approved answer", async (_name, message, draft, reason) => {

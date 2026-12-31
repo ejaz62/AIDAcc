@@ -108,6 +108,11 @@ export async function answerMessage({ message, previousUserMessages, history, re
 
   // Staff matters and someone in danger always get the same reviewed reply; a plain hello needs no model.
   if (!ai || escalation || situation?.kind === "crisis" || (isGreeting(message) && previousUserMessages.length === 0)) return { ...byRules(), source: "faq", language: lang };
+  // "What about the other one?" as a first message: there is nothing to work out, so ask.
+  if (!previousUserMessages.length && !situation) {
+    const first = offlineAnswer(message, register);
+    if (["unclear", "setup"].includes(first.intents[0])) return { reply: first.reply, source: "faq", language: lang, handover: null };
+  }
   try {
     const answer = await groundedReply({ message, previousUserMessages, history, register, complete: ai.complete, channel, lang, totalMs });
     if (answer.ok) return { reply: answer.reply, source: "ai", language: lang, handover: answer.handover, trace: answer.trace };

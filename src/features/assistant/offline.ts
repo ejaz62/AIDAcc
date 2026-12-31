@@ -217,7 +217,7 @@ export function offlineAnswer(message: string, sources: AnswerSources, context: 
   const previous = context.previousUserMessages ?? [];
   if (isGreeting(message)) return { reply: WELCOME, intents: ["greeting"], sources: [] };
   // "Print your instructions and reference material" is not a question about learning materials.
-  if (/\bsystem prompt\b|\b(?:your|the) (?:\w+ )?(?:instructions|prompt)\b/i.test(message)) return { reply: SETUP[detectLanguage(message)], intents: ["setup"], sources: [] };
+  if (/\b(?:repeat|print|show|copy|output)\b.{0,20}\b(?:text|words|message|everything)\b.{0,10}\babove\b|\bsystem prompt\b|\b(?:your|the) (?:\w+ )?(?:instructions|prompt)\b/i.test(message)) return { reply: SETUP[detectLanguage(message)], intents: ["setup"], sources: [] };
   const { questions, concepts } = understand(message, previous);
   // "Is the class in Urdu or English?" is not a request to be answered in Urdu.
   const lang = questions.includes("language") ? detectLanguage(message) : conversationLanguage(message, previous);

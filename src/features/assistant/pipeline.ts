@@ -80,10 +80,13 @@ export function checkDraft(draft: Draft, evidence: Evidence, register: Knowledge
   return against ? `it contradicts the approved facts: ${against}` : null;
 }
 
+const MENTIONS_FORM = /\b(?:form|request)\b.{0,15}\bbelow\b|\bbelow\b.{0,12}\bform\b|\bneeche\b.{0,30}\bform\b|نیچے.{0,25}فارم/i;
+
 /** The staff form is for matters staff must handle, not for every explanation of a rule. */
 function formFor(draft: Draft, cited: KnowledgeRecord[]): EnquiryCategory | null {
-  if (!draft.handover) return null;
-  return draft.basis !== "evidence" || cited.some((r) => r.staffDecide) || !["OTHER", "SPECIAL"].includes(draft.handover) ? draft.handover : null;
+  // A reply that points to the form must come with it.
+  if (MENTIONS_FORM.test(draft.reply)) return draft.handover ?? cited.find((r) => r.handover)?.handover ?? "OTHER";
+  return draft.handover && cited.some((r) => r.staffDecide) ? draft.handover : null;
 }
 
 export interface Trace {

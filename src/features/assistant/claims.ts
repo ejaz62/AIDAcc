@@ -159,8 +159,8 @@ function timetable(text: string): Timetable {
       const between = sentence.slice(end, m.index);
       const k = m.slice(1, 5).findIndex(Boolean);
       if (k >= 0) {
-        // "Monday to Wednesday (Group A)": the name follows its days.
-        if (run.length && /^\s*\(\s*$/.test(between)) {
+        // "Monday to Wednesday (Group A)", "Monday to Wednesday for Group A": the name follows its days.
+        if (run.length && /^\s*(?:\(|for|in|as|with)\s*$/i.test(between)) {
           out.days.push({ kind: (["online", "group A", "group B", "Lahore"] as const)[k], days: [...new Set(run)].sort().join(""), free });
           run = [];
           end = m.index + m[0].length;
