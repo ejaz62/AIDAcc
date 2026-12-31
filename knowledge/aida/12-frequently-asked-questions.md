@@ -38,7 +38,7 @@ Q: Do I need a laptop?
 A: Yes, a laptop is compulsory. A mobile phone alone is not sufficient.
 
 Q: Which AI tools do I need?
-A: Claude Pro is never compulsory. If you choose or need a paid subscription, you arrange and pay for it yourself.
+A: Claude Pro is never compulsory. If you choose a paid subscription, you arrange and pay for it yourself.
 
 Q: Can students under 18 join?
 A: Yes, with the consent of a parent or guardian.

@@ -25,9 +25,9 @@ urdu: آپ AI کی بنیادی باتیں اور پرامپٹنگ، Claude او
 
 ### skills
 link: /programme#benefits
-en: You will be able to build websites with AI tools, create AI assistants, build AI agents and AI Employees, and automate everyday tasks. You learn by making practical projects, and your project files stay with you.
-roman: Aap AI tools se websites bana sakenge, AI assistants tayyar kar sakenge, AI agents aur AI Employees bana sakenge, aur rozmarra ke kaam automate kar sakenge. Aap practical projects bana kar seekhte hain, aur project files aap ke paas rehti hain.
-urdu: آپ AI ٹولز سے ویب سائٹس بنا سکیں گے، AI اسسٹنٹس تیار کر سکیں گے، AI ایجنٹس اور AI ایمپلائیز بنا سکیں گے، اور روزمرہ کے کام آٹومیٹ کر سکیں گے۔ آپ عملی پراجیکٹس بنا کر سیکھتے ہیں، اور پراجیکٹ فائلز آپ کے پاس رہتی ہیں۔
+en: You learn to build websites with AI tools, create AI assistants, build AI agents and AI Employees, and automate everyday tasks. You learn by making practical projects, and your project files stay with you.
+roman: Aap AI tools se websites banana, AI assistants tayyar karna, AI agents aur AI Employees banana, aur rozmarra ke kaam automate karna seekhte hain. Aap practical projects bana kar seekhte hain, aur project files aap ke paas rehti hain.
+urdu: آپ AI ٹولز سے ویب سائٹس بنانا، AI اسسٹنٹس تیار کرنا، AI ایجنٹس اور AI ایمپلائیز بنانا، اور روزمرہ کے کام آٹومیٹ کرنا سیکھتے ہیں۔ آپ عملی پراجیکٹس بنا کر سیکھتے ہیں، اور پراجیکٹ فائلز آپ کے پاس رہتی ہیں۔
 
 ### benefits
 link: /programme#benefits
