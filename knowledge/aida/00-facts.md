@@ -20,7 +20,7 @@ title: Relationship with Anthropic and other bodies
 also: anthropic partner official affiliated accredited recognised registered government university hec sarkari
 answers: partner
 text: AIDA is an independent academy. It is not affiliated with or endorsed by Anthropic. The three Claude courses belong to Anthropic, which sets its own eligibility requirements; students must meet these themselves.
-limits: Never suggest a partnership, accreditation or endorsement by Anthropic, a government or a university. Never guarantee eligibility for Anthropic's courses.
+limits: Never suggest a partnership, accreditation or endorsement by Anthropic, a government or a university. Never guarantee eligibility for Anthropic's courses. Whether Anthropic itself gives a student a certificate is not published here: say neither that it does nor that it does not.
 
 ### founder
 kind: fact
