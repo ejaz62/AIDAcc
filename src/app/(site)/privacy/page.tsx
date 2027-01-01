@@ -67,8 +67,9 @@ const sections: Array<{ heading: string; body: React.ReactNode }> = [
           number and, if given, email address, with the date and a reference.
         </p>
         <p>
-          Only AIDA staff can see the answers. They are also sent to AIDA&apos;s own WhatsApp, and are used to understand the
-          business, suggest suitable services and contact that person about them. As with the other forms, we store a salted hash of the
+          Business Questionnaire responses are stored in AIDA&apos;s system and are accessible to authorised AIDA staff through the
+          Admin area. They are not currently sent to WhatsApp. They are used to understand the business, suggest suitable
+          services and contact that person about them. As with the other forms, we store a salted hash of the
           IP address to prevent abuse. Until the form is submitted, answers are kept only on the phone being used.
         </p>
       </>
