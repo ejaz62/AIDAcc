@@ -50,6 +50,8 @@ const CONCEPTS = {
   PAYHOW: rx("pay (?:after|before|when|once|first|in advance|every|each)|(?:is the |one time )?payment (?:is )?(?:one time|monthly|once)|one time (?:payment|fee)|(?:how|where|kaise|kese|kahan|which) .{0,25}(?:pay|payment|transfer|send (?:the )?(?:fee|money)|jama)(?: .*)?|(?:pay|payment|fee|fees|paise) .{0,20}(?:kaise|kese|kahan|methods?|details|options?)|payment methods?|account (?:number|details)|bank (?:account|transfer|details)|easy ?paisa|jazz ?cash|iban|credit card", "ادائیگی کیسے|فیس کیسے|پیسے کیسے|ادائیگی|ایزی پیسہ|اکاؤنٹ نمبر"),
   REFUND: rx("refunds?|refundable|refunded|money ?back|fee back|get back|my money|money returned|wapas\\w*|wapis\\w*|wapsi|cancel\\w*|dissatisfied|not satisfied|change(?:d)? my mind|mutmain na\\w*|pasand na\\w*|deduct\\w*|penalty|katauti", "ریفنڈ|واپس|منسوخ|کٹوتی|مطمئن نہ"),
   // Requirements
+  // "I don't know much about computers": about the person's skill, not about owning one.
+  NOVICE: rx("(?:don t|do not|didn t|never|hardly|barely|not) (?:really |even |ever )?(?:know (?:much |a lot |anything |very much |how to (?:use|operate|work|run) )?|understand |learn(?:ed|t)? |used? |operated? |touched )(?:much |a lot )?(?:about |of |with |on )?(?:an? |the |any )?computers?(?! (?:i|is|to|should|will|would|do))|(?:not|bad|weak|poor|terrible|hopeless|slow|new|uncomfortable|nervous|scared|afraid) (?:\\w+ )?(?:good |comfortable |familiar |confident |great |expert |used )?(?:with|at|in|to|on|of) (?:a |the |using )?computers?|(?:no|little|basic|poor|weak|zero|limited) (?:computer|it) (?:skills?|knowledge|experience|literacy)|computer (?:skills?|knowledge) (?:is |are |\\w+ )?(?:weak|poor|basic|zero|low|bad)|computer illiterate|computers? (?:\\S+ ){0,4}(?:nahi|nahin|nai|kam|bohat kam) (?:\\w+ )?(?:pata|aa?t[aei]|ja+nt[aei]|samajh\\w*|seekha|chala\\w*|istemal)|computers? (?:\\S+ ){0,3}(?:kamzor|weak)(?: |$)", "کمپیوٹر(?: \\S+){0,4} (?:نہیں|کم) (?:\\S+ )?(?:آت|جانت|پتا|پتہ|معلوم|سمجھ|سیکھ|چلا)|کمپیوٹر(?: \\S+){0,3} کمزور"),
   LAPTOP: rx("laptops?|computer|pc|desktop|tablet|ipad|macbook|(?:using|use|on|with|from|by|via|only|sirf|kya|my) (?:a |my |the )?(?:mobile|phone|smart ?phone|cell)(?: phone)?|mobiles?(?: phone)?|smart ?phones?", "لیپ ٹاپ|کمپیوٹر|موبائل"),
   NEEDS: rx("what (?:else )?(?:do|will|would) i need|what (?:is|are|s) (?:needed|required|the requirements?)|requirements?|kya (?:kya )?(?:chahiye|zaroori)", "کیا (?:کیا )?(?:چاہیے|ضروری)"),
   REQUIRE: rx("compulsory|mandatory|must|lazmi|laazmi|requirements?|required|require|do i need|what .{0,12}need|need to have|zaroori|zaruri|chahiye|chahie|software|internet|conditions?|criteria", "ضروری|ضرورت|چاہیے|سافٹ ویئر|شرائط"),
@@ -149,6 +151,7 @@ export function conceptsIn(message: string): Set<Concept> {
   if (/\b(?:lost my|no|without a) job\b/.test(text)) found.delete("WORKDAY");
   // "Mobile number" and "WhatsApp number" ask for contact details, not about devices.
   if (/\b(?:mobile|phone) (?:number|no)\b/.test(text)) found.delete("LAPTOP");
+  if (found.has("NOVICE") && !/\b(?:laptops?|mobiles?|phone|tablet|buy|kharid\w*)\b|لیپ ٹاپ|موبائل|خرید/.test(text)) found.delete("LAPTOP");
   // "I have a job" says when the visitor is free; it does not ask about careers.
   if (found.has("WORKDAY") && !/\b(?:get|find|freelanc\w*|earn\w*|career)\b/.test(text)) found.delete("JOB");
   // "Teach me in Urdu please" etc. is about language; "learn to build" is about building.
@@ -234,7 +237,7 @@ const RULES: Rule[] = [
   { id: "skills", score: (h) => (h("SKILLS") ? 73 : 0), uses: ["SKILLS", "AFTERCOURSE", "LEARN", "BENEFIT", "BUILD"] },
   { id: "benefits", score: (h) => (h("BENEFIT") ? 72 : 0), uses: ["BENEFIT", "AFTERCOURSE", "JOIN", "LEARN"] },
   { id: "any-age", score: (h) => (h("AGE") ? 72 : 0), uses: ["AGE", "JOIN", "LEARN", "BEGINNER"] },
-  { id: "beginner", score: (h) => (h("BEGINNER") ? 71 : 0), uses: ["BEGINNER", "BENEFIT", "ONLINE", "JOIN", "LEARN", "NEEDS", "REQUIRE", "STUDY"] },
+  { id: "beginner", score: (h) => (h("NOVICE") ? 85.5 : h("BEGINNER") ? 71 : 0), uses: ["NOVICE", "BEGINNER", "BENEFIT", "ONLINE", "JOIN", "LEARN", "NEEDS", "REQUIRE", "STUDY"] },
   { id: "learn", score: (h) => (h("LEARN") ? 70 : 0), uses: ["LEARN", "INFO", "AFTERCOURSE"] },
   { id: "about", score: (h) => (h("ABOUT") ? 82 : 0), uses: ["ABOUT", "INFO", "COURSE"] },
   { id: "online-available", score: (h) => (h("ONLINE") ? 65 : 0), uses: ["ONLINE", "STUDY"] },

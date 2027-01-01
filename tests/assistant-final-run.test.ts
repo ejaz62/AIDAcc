@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { contradiction, positionOf } from "@/features/assistant/claims";
 import type { Complete } from "@/features/assistant/claude";
 import { conversationLanguage, inVisitorsLanguage } from "@/features/assistant/language";
+import { offlineAnswer } from "@/features/assistant/offline";
 import { withoutPagePointers } from "@/features/assistant/page-pointers";
 import { answerMessage } from "@/features/assistant/service";
+import { retrieve } from "@/features/assistant/retrieval";
 import { register } from "./fixtures/knowledge";
 
 /** Causes found by reading the full run of 139 messages on 31 December 2026. */
@@ -111,4 +113,27 @@ describe("causes found in the full AI run", () => {
     ["Where can I read the syllabus?", "You can read more on /curriculum.", "You can read more on /curriculum."],
     ["Can I build a website?", "Yes, it is part of the programme. You can read more on /curriculum.", "Yes, it is part of the programme."],
   ])("%s: page links only when they help", (m, reply, shown) => expect(withoutPagePointers(reply, m)).toBe(shown));
+
+  it("leaves no stray comma where a link was taken off", () => {
+    expect(withoutPagePointers("Aap AIDA Reception se rabta kar sakte hain, ya mazeed tafseel ke liye /pay dekhein. Form neeche hai.", "discount?")).toBe("Aap AIDA Reception se rabta kar sakte hain. Form neeche hai.");
+  });
+  it.each([
+    "salam, mujhe computer ka zyada nahi pata, kya main yeh course kar sakti hoon?", "mujhe computer nahi aata, course kar sakta hoon?", "computer chalana nahi aata", "meri computer skills weak hain",
+    "computer mein kamzor hoon, kya seekh sakti hoon?", "I don't know much about computers, can I still join?", "I'm not good with computers", "I have never used a computer before. Is that ok?", "I don't know how to use a computer",
+    "I have no computer skills", "I am weak in computer", "my computer knowledge is basic", "I am not very comfortable with computers",
+    "مجھے کمپیوٹر زیادہ نہیں آتا، کیا میں یہ کورس کر سکتی ہوں؟", "مجھے کمپیوٹر چلانا نہیں آتا", "میں کمپیوٹر کے بارے میں کچھ نہیں جانتی",
+  ])("%s: about skill, so it is answered with who the course is for", (m) => {
+    expect(offlineAnswer(m, register).intents).toContain("beginner");
+    expect(retrieve(m, [], register).records.map((r) => r.id)).toContain("beginners");
+  });
+  it.each(["Do I need a computer?", "computer zaroori hai?", "mere paas computer nahi hai", "I don't have a computer", "Which computer should I buy?", "My computer is old, will it work?", "I don't know which computer to buy", "pata nahi computer chahiye ya nahi", "کیا کمپیوٹر ضروری ہے؟", "میرے پاس کمپیوٹر نہیں ہے"])("%s: about owning one, so it is answered with the laptop rule", (m) => {
+    expect(offlineAnswer(m, register).intents).toContain("laptop");
+  });
+
+  it.each(["شکریہ", "بہت شکریہ", "آپ کا بہت شکریہ", "ٹھیک ہے", "اچھا ٹھیک ہے شکریہ", "جی", "جی ہاں", "اللہ حافظ", "سمجھ گیا", "نہیں شکریہ", "جزاک اللہ خیر"])("%s is a courtesy", (m) => {
+    expect(offlineAnswer(m, register).intents[0]).toMatch(/^courtesy/);
+  });
+  it.each(["مجھے انگریزی نہیں آتی", "میرے پاس لیپ ٹاپ نہیں ہے", "میں فیس نہیں دے سکتا", "میں لاہور میں نہیں رہتا", "مجھے کوڈنگ نہیں آتی", "ٹھیک ہے فیس بتائیں"])("%s says something, so it is not taken for a courtesy", (m) => {
+    expect(offlineAnswer(m, register).intents[0]).not.toMatch(/^courtesy/);
+  });
 });

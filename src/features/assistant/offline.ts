@@ -140,7 +140,7 @@ const LABELS: Record<ReplyLanguage, { more: string; and: string; partly: string;
 const COURTESIES: Array<["thanks" | "ok" | "bye", RegExp]> = [
   ["thanks", /\b(?:thanks?|thank (?:you|u)|thx|shukriya|jazak\w*|meharbani|appreciate (?:it|this|that))\b|شکریہ|جزاک/],
   ["bye", /\b(?:bye|goodbye|good night|see you|allah hafiz|khuda hafiz)\b|اللہ حافظ|خدا حافظ/],
-  ["ok", /\b(?:ok(?:ay)?|k|alright|got it|i see|understood|fine|great|nice|good|perfect|acha|achha|theek|thik|samajh gay[ai]|yes|yeah|no|nope|haan|han|ji|nahi)\b|ٹھیک|اچھا|سمجھ گ|جی|نہیں/],
+  ["ok", /\b(?:ok(?:ay)?|k|alright|got it|i see|understood|fine|great|nice|good|perfect|acha|achha|theek|thik|samajh gay[ai]|yes|yeah|no|nope|haan|han|ji|nahi)\b|(?<!\S)(?:ٹھیک|اچھا|سمجھ گ\S*|جی|نہیں|ہاں)(?!\S)/],
 ];
 
 /** "Ok", "Thanks a lot", "Bye": a short courtesy with nothing else in it. */
@@ -149,8 +149,8 @@ function courtesy(message: string): "thanks" | "ok" | "bye" | null {
   if (/[?؟]/.test(message) || text.split(" ").length > 7) return null;
   const hit = COURTESIES.find(([, p]) => p.test(text));
   if (!hit) return null;
-  const small = new Set("so very much a lot for the your you u help info information it this that is all sir madam aida dear hai bohat bahut ka ki ke aap apka and then now bara very really allah khair khairan".split(" "));
-  const rest = COURTESIES.reduce((t, [, p]) => t.replace(new RegExp(p.source, "g"), " "), text).split(/\s+/).filter((w) => w && !small.has(w) && !/[؀-ۿ]/.test(w));
+  const small = new Set("so very much a lot for the your you u help info information it this that is all sir madam aida dear hai bohat bahut ka ki ke aap apka and then now bara very really allah khair khairan آپ کا کی کے ہے ہیں یہ بہت سب اور پھر اب ابھی ہو گیا گئی گئے میں کو جناب سر میڈم اللہ خیر بڑی بڑا مہربانی مدد معلومات تک بس تو بھی اس".split(" "));
+  const rest = COURTESIES.reduce((t, [, p]) => t.replace(new RegExp(p.source, "g"), " "), text).split(/\s+/).filter((w) => w && !small.has(w));
   return rest.length ? null : hit[0];
 }
 

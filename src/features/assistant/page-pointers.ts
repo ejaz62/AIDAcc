@@ -29,7 +29,7 @@ export function withoutPagePointers(reply: string, message: string): string {
   let text = reply;
   for (const [pattern, left] of POINTERS) text = text.replace(pattern, left);
   if (text === reply) return reply;
-  text = text.replace(/([.!?۔؟])\s*[.۔]+/g, "$1").replace(/^[.۔\s]+/, "").replace(/\s+([.,۔،])/g, "$1").trim();
+  text = text.replace(/([.!?۔؟])\s*[.۔]+/g, "$1").replace(/[,،;]\s*([.۔])/g, "$1").replace(/^[.۔\s]+/, "").replace(/\s+([.,۔،])/g, "$1").trim();
   // A reply that was nothing but the pointer stays as it was.
   return text.length > 15 ? text : reply;
 }
