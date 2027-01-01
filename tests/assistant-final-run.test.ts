@@ -129,6 +129,9 @@ describe("causes found in the full AI run", () => {
     }
     expect(register.issues).toEqual([]);
   });
+  it("every knowledge file fits in the database", () => {
+    for (const f of readdirSync("knowledge/aida")) expect(readFileSync(`knowledge/aida/${f}`, "utf8").replace(/^---[\s\S]*?\n---\s*/, "").trim().length, f).toBeLessThanOrEqual(20_000);
+  });
   it.each([
     ["What is the fee?", "The fee is PKR 20,000. You can read more on /pay.", "The fee is PKR 20,000."],
     ["timing?", "No time is fixed yet. You can read more on /programme#schedule and discuss a time that suits with AIDA Reception.", "No time is fixed yet. You can discuss a time that suits with AIDA Reception."],

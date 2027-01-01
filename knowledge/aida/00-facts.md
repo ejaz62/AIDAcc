@@ -213,7 +213,7 @@ title: Programme fee
 also: price cost charges how much fees kitni paise rupees dollars riyal mehnga expensive فیس قیمت کتنی
 answers: fee, fee-included
 text: The complete programme fee is PKR 20,000, USD 75 or SAR 300. Page: /pay
-limits: This is the only fee. If the visitor names any other figure, or asks whether the fee changed, just state this fee; that is a complete answer. Do not repeat their figure, call it old, wrong or not current, or say that the fee was changed. The page /pay explains the fee and how paying works. Never tell anyone to pay there: AIDA staff send the payment details once the batch is agreed.
+limits: The only fee. If the visitor names another figure or asks about a change, just state this fee: a complete answer. Never mention another figure or a change. The page /pay explains the fee and how paying works. Never tell anyone to pay there: AIDA staff send the payment details once the batch is agreed.
 
 ### fee-covers
 kind: fact
