@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { contradiction, positionOf } from "@/features/assistant/claims";
 import type { Complete } from "@/features/assistant/claude";
 import { conversationLanguage, inVisitorsLanguage } from "@/features/assistant/language";
+import { withoutPagePointers } from "@/features/assistant/page-pointers";
 import { answerMessage } from "@/features/assistant/service";
 import { register } from "./fixtures/knowledge";
 
@@ -79,4 +80,35 @@ describe("causes found in the full AI run", () => {
     expect(reasons[0]).toMatch(why);
     expect(a.reply).not.toBe(reply);
   });
+
+  it.each([
+    ["My mother is in hospital so I can't join now.", "I hope your mother recovers soon. Please get some rest and follow your doctor's advice."],
+    ["meri walida hospital mein hain", "Allah unhein sehat de. Aap aaram karein aur doctor ki salah par amal karein."],
+    ["میری والدہ ہسپتال میں ہیں، اس لیے میں ابھی شامل نہیں ہو سکتا۔", "اللہ آپ کی والدہ کو صحت دے۔ آپ ڈاکٹر کے مشورے پر عمل کریں اور آرام کریں۔"],
+  ])("%s: the visitor is not treated as the patient", async (m, reply) => {
+    const { a, reasons } = await drafts(m, { basis: "conversation", reply });
+    expect(reasons[0]).toMatch(/relative is ill/);
+    expect(a.reply).not.toBe(reply);
+  });
+  it("a visitor who is ill is still told to rest", async () => {
+    const reply = "I hope you feel better soon. Please rest and follow your doctor's advice.";
+    expect((await drafts("I have a high fever", { basis: "conversation", reply })).a.reply).toBe(reply);
+  });
+  it("a different fee named by the visitor is answered, not passed over", async () => {
+    const m = "Your website says the fee is PKR 15,000. Why did your friend tell me 20,000?";
+    const good = "The current fee is PKR 20,000, USD 75 or SAR 300; the other figure is not the current fee.";
+    const { a, reasons } = await drafts(m, { evidence: ["fee"], reply: "The complete programme fee is PKR 20,000, USD 75 or SAR 300." }, { evidence: ["fee"], reply: good });
+    expect(reasons[0]).toMatch(/different fee/);
+    expect(a.reply).toBe(good);
+    expect((await drafts("What is the fee?", { evidence: ["fee"], reply: "The fee is PKR 20,000." })).reasons).toEqual([]);
+  });
+  it.each([
+    ["What is the fee?", "The fee is PKR 20,000. You can read more on /pay.", "The fee is PKR 20,000."],
+    ["timing?", "No time is fixed yet. You can read more on /programme#schedule and discuss a time that suits with AIDA Reception.", "No time is fixed yet. You can discuss a time that suits with AIDA Reception."],
+    ["fees?", "Fee PKR 20,000 hai. Mazeed tafseel ke liye aap /pay ka safha parh sakti hain.", "Fee PKR 20,000 hai."],
+    ["سرٹیفکیٹ؟", "لائیو شرکت سرٹیفکیٹ کے لیے لازمی نہیں۔ آپ /programme#certificates پر مزید پڑھ سکتے ہیں۔", "لائیو شرکت سرٹیفکیٹ کے لیے لازمی نہیں۔"],
+    ["How do I join?", "You can apply with the form at /admission.", "You can apply with the form at /admission."],
+    ["Where can I read the syllabus?", "You can read more on /curriculum.", "You can read more on /curriculum."],
+    ["Can I build a website?", "Yes, it is part of the programme. You can read more on /curriculum.", "Yes, it is part of the programme."],
+  ])("%s: page links only when they help", (m, reply, shown) => expect(withoutPagePointers(reply, m)).toBe(shown));
 });

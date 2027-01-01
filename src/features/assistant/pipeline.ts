@@ -3,13 +3,14 @@ import { contradiction, positionOf } from "./claims";
 import { channelNote, type Channel } from "./channel";
 import type { ChatTurn, Complete } from "./claude";
 import { AssistantUnavailableError } from "./claude";
-import { findProblem } from "./guard";
+import { checkedValues, findProblem } from "./guard";
 import { ANSWER_INSTRUCTIONS, CHECK_INSTRUCTIONS, evidenceBlock, MASTER_INSTRUCTIONS } from "./instructions";
 import { inVisitorsLanguage, languageNote, type ReplyLanguage } from "./language";
+import { withoutPagePointers } from "./page-pointers";
 import { withoutPersonalDetails } from "./privacy";
 import type { KnowledgeRecord, KnowledgeRegister } from "./register";
 import { evidenceText, retrieve, wholeRegister, type Evidence } from "./retrieval";
-import { detectSituation } from "./situations";
+import { detectSituation, relativeIsIll } from "./situations";
 
 /*
  * How one AI answer is made:
@@ -66,8 +67,11 @@ const TIME_IS_ARRANGED = /\barranged?\b|\bno (?:time|slot)\b[^.]{0,15}\bfixed\b|
 const PAY_ON_PAGE = /\bpay (?:\w+ ){0,3}(?:on|at|via|through) \/pay\b|\/pay\b[^.]{0,25}\bto pay\b|\/pay (?:par|pe) (?:pay|ada|payment)|\/pay پر (?:ادا|ادائیگی|فیس)/i;
 const ASKS = /[?؟]|\b(?:can|could|will|what|when|how|which|is there|kya|kab|kaise|kitni)\b|کیا|کب|کیسے|کتن/i;
 
+const PATIENT_ADVICE = /\bdoctors?\b|\b(?:get|take|have|some|plenty of|please) (?:\w+ )?rest\b|\ba+ra+m\b|ڈاکٹر|آرام/i;
+const SAYS_NOT_CURRENT = /\b(?:not|no longer|never|old|earlier|outdated|nahi|nahin|purani|current|mojooda)\b|n't\b|نہیں|موجودہ|پرانی/i;
+
 /** What a true reply may still lack: the one thing the visitor needs from it. */
-function incomplete(draft: Draft, message: string): string | null {
+function incomplete(draft: Draft, message: string, fee: KnowledgeRecord | undefined): string | null {
   const { reply, evidence } = draft;
   if (detectSituation(message) === "bereavement" && !ASKS.test(message) && draft.basis !== "conversation") {
     return "they told you about a death and asked nothing: give only condolences, with no course information and no form";
@@ -75,6 +79,14 @@ function incomplete(draft: Draft, message: string): string | null {
   if (evidence.includes("online-schedule") && TIME_IS_SET.test(reply) && !/[0-9۰-۹]/.test(reply)) return "it says the online time is set without saying what the time is";
   if (evidence.includes("lahore-schedule") && !evidence.includes("online-schedule") && TIME_IS_ARRANGED.test(reply) && !NEXT_STEP.test(reply) && !/Group|گروپ/.test(reply)) {
     return "it says the Lahore time is arranged without saying that AIDA Reception arranges it";
+  }
+  if (relativeIsIll(message) && PATIENT_ADVICE.test(reply)) {
+    return "a relative is ill, not the visitor: wish the relative well and the family strength, without telling the visitor to rest or to follow a doctor";
+  }
+  if (fee && evidence.includes("fee")) {
+    const published = checkedValues(fee.text);
+    const other = [...checkedValues(message)].some((v) => v.startsWith("amount ") && !published.has(v));
+    if (other && !SAYS_NOT_CURRENT.test(reply)) return "the visitor named a different fee: say plainly that the other figure is not the current fee, without repeating it, and that AIDA Reception can help if they saw it somewhere";
   }
   if (PAY_ON_PAGE.test(reply)) return "the course fee is not paid on a page: staff send the payment details once the batch is agreed";
   return null;
@@ -97,7 +109,7 @@ export function checkDraft(draft: Draft, evidence: Evidence, register: Knowledge
   if (problem) return problem;
   // Ordinary words can contradict a fact as well: days, place, length, conditions, commitments.
   const against = contradiction(draft.reply, positionOf(register.records));
-  return against ? `it contradicts the approved facts: ${against}` : incomplete(draft, visitor.at(-1) ?? "");
+  return against ? `it contradicts the approved facts: ${against}` : incomplete(draft, visitor.at(-1) ?? "", register.records.find((r) => r.id === "fee"));
 }
 
 const MENTIONS_FORM = /\b(?:form|request)\b.{0,15}\bbelow\b|\bbelow\b.{0,12}\bform\b|\bneeche\b.{0,30}\bform\b|نیچے.{0,25}فارم/i;
@@ -162,7 +174,7 @@ export async function groundedReply({ message, previousUserMessages, history, re
       }),
     );
     const { reply, ok } = inVisitorsLanguage(withoutEcho(draft.reply, message), lang);
-    draft.reply = reply;
+    draft.reply = withoutPagePointers(reply, message);
     const mayRetry = trace.drafts === 1 && deadline - Date.now() > SECOND_DRAFT_MS;
 
     let problem = ok ? checkDraft(draft, evidence, register, visitor) : "not in the visitor's language";
@@ -175,7 +187,7 @@ export async function groundedReply({ message, previousUserMessages, history, re
     if (!problem) problem = await unsupported(draft, evidence, messages, complete, deadline - Date.now());
     if (!problem) {
       const cited = evidence.records.filter((r) => draft.evidence.includes(r.id));
-      return { ok: true, reply, handover: formFor(draft, cited), trace: { ...trace, basis: draft.basis, evidence: draft.evidence } };
+      return { ok: true, reply: draft.reply, handover: formFor(draft, cited), trace: { ...trace, basis: draft.basis, evidence: draft.evidence } };
     }
     trace.rejected.push(problem);
     if (!mayRetry) return { ok: false, reason: problem, draft: draft.reply, trace };

@@ -68,6 +68,9 @@ export function detectSituation(message: string): Situation | null {
   return null;
 }
 
+/** Someone in the visitor's family is ill, not the visitor. */
+export const relativeIsIll = (message: string) => detectSituation(message) === "medical" && RELATIVE.test(normalise(message));
+
 type Lines = Record<ReplyLanguage, string>;
 
 const FAITH = /\b(?:in ?sha ?allah|al ?hamdulil+ah|ma ?sha ?allah|allah|dua|duas|pray|prayers?|assalam\w*|salam)\b|اللہ|دعا|السلام/;
