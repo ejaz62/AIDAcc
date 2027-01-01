@@ -214,6 +214,7 @@ also: price cost charges how much fees kitni paise rupees dollars riyal mehnga e
 answers: fee, fee-included
 retired: PKR 15,000 | USD 55 | SAR 200
 text: The complete programme fee is PKR 20,000, USD 75 or SAR 300. Page: /pay
+limits: The page /pay explains the fee and how paying works. Never tell anyone to pay there: AIDA staff send the payment details once the batch is agreed.
 
 ### fee-covers
 kind: fact

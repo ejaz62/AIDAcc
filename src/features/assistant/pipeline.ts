@@ -9,6 +9,7 @@ import { inVisitorsLanguage, languageNote, type ReplyLanguage } from "./language
 import { withoutPersonalDetails } from "./privacy";
 import type { KnowledgeRecord, KnowledgeRegister } from "./register";
 import { evidenceText, retrieve, wholeRegister, type Evidence } from "./retrieval";
+import { detectSituation } from "./situations";
 
 /*
  * How one AI answer is made:
@@ -60,6 +61,25 @@ export function parseDraft(raw: unknown): Draft {
 const NEXT_STEP = /reception|staff|720 ?4898|\/contact|ریسپشن|ریسیپشن|اسٹاف|عملہ|عملے/i;
 const NOT_SETTLED = /\b(?:not|no|n't|nahi|nahin|abhi|cannot|depends?)\b|n't\b|نہیں|ابھی/i;
 
+const TIME_IS_SET = /\b(?:times?|timings?)\b[^.]{0,40}\b(?:is|are) (?:set|fixed)\b|\b(?:cannot|can't|can not) be (?:changed|moved)\b|\bwaqt\b[^.]{0,20}\bmuqarrar\b|\btabdeel nahi\b|وقت[^۔]{0,20}مقرر|بدلا نہیں/i;
+const TIME_IS_ARRANGED = /\barranged?\b|\bno (?:time|slot)\b[^.]{0,15}\bfixed\b|\bcan be discussed\b|\btay (?:hota|kiya|hoti)\b|طے (?:ہوتا|کیا|نہیں)/i;
+const PAY_ON_PAGE = /\bpay (?:\w+ ){0,3}(?:on|at|via|through) \/pay\b|\/pay\b[^.]{0,25}\bto pay\b|\/pay (?:par|pe) (?:pay|ada|payment)|\/pay پر (?:ادا|ادائیگی|فیس)/i;
+const ASKS = /[?؟]|\b(?:can|could|will|what|when|how|which|is there|kya|kab|kaise|kitni)\b|کیا|کب|کیسے|کتن/i;
+
+/** What a true reply may still lack: the one thing the visitor needs from it. */
+function incomplete(draft: Draft, message: string): string | null {
+  const { reply, evidence } = draft;
+  if (detectSituation(message) === "bereavement" && !ASKS.test(message) && draft.basis !== "conversation") {
+    return "they told you about a death and asked nothing: give only condolences, with no course information and no form";
+  }
+  if (evidence.includes("online-schedule") && TIME_IS_SET.test(reply) && !/[0-9۰-۹]/.test(reply)) return "it says the online time is set without saying what the time is";
+  if (evidence.includes("lahore-schedule") && !evidence.includes("online-schedule") && TIME_IS_ARRANGED.test(reply) && !NEXT_STEP.test(reply) && !/Group|گروپ/.test(reply)) {
+    return "it says the Lahore time is arranged without saying that AIDA Reception arranges it";
+  }
+  if (PAY_ON_PAGE.test(reply)) return "the course fee is not paid on a page: staff send the payment details once the batch is agreed";
+  return null;
+}
+
 /** Rules on a draft that do not depend on the model. The reason it may not be shown, or null. */
 export function checkDraft(draft: Draft, evidence: Evidence, register: KnowledgeRegister, visitor: string[]): string | null {
   const supplied = new Map(evidence.records.map((r) => [r.id, r]));
@@ -77,7 +97,7 @@ export function checkDraft(draft: Draft, evidence: Evidence, register: Knowledge
   if (problem) return problem;
   // Ordinary words can contradict a fact as well: days, place, length, conditions, commitments.
   const against = contradiction(draft.reply, positionOf(register.records));
-  return against ? `it contradicts the approved facts: ${against}` : null;
+  return against ? `it contradicts the approved facts: ${against}` : incomplete(draft, visitor.at(-1) ?? "");
 }
 
 const MENTIONS_FORM = /\b(?:form|request)\b.{0,15}\bbelow\b|\bbelow\b.{0,12}\bform\b|\bneeche\b.{0,30}\bform\b|نیچے.{0,25}فارم/i;

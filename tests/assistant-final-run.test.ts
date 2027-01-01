@@ -47,4 +47,36 @@ describe("causes found in the full AI run", () => {
     expect(contradiction("Lahore classes are Thursday to Saturday for Group A.", p)).not.toBeNull();
   });
   it("writes AIDA's name as AIDA in Urdu", () => expect(inVisitorsLanguage("اے آئی ڈی اے کا سرٹیفکیٹ", "urdu").reply).toBe("AIDA کا سرٹیفکیٹ"));
+
+  // The full run of 1 January 2027.
+  const drafts = (message: string, ...list: object[]) => {
+    const reasons: string[] = [];
+    const complete: Complete = (r) => {
+      if (r.name === "check") return Promise.resolve({ problems: [] });
+      const why = /not sent, because: ([^]*?)\. Write a new/.exec(r.context);
+      if (why) reasons.push(why[1]);
+      return Promise.resolve({ basis: "evidence", evidence: [], handover: null, ...(list.length > 1 ? list.shift() : list[0]) });
+    };
+    return answerMessage({ message, previousUserMessages: [], history: [{ role: "user", content: message }], register, ai: { complete } }).then((a) => ({ a, reasons }));
+  };
+  it("someone who shares a loss gets condolences only, without a form", async () => {
+    const { a, reasons } = await drafts("My father passed away last week. I had planned to join this month.", { evidence: ["join-later"], handover: "SPECIAL", reply: "I am so sorry. AIDA staff need to confirm a batch that suits you." }, { basis: "conversation", reply: "I am so sorry for your loss." });
+    expect(reasons[0]).toMatch(/condolences/);
+    expect(a).toMatchObject({ reply: "I am so sorry for your loss.", handover: null });
+  });
+  it("a loss with a question is still answered", async () => {
+    const { reasons } = await drafts("My father passed away. Can I join next month?", { evidence: ["join-later"], handover: "SPECIAL", reply: "I am so sorry. AIDA staff need to confirm a batch that suits you." });
+    expect(reasons).toEqual([]);
+  });
+  it.each([
+    ["Can I take the online class in the afternoon instead?", "online-schedule", "The online class time is set and cannot be changed.", /what the time is/],
+    ["kya online class ka time change ho sakta hai?", "online-schedule", "Online class ka waqt muqarrar hai aur isay tabdeel nahi kiya ja sakta.", /what the time is/],
+    ["کیا آن لائن کلاس کا وقت بدل سکتا ہے؟", "online-schedule", "آن لائن کلاس کا وقت مقرر ہے اور اسے بدلا نہیں جا سکتا۔", /what the time is/],
+    ["lahore mein shaam ko physical class mil sakti hai?", "lahore-schedule", "Lahore mein physical classes ka waqt students ke mutabiq tay hota hai, shaam bhi mumkin hai.", /Reception arranges/],
+    ["ok and the price?", "fee", "The complete programme fee is PKR 20,000, USD 75 or SAR 300. You can pay on /pay.", /not paid on a page/],
+  ])("%s: an answer that leaves out what is needed is written again", async (m, id, reply, why) => {
+    const { a, reasons } = await drafts(m, { evidence: [id], reply });
+    expect(reasons[0]).toMatch(why);
+    expect(a.reply).not.toBe(reply);
+  });
 });
