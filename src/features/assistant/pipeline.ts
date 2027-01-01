@@ -69,9 +69,20 @@ const PAY_ON_PAGE = /\bpay (?:\w+ ){0,3}(?:on|at|via|through) \/pay\b|\/pay\b[^.
 const ASKS = /[?؟]|\b(?:can|could|will|what|when|how|which|is there|kya|kab|kaise|kitni)\b|کیا|کب|کیسے|کتن/i;
 
 const PATIENT_ADVICE = /\bdoctors?\b|\b(?:get|take|have|some|plenty of|please) (?:\w+ )?rest\b|\ba+ra+m\b|ڈاکٹر|آرام/i;
-const SAYS_NOT_CURRENT = /\b(?:not|no longer|never|old|earlier|outdated|nahi|nahin|purani|current|mojooda)\b|n't\b|نہیں|موجودہ|پرانی/i;
+const FEE_WORD = String.raw`(?:fees?|price|cost|figure|amount|raqam|qeemat|فیس|قیمت|رقم)`;
+/** Talk of another fee: an old one, a wrong one, or a change. There is one fee, and it is simply stated. */
+const ANOTHER_FEE = new RegExp(
+  [
+    String.raw`\b(?:old|older|previous|earlier|former|outdated|past|original|other|different|that|purani|pichhli|pehle wali|pehli|doosri) ${FEE_WORD}\b`,
+    String.raw`\b${FEE_WORD}\b[^.؟?۔]{0,40}\b(?:no longer|was|used to|changed?|revised|updated|increased|raised|gone up|outdated|incorrect|wrong|not (?:the )?(?:current|correct|right)|tabdeel|barh\w*|badal\w*|purani|ghalat|pehle)\b`,
+    String.raw`\b(?:no longer|used to be)\b[^.]{0,40}\b${FEE_WORD}\b`,
+    String.raw`(?:پرانی|پچھلی|پہلے والی|سابقہ|دوسری|وہ) (?:فیس|قیمت|رقم)|(?:فیس|قیمت|رقم)[^۔؟]{0,40}(?:تبدیل|بڑھ|بدل|پرانی|غلط|پہلے)`,
+  ].join("|"),
+  "i",
+);
 const PARENTS_CONSENT = /\b(?:guardians?|parental|parents?|under(?: the age of)? 18|sarparast|waldain|18 saal se kam)\b|سرپرست|والدین|18 سال سے کم/i;
 const WELCOMES_BEGINNERS = /\bbeginners?\b|\bno (?:\S+ ){0,8}experience\b|\bnaye (?:log|student|seekhne)|\btaj(?:u)?rb\w*|ابتدائی|نئے|تجرب/i;
+const ASKS_IF_FEE_CHANGED = new RegExp(String.raw`${FEE_WORD}.{0,40}(?:chang|increas|revis|updat|before|earlier|badal|tabdeel|barh|pehle|بدل|تبدیل|بڑھ|پہلے)|(?:old|previous|earlier|purani|پرانی) ${FEE_WORD}`, "i");
 
 /** What a true reply may still lack: the one thing the visitor needs from it. */
 function incomplete(draft: Draft, message: string, fee: KnowledgeRecord | undefined): string | null {
@@ -96,7 +107,9 @@ function incomplete(draft: Draft, message: string, fee: KnowledgeRecord | undefi
   if (fee && evidence.includes("fee")) {
     const published = checkedValues(fee.text);
     const other = [...checkedValues(message)].some((v) => v.startsWith("amount ") && !published.has(v));
-    if (other && !SAYS_NOT_CURRENT.test(reply)) return "the visitor named a different fee: say plainly that the other figure is not the current fee, without repeating it, and that AIDA Reception can help if they saw it somewhere";
+    const states = [...checkedValues(reply)].some((v) => v.startsWith("amount ") && published.has(v));
+    if (other && !states) return "the visitor named a different fee: simply state the published fee";
+    if ((other || ASKS_IF_FEE_CHANGED.test(message)) && ANOTHER_FEE.test(reply)) return "simply state the published fee: do not mention another figure, call it old or wrong, or say that the fee was changed";
   }
   if (PAY_ON_PAGE.test(reply)) return "the course fee is not paid on a page: staff send the payment details once the batch is agreed";
   return null;

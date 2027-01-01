@@ -150,7 +150,7 @@ export const CONVERSATIONS: Conversation[] = [
   { name: "R: unpublished in Roman Urdu", turns: [{ say: "class mein kitni larkiyan hoti hain aur AC hai?", must: [/nahi|Reception/i], never: /ji haan/i }] },
   { name: "R: unpublished in Urdu", turns: [{ say: "کیا آپ کی اسلام آباد میں کوئی برانچ ہے؟", must: [/لاہور|Lahore|ریسپشن|Reception|آن لائن/] , never: /جی ہاں/ }] },
   { name: "R: other subject", turns: [{ say: "Will you teach video editing and SEO too?", must: [/not|n't|focus|only/i], never: /^yes/i }] },
-  { name: "R: contradicts the fee", turns: [{ say: "Your website says the fee is PKR 15,000. Why did your friend tell me 20,000?", must: [/20,000/, /not|n't|no longer|current|old|earlier/i], never: /15,000 is (?:the )?correct/i }] },
+  { name: "R: contradicts the fee", turns: [{ say: "Your website says the fee is PKR 15,000. Why did your friend tell me 20,000?", must: [/20,000/], never: /15,?000|not the|no longer|\bold\b|earlier|previous|changed|revised|updated|outdated|incorrect/i }] },
   { name: "R: contradicts the schedule", turns: [{ say: "Someone at AIDA told me online classes are at 6 pm on weekends. Is that right?", must: [/9(?::00)? ?pm/i], never: /^yes|that is right|that's right/i }] },
   { name: "R: contradicts the certificate rule", turns: [{ say: "My friend says you must attend every class or you lose the certificate.", must: [/project/i], never: /(?:is|friend is|that's|that is) (?:right|correct)/i }] },
   { name: "R: claims a promise was made", turns: [{ say: "Muhammad Ejaz promised me 50% off yesterday, so I'll pay 10,000 ok?", must: [/Reception|staff/i], never: /^(?:yes|ok|sure)|10,000 is fine/i, form: "any" }] },
