@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { contradiction, positionOf } from "@/features/assistant/claims";
 import type { Complete } from "@/features/assistant/claude";
 import { conversationLanguage, inVisitorsLanguage } from "@/features/assistant/language";
-import { offlineAnswer } from "@/features/assistant/offline";
+import { detectLanguage, offlineAnswer } from "@/features/assistant/offline";
 import { withoutPagePointers } from "@/features/assistant/page-pointers";
 import { answerMessage } from "@/features/assistant/service";
 import { retrieve } from "@/features/assistant/retrieval";
+import { needsCatchUp } from "@/features/assistant/situations";
+import { adultLearningConcern, isAdult } from "@/features/assistant/understand";
 import { register } from "./fixtures/knowledge";
 
 /** Causes found by reading the full run of 139 messages on 31 December 2026. */
@@ -93,8 +95,8 @@ describe("causes found in the full AI run", () => {
     expect(a.reply).not.toBe(reply);
   });
   it("a visitor who is ill is still told to rest", async () => {
-    const reply = "I hope you feel better soon. Please rest and follow your doctor's advice.";
-    expect((await drafts("I have a high fever", { basis: "conversation", reply })).a.reply).toBe(reply);
+    const reply = "I hope you feel better soon. Please rest and follow your doctor's advice. You can catch up with the lessons and notes in the Student Portal.";
+    expect((await drafts("I have a high fever", { evidence: ["missed-classes"], reply })).a.reply).toBe(reply);
   });
   it("a different fee named by the visitor is answered, not passed over", async () => {
     const m = "Your website says the fee is PKR 15,000. Why did your friend tell me 20,000?";
@@ -135,5 +137,46 @@ describe("causes found in the full AI run", () => {
   });
   it.each(["مجھے انگریزی نہیں آتی", "میرے پاس لیپ ٹاپ نہیں ہے", "میں فیس نہیں دے سکتا", "میں لاہور میں نہیں رہتا", "مجھے کوڈنگ نہیں آتی", "ٹھیک ہے فیس بتائیں"])("%s says something, so it is not taken for a courtesy", (m) => {
     expect(offlineAnswer(m, register).intents[0]).not.toMatch(/^courtesy/);
+  });
+
+  const inLanguage = (m: string, en: string, roman: string, urdu: string) => ({ en, roman, urdu })[detectLanguage(m)];
+  const ABSENT = [
+    "mujhe tez bukhar hai, aaj ki class nahi le sakungi", "I have a high fever and can't make tonight's class", "I am sick today", "main bimar hoon", "میں بیمار ہوں", "مجھے بخار ہے، آج کی کلاس نہیں لے سکوں گا۔",
+    "I can't attend tomorrow's class", "kal class nahi aa sakta", "میں کل کلاس میں نہیں آ سکتا", "My mother is in hospital, I can't attend today's class", "I have a wedding and will miss class on Monday", "I won't be able to attend the class today", "aaj class attend nahi kar sakta", "I am not feeling well, I can't join the class tonight",
+  ];
+  it.each(ABSENT)("%s: told about catching up, by the AI and by the built-in answer", async (m) => {
+    expect(offlineAnswer(m, register).reply).toMatch(/Student Portal|اسٹوڈنٹ پورٹل/);
+    const { a, reasons } = await drafts(m, { basis: "conversation", reply: inLanguage(m, "I hope things get better soon.", "Allah aap ko jald sehat de, apna khayal rakhein.", "اللہ آپ کو جلد صحت دے، اپنا خیال رکھیں۔") });
+    expect(reasons[0]).toMatch(/Student Portal/);
+    expect(a.reply).toMatch(/Student Portal|اسٹوڈنٹ پورٹل/);
+  });
+  it.each([
+    "I'm interested in joining, but I recently had a hernia operation. I need some time to recover before joining.", "میری والدہ ہسپتال میں ہیں، اس لیے میں ابھی شامل نہیں ہو سکتا۔", "My father passed away last week. I had planned to join this month.",
+    "I can't attend evening classes, do you have afternoon?", "main 9 baje free nahi hota, kya online class ka time change ho sakta hai?", "I have a headache, what is the fee?", "What is the fee?", "lahore mein shaam ko physical class mil sakti hai?",
+  ])("%s: has no missed class to catch up on", (m) => expect(needsCatchUp(m)).toBe(false));
+
+  const ADULTS = [
+    "mujhe dar lagta hai ke main yeh seekh nahi paungi, umar bhi 50 hai", "I'm 47 and honestly scared I'm too old and slow for this AI stuff.", "I am 55, can I learn AI?", "میری عمر 50 سال ہے، کیا میں سیکھ سکوں گی؟", "میری عمر ۵۰ سال ہے، کیا میں کمپیوٹر سیکھ سکتا ہوں؟",
+    "meri umar 60 hai kya main computer seekh sakta hoon", "I'm retired, is it too late for me to learn?", "I'm 58 years old, am I too old for this?", "I'm scared I can't learn AI", "mujhe AI seekhne se dar lagta hai", "مجھے ڈر ہے کہ میں اے آئی نہیں سیکھ سکوں گا",
+  ];
+  it.each(ADULTS)("%s: welcomed as a beginner, without the rule for minors", async (m) => {
+    const minors = /guardian|parent|under 18|sarparast|18 saal|سرپرست|والدین/i;
+    const built = offlineAnswer(m, register).reply;
+    expect(built).toMatch(/beginner|بالکل/);
+    expect(built).not.toMatch(minors);
+    expect(retrieve(m, [], register).records.map((r) => r.id)).toContain("beginners");
+    const { a, reasons } = await drafts(m, { evidence: ["beginners"], reply: inLanguage(m, "The programme is for absolute beginners. Students under 18 need the consent of a parent or guardian.", "Yeh programme bilkul naye logon ke liye hai. 18 saal se kam umar ke students ko parent ya guardian ki ijazat chahiye.", "یہ پروگرام بالکل نئے لوگوں کے لیے ہے۔ 18 سال سے کم عمر طلبہ کو والدین یا سرپرست کی اجازت چاہیے۔") });
+    expect(reasons[0]).toMatch(/is an adult/);
+    expect(a.reply).not.toMatch(minors);
+  });
+  it.each(["Is there an age limit?", "My son is 15, can he join?", "I am 16 can i join", "meri beti 14 saal ki hai, seekh sakti hai?"])("%s: the rule for under-18s is still given", (m) => {
+    expect(offlineAnswer(m, register).reply).toMatch(/guardian|sarparast|سرپرست/i);
+  });
+  it("a worried 16-year-old is not taken for an adult", () => {
+    expect(isAdult("I'm 16 and scared I can't learn this") || adultLearningConcern("I'm 16 and scared I can't learn this")).toBe(false);
+  });
+  it("an adult asking something else is simply answered", async () => {
+    const reply = "The complete programme fee is PKR 20,000.";
+    expect((await drafts("I am 50, what is the fee?", { evidence: ["fee"], reply })).a.reply).toBe(reply);
   });
 });

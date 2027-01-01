@@ -71,6 +71,29 @@ export function detectSituation(message: string): Situation | null {
 /** Someone in the visitor's family is ill, not the visitor. */
 export const relativeIsIll = (message: string) => detectSituation(message) === "medical" && RELATIVE.test(normalise(message));
 
+const MISSES_CLASS = either(
+  "(?:can t|cannot|can not|won t|unable to|not able to|couldn t) (?:be able to )?(?:make|take|join|attend|come) (?:\\S+ ){0,3}(?:class|session|lecture)\\w*|class\\w* (?:\\S+ ){0,2}nahi (?:le|aa|kar|attend|join|ho)\\w*|class\\w* (?:\\S+ ){0,2}(?:attend|join) nahi",
+  "کلاس (?:\\S+ ){0,3}نہیں (?:لے|آ|کر|اٹینڈ|ہو)|کلاس (?:\\S+ ){0,2}(?:اٹینڈ|شامل|شرکت) (?:\\S+ )?نہیں",
+);
+const A_CLASS = /\b(?:class\w*|session|lecture)\b|کلاس/;
+/** Someone who has not joined yet has no class to catch up on. */
+const NOT_JOINED = /\b(?:join\w*|enrol\w*|admission|apply\w*|interested|dakh?ila)\b|شامل|داخل/;
+/** "I can't attend evening classes" is about which class suits, not about a missed one. */
+const WHICH_CLASS = /\b(?:evening|morning|afternoon|physical|online|time|timings?|baje|waqt|daily|every|roz|rozana)\b|شام|وقت|بجے|روزانہ|آن لائن|فزیکل/;
+const THIS_DAY = /\b(?:today\w*|tonight\w*|tomorrow\w*|yesterday|aaj|kal|this week|next week|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b|آج|(?<!\S)کل(?!\S)/;
+
+/**
+ * The visitor is ill, or says they cannot attend a class: besides kind words they need to know that they can
+ * catch up in the Student Portal. Not for a question of another kind, or for someone who has yet to join.
+ */
+export function needsCatchUp(message: string): boolean {
+  const t = text(message);
+  if (HYPOTHETICAL.test(t) || CATCH_UP.test(t)) return false;
+  if (NOT_JOINED.test(t) && !A_CLASS.test(t)) return false;
+  if (mentionsAbsence(message) || MISSES_CLASS.test(t)) return THIS_DAY.test(t) || (A_CLASS.test(t) && !WHICH_CLASS.test(t)) || detectSituation(message) === "medical";
+  return detectSituation(message) === "medical" && !RELATIVE.test(t) && !/[?؟]/.test(message) && !NOT_JOINED.test(t);
+}
+
 type Lines = Record<ReplyLanguage, string>;
 
 const FAITH = /\b(?:in ?sha ?allah|al ?hamdulil+ah|ma ?sha ?allah|allah|dua|duas|pray|prayers?|assalam\w*|salam)\b|اللہ|دعا|السلام/;
@@ -186,7 +209,7 @@ export interface SituationalParts {
 /** Caring wording for a message, or null when the visitor shares no situation. */
 export function situationalParts(message: string, lang: ReplyLanguage): SituationalParts | null {
   const situation = detectSituation(message);
-  const absent = mentionsAbsence(message);
+  const absent = mentionsAbsence(message) || needsCatchUp(message);
   if (!situation && !absent) return null;
   const opener = !situation ? ABSENCE_OPENER : situation === "medical" ? medicalOpener(normalise(message)) : OPENERS[situation];
   return {

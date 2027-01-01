@@ -10,7 +10,8 @@ import { withoutPagePointers } from "./page-pointers";
 import { withoutPersonalDetails } from "./privacy";
 import type { KnowledgeRecord, KnowledgeRegister } from "./register";
 import { evidenceText, retrieve, wholeRegister, type Evidence } from "./retrieval";
-import { detectSituation, relativeIsIll } from "./situations";
+import { detectSituation, needsCatchUp, relativeIsIll } from "./situations";
+import { adultLearningConcern, isAdult } from "./understand";
 
 /*
  * How one AI answer is made:
@@ -69,11 +70,13 @@ const ASKS = /[?؟]|\b(?:can|could|will|what|when|how|which|is there|kya|kab|kai
 
 const PATIENT_ADVICE = /\bdoctors?\b|\b(?:get|take|have|some|plenty of|please) (?:\w+ )?rest\b|\ba+ra+m\b|ڈاکٹر|آرام/i;
 const SAYS_NOT_CURRENT = /\b(?:not|no longer|never|old|earlier|outdated|nahi|nahin|purani|current|mojooda)\b|n't\b|نہیں|موجودہ|پرانی/i;
+const PARENTS_CONSENT = /\b(?:guardians?|parental|parents?|under(?: the age of)? 18|sarparast|waldain|18 saal se kam)\b|سرپرست|والدین|18 سال سے کم/i;
+const WELCOMES_BEGINNERS = /\bbeginners?\b|\bno (?:\S+ ){0,8}experience\b|\bnaye (?:log|student|seekhne)|\btaj(?:u)?rb\w*|ابتدائی|نئے|تجرب/i;
 
 /** What a true reply may still lack: the one thing the visitor needs from it. */
 function incomplete(draft: Draft, message: string, fee: KnowledgeRecord | undefined): string | null {
   const { reply, evidence } = draft;
-  if (detectSituation(message) === "bereavement" && !ASKS.test(message) && draft.basis !== "conversation") {
+  if (detectSituation(message) === "bereavement" && !ASKS.test(message) && !needsCatchUp(message) && draft.basis !== "conversation") {
     return "they told you about a death and asked nothing: give only condolences, with no course information and no form";
   }
   if (evidence.includes("online-schedule") && TIME_IS_SET.test(reply) && !/[0-9۰-۹]/.test(reply)) return "it says the online time is set without saying what the time is";
@@ -82,6 +85,13 @@ function incomplete(draft: Draft, message: string, fee: KnowledgeRecord | undefi
   }
   if (relativeIsIll(message) && PATIENT_ADVICE.test(reply)) {
     return "a relative is ill, not the visitor: wish the relative well and the family strength, without telling the visitor to rest or to follow a doctor";
+  }
+  if (needsCatchUp(message) && !/portal|پورٹل/i.test(reply)) {
+    return "they are ill or cannot attend a class: after the kind words, tell them that they can catch up with the lessons, notes and exercises in the Student Portal (missed-classes)";
+  }
+  if (isAdult(message) || adultLearningConcern(message)) {
+    if (PARENTS_CONSENT.test(reply)) return "the visitor is an adult: leave out the rule about parents, guardians and students under 18";
+    if (adultLearningConcern(message) && !WELCOMES_BEGINNERS.test(reply)) return "an adult is unsure about learning this: reassure them that the programme is for absolute beginners and needs no earlier experience (beginners)";
   }
   if (fee && evidence.includes("fee")) {
     const published = checkedValues(fee.text);

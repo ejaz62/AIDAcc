@@ -135,9 +135,33 @@ export function readable(message: string): string {
     .trim();
 }
 
+const ADULT_AGE = /\b(?:i am|i m|im|age|aged|umar|umr) (?:\S+ ){0,3}?(?:1[89]|[2-9]\d)\b|\b(?:1[89]|[2-9]\d) (?:years? old|yrs? old|saal (?:ka|ki|ke)|saal umar|year old)\b|عمر (?:\S+ ){0,3}?(?:1[89]|[2-9]\d)(?!\d)|(?:1[89]|[2-9]\d) سال (?:کا|کی|کے|عمر)/;
+const OLDER = /\b(?:too old|so old|old age|older (?:person|people|adult|man|woman|learner)|retired|senior citizens?|bu+rh[aie]|bu+dh[aie]|umar (?:zyada|ziada|bohat|kaafi)|zyada umar|ziada umar)\b|بوڑھ|عمر (?:زیادہ|بہت|کافی)|زیادہ عمر|ریٹائر/;
+const FEARS = /\b(?:scared|afraid|nervous|worried|anxious|not confident|too late|slow|dar+|pareshan|mushkil|nahi (?:se+kh|si+kh)\w*|(?:se+kh|si+kh) nahi)\b|ڈر|پریشان|مشکل|سیکھ نہیں|نہیں سیکھ/;
+const LEARNING = /\b(?:learn\w*|study|understand|se+kh\w*|si+kh\w*|computers?|ai|technology|tech|technical)\b|سیکھ|کمپیوٹر|(?<!\S)اے آئی/;
+const digits = (t: string) => t.replace(/[۰-۹٠-٩]/g, (d) => String(d.charCodeAt(0) & 15));
+
+/** The visitor says they are 18 or over, or speaks of being old. Nothing in the message is about a minor. */
+export function isAdult(message: string): boolean {
+  const text = digits(normalise(message));
+  return (ADULT_AGE.test(text) || OLDER.test(text)) && !CONCEPTS.UNDER18.test(text);
+}
+
+/** An adult unsure whether they can learn this: too old, afraid, new to computers. */
+export function adultLearningConcern(message: string): boolean {
+  const text = digits(normalise(message));
+  if (CONCEPTS.UNDER18.test(text)) return false;
+  return OLDER.test(text) || (LEARNING.test(text) && (ADULT_AGE.test(text) || FEARS.test(text))) || CONCEPTS.NOVICE.test(text);
+}
+
 export function conceptsIn(message: string): Set<Concept> {
   const text = readable(message);
   const found = new Set((Object.keys(CONCEPTS) as Concept[]).filter((k) => CONCEPTS[k].test(text)));
+  // "I'm 50, can I learn this?" asks whether beginners are welcome, not for the age rule or the syllabus.
+  if (adultLearningConcern(message)) {
+    found.add("NOVICE");
+    found.delete("AGE");
+  }
   // "Group A" is a Lahore class group, not a students' WhatsApp group.
   if (found.has("GROUPAB") && !/whatsapp|واٹس/.test(text)) found.delete("SUPPORT");
   // "I'm a teacher" is about the visitor, not AIDA's instructor.

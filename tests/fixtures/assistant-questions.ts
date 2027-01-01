@@ -58,7 +58,7 @@ export const MESSAGES: Array<[message: string, meaning: string, earlier?: string
   ["is lifetime access included in the fee", "lifetime|fee-included|fee"],
   ["my son is 15, can he join?", "under-18"],
   ["I am 16 years old can I join", "under-18"],
-  ["I'm 58 years old, am I too old for this?", "any-age"],
+  ["I'm 58 years old, am I too old for this?", "beginner"],
   ["Is there an age limit?", "any-age"],
   ["can i get my money back", "refund"],
   ["what if I don't like the course after the first class, refund?", "refund"],
