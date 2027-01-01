@@ -172,7 +172,7 @@ Only after the owner approves. The website text changes with the code; Ask AIDA'
 
 1. `npm run db:backup` against production, and check the backup.
 2. Merge and push `main`; wait for the deployment.
-3. Against production: `npm run kb:update -- <key>` for `programme`, `schedule`, `support`, `certificates`, `faq`,
+3. Against production: `npm run kb:update -- <key>` for `about`, `programme`, `schedule`, `requirements`, `support`, `certificates`, `faq`,
    `answers-programme` and `answers-classes` (earlier versions stay in Admin → Knowledge base), then
    `npm run kb:seed -- --update-starter` for the published FAQ answer. Staff edits to that answer are left alone.
 4. Redeploy so cached pages refresh. Check /faq, /programme and Ask AIDA: "Do I need 100% attendance?"
