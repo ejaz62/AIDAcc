@@ -5,6 +5,8 @@ import { getSiteUrl } from "@/lib/site-config";
 import { getEmailTransport } from "@/features/email/server";
 import { processOutbox } from "@/features/email/outbox";
 import { queueDailyDigest } from "@/features/email/notifications";
+import { retryQuestionnaires } from "@/features/questionnaire/delivery";
+import { getWhatsAppSender } from "@/features/questionnaire/whatsapp";
 import { pruneOldRecords } from "@/features/maintenance/cleanup";
 
 function authorised(header: string | null, secret: string) {
@@ -18,7 +20,8 @@ function authorised(header: string | null, secret: string) {
  * `Authorization: Bearer $CRON_SECRET`). Disabled unless CRON_SECRET is set.
  *  1. queues the daily registrations summary for staff who chose it
  *  2. delivers queued emails and retries failed ones
- *  3. removes expired and old records
+ *  3. sends business questionnaires to WhatsApp again if that failed
+ *  4. removes expired and old records
  */
 export async function GET(request: Request) {
   await connection();
@@ -29,8 +32,9 @@ export async function GET(request: Request) {
   const db = getDb();
   const digest = await queueDailyDigest(db, new Date(), getSiteUrl());
   const emails = await processOutbox(db, getEmailTransport());
+  const questionnaires = await retryQuestionnaires(db, getWhatsAppSender());
   const removed = await pruneOldRecords(db);
-  const summary = { digest, emails, removed };
+  const summary = { digest, emails, questionnaires, removed };
   console.info("[cron/daily]", JSON.stringify(summary));
   return Response.json({ ok: true, ...summary });
 }

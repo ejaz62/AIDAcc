@@ -836,3 +836,79 @@ model LeadCreditGrant {
   @@index([studentId])
   @@map("lead_credit_grants")
 }
+
+// ---------------------------------------------------------------------------
+// Business questionnaires (prospective business clients)
+// ---------------------------------------------------------------------------
+
+enum BusinessLeadStatus {
+  NEW
+  CONTACTED
+  INTERESTED
+  NEGOTIATION
+  CONVERTED
+  LOST
+}
+
+/// Delivery of the answers to AIDA's own WhatsApp. Separate from the submission, which is saved first.
+/// SENT means only that WhatsApp accepted the message; DELIVERED and READ come from WhatsApp's own receipts.
+enum WhatsAppDelivery {
+  NOT_CONFIGURED
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+/// One completed Business Discovery Questionnaire, exactly as the customer answered it.
+/// Choices are stored as the approved option texts (src/features/questionnaire/questions.ts). Never pruned.
+model BusinessQuestionnaire {
+  id                String             @id @default(cuid())
+  /// Short reference shown to the customer and staff, e.g. BQ-7K3PQM.
+  reference         String             @unique @db.VarChar(12)
+  /// Unique per filled-in form: pressing Submit again returns the first record.
+  formToken         String             @unique @db.VarChar(64)
+  businessName      String             @db.VarChar(150)
+  /// Lower-case name without punctuation, to recognise a business that has answered before.
+  businessNameKey   String             @db.VarChar(150)
+  industries        String[]
+  industryOther     String?            @db.VarChar(200)
+  location          String             @db.VarChar(150)
+  platforms         String[]
+  platformOther     String?            @db.VarChar(200)
+  enquiryHandling   String[]
+  handlingOther     String?            @db.VarChar(200)
+  challenges        String[]
+  challengeOther    String?            @db.VarChar(200)
+  solutions         String[]
+  solutionOther     String?            @db.VarChar(200)
+  dailyEnquiries    String             @db.VarChar(40)
+  timeframe         String             @db.VarChar(40)
+  roles             String[]
+  roleOther         String?            @db.VarChar(200)
+  /// Whom to call back. Asked beside the ten questions, not as one of them.
+  contactName        String             @db.VarChar(120)
+  contactPhone       String             @db.VarChar(30)
+  contactEmail       String?            @db.VarChar(254)
+  leadStatus        BusinessLeadStatus @default(NEW)
+  /// True when a business with the same name had already submitted.
+  existingLead      Boolean            @default(false)
+  /// First opened by staff.
+  seenAt            DateTime?
+  whatsappStatus    WhatsAppDelivery   @default(PENDING)
+  whatsappMessageId String?            @unique @db.VarChar(200)
+  whatsappAttempts  Int                @default(0)
+  /// Why the last attempt failed. Never contains keys.
+  whatsappError     String?            @db.VarChar(300)
+  whatsappUpdatedAt DateTime?
+  ipHash            String             @db.Char(64)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([createdAt])
+  @@index([leadStatus, createdAt])
+  @@index([businessNameKey])
+  @@index([ipHash, createdAt])
+  @@map("business_questionnaires")
+}

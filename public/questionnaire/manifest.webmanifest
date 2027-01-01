@@ -1,0 +1,18 @@
+{
+  "id": "/business-questionnaire",
+  "name": "AIDA Business Questionnaire",
+  "short_name": "AIDA Business",
+  "description": "Tell AIDA about your business in ten questions.",
+  "lang": "en",
+  "start_url": "/business-questionnaire",
+  "scope": "/business-questionnaire",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f8fb",
+  "theme_color": "#0b0e19",
+  "icons": [
+    { "src": "/questionnaire/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/questionnaire/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/questionnaire/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

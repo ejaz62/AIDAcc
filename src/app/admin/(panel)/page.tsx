@@ -7,6 +7,7 @@ import { DailyChart } from "@/features/admin/daily-chart";
 import { getDashboardStats, STATUSES } from "@/features/admin/registrations";
 import { requireAdmin } from "@/features/admin/session";
 import { AdminPageHeader, LoadingPanel, Panel } from "@/features/admin/ui";
+import { LEAD_STATUSES } from "@/features/questionnaire/service";
 import { ADMISSION_STATUSES } from "@/features/admission/schema";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -20,12 +21,15 @@ const tileHelp: Record<string, string> = {
 async function Dashboard() {
   await requireAdmin();
   const db = getDb();
-  const [stats, admissionGroups] = await Promise.all([
+  const [stats, admissionGroups, leadGroups] = await Promise.all([
     getDashboardStats(db, new Date()),
     db.admissionApplication.groupBy({ by: ["status"], _count: { _all: true } }),
+    db.businessQuestionnaire.groupBy({ by: ["leadStatus"], _count: { _all: true } }),
   ]);
   const admissionCount = (status: string) => admissionGroups.find((g) => g.status === status)?._count._all ?? 0;
   const admissionTotal = admissionGroups.reduce((sum, g) => sum + g._count._all, 0);
+  const leadCount = (status: string) => leadGroups.find((g) => g.leadStatus === status)?._count._all ?? 0;
+  const leadTotal = leadGroups.reduce((sum, g) => sum + g._count._all, 0);
   const maxType = Math.max(1, ...stats.types.map((t) => t.count));
 
   return (
@@ -44,6 +48,20 @@ async function Dashboard() {
             >
               <p className="text-xs text-muted">{st.label}</p>
               <p className="mt-1 font-display text-3xl font-extrabold text-ink-950">{admissionCount(st.value)}</p>
+            </Link>
+          ))}
+        </div>
+      </Panel>
+      <Panel title="Business questionnaires — prospective clients">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+          <Link href="/admin/questionnaires" className="rounded-(--radius-control) bg-ink-950 p-4 text-white hover:bg-ink-900">
+            <p className="text-xs text-ink-300">All leads</p>
+            <p className="mt-1 font-display text-3xl font-extrabold">{leadTotal}</p>
+          </Link>
+          {LEAD_STATUSES.map((st) => (
+            <Link key={st.value} href={`/admin/questionnaires?status=${st.value}`} className="rounded-(--radius-control) border border-border p-4 transition-colors hover:border-brand-300">
+              <p className="text-xs text-muted">{st.label}</p>
+              <p className="mt-1 font-display text-3xl font-extrabold text-ink-950">{leadCount(st.value)}</p>
             </Link>
           ))}
         </div>

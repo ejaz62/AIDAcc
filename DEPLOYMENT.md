@@ -208,3 +208,65 @@ The website uses the approved answers until every step here is done. Nothing cha
 
 **To switch it off:** set `ASSISTANT_AI` = `off` and redeploy; the approved answers take over. `ASSISTANT_DAILY_AI_LIMIT`
 (default 150) caps the AI replies in any 24 hours.
+
+## Business Questionnaire: automatic WhatsApp delivery
+
+The questionnaire (`/business-questionnaire`) works without this: every submission is saved and shown in Admin. These
+steps add the automatic message to +92 322 720 4898, through Meta's official WhatsApp Business Cloud API. The sending
+number must be a different one: a number already in use with WhatsApp cannot be registered unless it is deleted there first.
+
+**Test on this computer first.** Only the account owner can do steps 1 to 3. Never paste a key into a chat, email or Git.
+
+1. Register at https://developers.facebook.com/async/registration/. At https://developers.facebook.com/apps choose **Create
+   App**, the use case **Connect with customers through WhatsApp**, and select or create a business portfolio. Then
+   **Start using the API** opens **API Setup**, with a test sending number. There, add +92 322 720 4898 as the "To" number
+   and confirm the code that arrives on that phone.
+2. At https://business.facebook.com/settings/ → **System users** → **Add** (role Admin). **Assign assets**: the app (Manage
+   app) and the WhatsApp account (full control). **Generate token** with `whatsapp_business_messaging`,
+   `whatsapp_business_management` and `business_management`. Note the chosen expiry: sending stops when it passes.
+   (The temporary token in API Setup is enough for a first try, but lasts only a few hours.)
+3. In `.env.local` fill in `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_BUSINESS_ACCOUNT_ID` (both
+   IDs are in API Setup; Meta may call the second one "Messaging account ID") and `WHATSAPP_APP_SECRET` (App settings → Basic). `WHATSAPP_VERIFY_TOKEN` is any random word.
+4. `npm run whatsapp -- status` checks them. `npm run whatsapp -- hello` sends Meta's own test message.
+5. `npm run whatsapp -- template` sends the text below to Meta for approval; `status` shows when it is approved.
+6. Restart the local website and submit a questionnaire. The message must arrive on the phone.
+7. Delivery receipts: Meta must reach the webhook over public https. `npm run whatsapp -- receipts` opens port 3999, which
+   passes on only `/api/whatsapp/webhook`; point a temporary https tunnel at it. In the app's Use cases → Customize → Configuration,
+   enter `https://<tunnel>/api/whatsapp/webhook` and the verify token, and subscribe to **messages**. Without
+   receipts, Admin can only say "Sent, delivery not confirmed".
+
+**On the live site,** after the owner's approval: the same settings go into Vercel → Environment Variables (Production,
+sensitive), and the webhook address becomes `https://<site>/api/whatsapp/webhook`.
+
+Meta charges for each delivered template message; see its price list for Pakistan before moving from the test number to a
+real one. A failed message is tried again by the daily job (up to five times within a week) or from Admin at once.
+
+```text
+*New Business Questionnaire*
+Reference: {{1}}
+Received: {{2}}
+Contact: {{3}}
+
+*1. What is your business name?*
+{{4}}
+*2. Which industry is your business in?*
+{{5}}
+*3. Where is your business located?*
+{{6}}
+*4. Which online platforms do you use?*
+{{7}}
+*5. How do you handle customer enquiries?*
+{{8}}
+*6. What are your biggest business challenges?*
+{{9}}
+*7. Which AI solutions interest you?*
+{{10}}
+*8. How many enquiries do you receive daily?*
+{{11}}
+*9. When do you want to implement AI?*
+{{12}}
+*10. What is your role?*
+{{13}}
+
+The complete record is in AIDA Admin, under Business Questionnaires.
+```
